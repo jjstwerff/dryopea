@@ -540,15 +540,7 @@ pub fn sight_first_block(pal: vector<GroundType>, pw: PaintedWorld, hl: const He
 // Example: @DRY-129
 pub fn hex_walkable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                     q: integer, r: integer) -> boolean {
-    // ⚠ Bound to a local, NOT `hex_ground(...).walk_ground` — reading a
-    // field off a call's result in TAIL position answers the absent
-    // sentinel (loft#877, which dryopea filed at F5c for an INDEX; it
-    // is the same defect for a field access).  Written the short way
-    // this returns false for every hex on the map, which empties every
-    // flow field and stops the whole game dead — 9 tests, and none of
-    // them named this function.
-    hw_e = hex_ground(pal, pw, hl, q, r);
-    hw_e.walk_ground
+    hex_ground(pal, pw, hl, q, r).walk_ground
 }
 
 // Is this hex's SURFACE one a hovering mover can be over?
@@ -558,10 +550,6 @@ pub fn hex_walkable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightL
 // `steep_rock` and `waterfall` because the floating vehicle hovers
 // above terrain; per-agent-type traversal is the design* — and until
 // C10 **no code in the tree read the column.**
-//
-// ⚠ Bound to a local for the reason `hex_walkable` is: a field read off
-// a call's result in TAIL position answers the absent sentinel
-// ([loft#877]), which here would say nothing hovers anywhere.
 //
 // ⚠⚠ **The two columns differ for the four WATER kinds and nothing
 // else**, and that is a statement C10 had to make true: `steep_rock`
@@ -574,8 +562,7 @@ pub fn hex_walkable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightL
 // Example: @DRY-137
 pub fn hex_hoverable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                      q: integer, r: integer) -> boolean {
-    hh_e = hex_ground(pal, pw, hl, q, r);
-    hh_e.walk_vehicle
+    hex_ground(pal, pw, hl, q, r).walk_vehicle
 }
 
 // Which column decides what a surface is for this mover.

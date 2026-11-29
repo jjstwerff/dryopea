@@ -36,9 +36,4 @@ mkdir -p "$ROOT"/shots
 
 cd "$ROOT"
 
-# ⚠ `--interpret`, for the same reason `scripts/validate.sh` is:
-# the native backend answers an EMPTY palette for dryopea's JSON
-# loaders and does it SILENTLY, which here would write out maps
-# painted in nothing.  The palette precondition inside
-# `map_build_all` is what stops that being silent either way.
-exec "$LOFT" --interpret src/mapbuild_main.loft "$@"
+exec "$LOFT" --ship src/mapbuild_main.loft "$@"

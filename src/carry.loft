@@ -331,17 +331,20 @@ pub fn cargo_on_ground_near(cl: const CargoLayer, at: const Hex,
     cg_at
 }
 
-// Where an object is, and what it is.  For a caller that has an index.
-//
-// ⚠ Returned BY VALUE and therefore a COPY — writing through it is a
-// silent no-op (`CLAUDE.md` § Testing something that moves, loft#894).
-// Every mutation in this file goes through a `for` loop variable
-// instead, and there is deliberately no accessor that hands out a
-// writable object.
+// Writable place of object `i`, or null when `i` is out of range.
+pub fn cargo_at(cl: CargoLayer, i: integer) -> &CarryObject? {
+    cl.items[if i < 0 { len(cl.items) } else { i }]
+}
+
+// Where an object is, and what it is, with a `CARGO_GONE` fallback on
+// an out-of-range index.  For mutating an item in place, use `cargo_at`.
 pub fn cargo_get(cl: const CargoLayer, i: integer) -> CarryObject {
-    cg2 = cl.items[i] ?? CarryObject { kind: CARGO_WRECK, subj: -1,
-                                       q: 0, r: 0, owner: CARGO_GONE };
-    cg2
+    if i < 0 {
+        return CarryObject { kind: CARGO_WRECK, subj: -1,
+                             q: 0, r: 0, owner: CARGO_GONE };
+    }
+    cl.items[i] ?? CarryObject { kind: CARGO_WRECK, subj: -1,
+                                 q: 0, r: 0, owner: CARGO_GONE }
 }
 
 // Who holds object `i`?  `BLOCKER_NONE` when it is on the ground.
@@ -376,14 +379,11 @@ pub fn cargo_take(cl: CargoLayer, owner: integer, at: const Hex,
     // ⚠ The single assignment the header is about.  There is no second
     // write to pair it with, so there is no path that can do half of a
     // pickup.
-    ct_j = 0;
-    for ct_o in cl.items {
-        if ct_j == ct_i {
-            ct_o.owner = owner;
-            ct_o.q     = at.q;
-            ct_o.r     = at.r;
-        }
-        ct_j += 1;
+    ct_o = cargo_at(cl, ct_i);
+    if ct_o != null {
+        ct_o.owner = owner;
+        ct_o.q     = at.q;
+        ct_o.r     = at.r;
     }
     ct_i
 }
@@ -394,14 +394,11 @@ pub fn cargo_put(cl: CargoLayer, owner: integer, at: const Hex) -> integer {
     cp_i = cargo_held_by(cl, owner);
     if cp_i == CARGO_NONE { return CARGO_NONE; }
 
-    cp_j = 0;
-    for cp_o in cl.items {
-        if cp_j == cp_i {
-            cp_o.owner = BLOCKER_NONE;
-            cp_o.q     = at.q;
-            cp_o.r     = at.r;
-        }
-        cp_j += 1;
+    cp_o = cargo_at(cl, cp_i);
+    if cp_o != null {
+        cp_o.owner = BLOCKER_NONE;
+        cp_o.q     = at.q;
+        cp_o.r     = at.r;
     }
     cp_i
 }
@@ -513,11 +510,8 @@ pub fn cargo_deliver(cl: CargoLayer, owner: integer, at: const Hex,
 // caller that wanted "the object is gone because its carrier died"
 // wants `cargo_put` at the wreck hex instead — see `cargo_spill`.
 pub fn cargo_consume(cl: CargoLayer, i: integer) {
-    cn_j = 0;
-    for cn_o in cl.items {
-        if cn_j == i { cn_o.owner = CARGO_GONE; }
-        cn_j += 1;
-    }
+    cn_o = cargo_at(cl, i);
+    if cn_o != null { cn_o.owner = CARGO_GONE; }
 }
 
 // Drop whatever `owner` was holding onto the ground where they stand.
@@ -546,13 +540,10 @@ pub fn cargo_follow(cl: CargoLayer, owner: integer, q: integer, r: integer) {
     cf_i = cargo_held_by(cl, owner);
     if cf_i == CARGO_NONE { return; }
 
-    cf_j = 0;
-    for cf_o in cl.items {
-        if cf_j == cf_i {
-            cf_o.q = q;
-            cf_o.r = r;
-        }
-        cf_j += 1;
+    cf_o = cargo_at(cl, cf_i);
+    if cf_o != null {
+        cf_o.q = q;
+        cf_o.r = r;
     }
 }
 

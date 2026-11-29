@@ -33,39 +33,24 @@
 // from a path, no save loop — and that when loft shipped the binding
 // **"the dryopea migration is a one-line annotation"**.
 //
-// ⚠ The binding SHIPPED (`QUESTIONS_FOR_LOFT.md` § `store_persist_bind`
-// is under Resolved, and CLAUDE.md called it missing until this
-// backlog item).  ⚠⚠ **The one-line prediction is FALSIFIED**, and the
-// four measurements that falsify it are `@M052`:
+// ⚠ `store_persist_bind` shipped and was retired in loft 2026-11 in
+// favour of explicit `store_persist_copy` + `.dschema` schema
+// verification.  ⚠⚠ **The one-line prediction was FALSIFIED** (`@M052`),
+// and the measurements explain both why `store_persist_bind` was retired
+// upstream and what dryopea still owes before adopting `store_persist_copy`:
 //
-//   1. It WORKS — 63 painted hexes written in one process and read back
-//      in another, every value intact, with no save call.  The
-//      destination is real.
-//   2. ⚠ **A store does not say what it is.**  A MARKER file bound into
-//      a `PaintedWorld` returns `true`, reports the right count, and
-//      reads as a patch of **water** — `MarkerEntry` and `PaintedHex`
-//      share `q`, `r` and a `u8`, so a marker's KIND is read as a
-//      palette index and a spawn marker (kind 0 = sea) vanishes.
-//   3. ⚠⚠ **dryopea's world is a FIELD, so the file is `EditorState`.**
-//      Binding `s.pw.painted` writes the whole container's store —
-//      loft advises `persist-bind-through-field` at the call — so the
-//      undo HISTORY rides along (measured: 12 entries in, 12 out, which
-//      is Ctrl+Z undoing an edit from a previous session), and the
-//      on-disk LAYOUT becomes `EditorState`'s.  Add a field to the
-//      editor's working struct and every saved planet is silently
-//      misread.
-//   4. ⚠ **A binding does not survive being handed over.**
-//      `s.pw = bound_world` COPIES (`CLAUDE.md` § a struct stored in a
-//      FIELD is a copy), so binding a small stable container and giving
-//      it to the editor writes nothing: measured at 2 hexes painted and
-//      **0** read back.
+//   1. Store persistence WORKS across processes.
+//   2. `.dschema` verification in `store_persist_copy` now closes the
+//      schema-identity gap (`MarkerEntry` vs `PaintedHex` no longer
+//      silently misreads as water).
+//   3. ⚠⚠ **dryopea's world is still a FIELD of `EditorState`.**  Copying
+//      or persisting a store-backed world cleanly without dragging
+//      `EditorState`'s working fields (such as undo history) wants the
+//      world to live in its own store-owning container rather than inline
+//      on the editor's working struct.
 //
-// **So the mmap route needs `EditorState` restructured so the world
-// lives in a store-owning container of its own**, which is a change to
-// the editor's central seam and far beyond keying a save file.  It is
-// a decision somebody can now make on numbers rather than on a
-// prediction, and until then a planet is JSON — the format
-// `maps/*.json` already round-trips.
+// Until `EditorState` separates its world container, a planet is JSON —
+// the format `maps/*.json` already round-trips.
 
 use editor_step::*;
 use maps::*;

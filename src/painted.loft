@@ -93,11 +93,7 @@ pub fn painted_count(w: const PaintedWorld) -> integer {
 // B, each endpoint becomes a Hex, and this fills the gap with no
 // missed hexes.
 pub fn paint_line(w: PaintedWorld, a: Hex, b: Hex, kind: u8) {
-    // Bound to a local, never iterated straight off the call: a
-    // struct returned through two nested tail calls loses what its
-    // loop wrote (loft#880).
-    pl_hexes = lat_line(a, b);
-    for pl_h in pl_hexes {
+    for pl_h in lat_line(a, b) {
         paint(w, pl_h.q, pl_h.r, kind);
     }
 }

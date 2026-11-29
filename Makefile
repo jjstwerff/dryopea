@@ -100,7 +100,7 @@
 #
 #   make check FILE=src/<file>.loft
 #                   Parse-check a single .loft file without running it.
-#                   Equivalent to `loft --native-emit /tmp/x.rs …`.
+#                   Equivalent to `loft --check …`.
 #                   Quick syntax/type sanity for an edit in progress.
 #                   ⚠ Worth running on src/main.loft and
 #                   src/validate_main.loft by hand: both sit outside
@@ -139,33 +139,22 @@ help:
 
 # ── Common-use targets ───────────────────────────────────────────
 
-# Launch the interactive editor.  Fails fast with a clear message if
-# the loft binary is missing — install loft, or set LOFT_BIN.  Pass
-# `MAP=<name>` to edit a named map under maps/ instead of the default
-# single-slot save.
-#
-# WORKAROUND: runs in `--interpret` mode.  The reason CHANGED on
-# 2026-08-12 — the old one (native codegen panicking on a
-# hash-bearing struct return) is fixed and verified.  What blocks
-# native now is loft-lang/loft#866: `text as vector<Struct>` in
-# tail-return position silently answers [], so `load_palette` reads
-# 0 entries and the native editor opens with an empty palette and
-# cannot paint at all.  It does not crash — it just does nothing,
-# which is worse.  Drop `--interpret` when #866 ships fixed.
+# Launch the interactive editor on the C native backend.  Fails fast
+# with a clear message if the loft binary is missing — install loft,
+# or set LOFT_BIN.  Pass `MAP=<name>` to edit a named map under maps/
+# instead of the default single-slot save.
 play:
 	@command -v $(LOFT_BIN) >/dev/null 2>&1 || { \
 	  echo "ERROR: loft binary not found: $(LOFT_BIN)"; \
 	  echo "Install loft, or set LOFT_BIN."; exit 2; }
-	$(LOFT_BIN) --interpret src/main.loft $(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP)))
+	$(LOFT_BIN) --native src/main.loft $(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP)))
 
-# Native-compile play target — currently useless (empty palette,
-# see #866 above), though it no longer crashes.  Kept for testing
-# the fix; flip `play` back to native when it works.
+# Release-optimised native play target (--ship).
 play-native:
 	@command -v $(LOFT_BIN) >/dev/null 2>&1 || { \
 	  echo "ERROR: loft binary not found: $(LOFT_BIN)"; \
 	  echo "Install loft, or set LOFT_BIN."; exit 2; }
-	$(LOFT_BIN) src/main.loft $(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP)))
+	$(LOFT_BIN) --ship src/main.loft $(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP)))
 
 # Full test suite.  Delegates to scripts/test.sh (single source of
 # truth for the invocation — that script also cleans tests/actual/
@@ -219,16 +208,14 @@ maps:
 
 # ── Development helpers ──────────────────────────────────────────
 
-# Parse-check a single .loft file.  Pass FILE=src/whatever.loft.
-# Emits Rust to /tmp (discarded) — we only care about whether the
-# loft frontend accepts the file.  Surfaces syntax errors + type
-# warnings without running the program.
+# Parse-check a single .loft file without running it.  Pass
+# FILE=src/whatever.loft.  Surfaces syntax errors + type warnings.
 check:
 	@if [ -z "$(FILE)" ]; then \
 	  echo "Usage: make check FILE=src/<file>.loft"; \
 	  exit 2; \
 	fi
-	$(LOFT_BIN) --native-emit /tmp/dryopea_check.rs $(FILE)
+	$(LOFT_BIN) --check $(FILE)
 
 # Drop runtime save state and stale test artefacts.  scripts/test.sh
 # also wipes tests/actual/* between runs, so a forgotten `make clean`

@@ -364,19 +364,12 @@ pub const WAVES_PATH: text = "examples/waves.json";
 // `vector<integer>` is all regulars — so a scenario that authors its
 // own list with a `schedule` line is untouched, and the two fixtures
 // that measure the difference are one such line apart.
-//
-// ⚠ The call is BOUND rather than returned in tail position: a struct
-// returned through two nested tail calls loses what its loop wrote
-// ([loft#880](https://github.com/loft-lang/loft/issues/880)), and
-// `wave_file_schedule` builds its parts in a loop.
 pub fn wave_schedule_new() -> WaveSchedule {
     wsn_f = wave_file_load(WAVES_PATH);
     if len(wsn_f.waves) == 0 {
-        wsn_fb = wave_schedule_of(wave_list_default(), INTER_WAVE_DELAY_SECONDS);
-        return wsn_fb;
+        return wave_schedule_of(wave_list_default(), INTER_WAVE_DELAY_SECONDS);
     }
-    wsn_s = wave_file_schedule(wsn_f);
-    wsn_s
+    wave_file_schedule(wsn_f)
 }
 
 // Start the schedule.  The first wave goes out on the next tick.

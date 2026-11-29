@@ -47,6 +47,4 @@ rm -f "$ROOT"/shots/gl-*.png
 
 cd "$ROOT"
 
-# ⚠ `--interpret`, for validate.sh's reason: the native backend answers
-# 0 entries from `load_palette` and would measure an empty world.
-exec xvfb-run -a "$LOFT" --interpret src/gl_gate_main.loft "$@"
+exec xvfb-run -a "$LOFT" --native src/gl_gate_main.loft "$@"

@@ -245,21 +245,9 @@ pub fn emit_tower(m: Mesh, ps: PartSet, ts: const TowerState,
 // an entry draws a hole, and the doorstep that names it is
 // `part_fault`, called once over the whole set rather than per frame.
 //
-// ⚠⚠ **AND THE INDEX IS WRITTEN OUT HERE RATHER THAN CALLING
-// `partset_get`, WHICH IS A LOFT WORKAROUND AND NOT A STYLE**
-// ([loft#974]): a record fetched through an ACCESSOR FUNCTION reads its
-// `vector<Struct>` fields as EMPTY once an unrelated struct has been
-// allocated in the caller — so the second tower a renderer draws comes
-// back with no limbs, silently, on both backends.  Indexing the hash at
-// the USE SITE is correct where the identical call through
-// `partset_get` is not.  ⚠ `docs/LOFT_GOTCHAS.md` § A record fetched
-// through an accessor carries the 40-line reproducer; when the fix
-// ships, this goes back to `partset_get` and `tests/20_a4` is what
-// proves it.
-//
 // Example: @DRY-044, @DRY-045, @DRY-054
 pub fn emit_tower_base(m: Mesh, ps: PartSet, x: float, y: float, z: float) -> integer {
-  base = ps.ps_parts["tower_base"]?;
+  base = partset_get(ps, "tower_base")?;
   part_emit_at(m, base, part_values_rest(base), x, y, z)
 }
 
@@ -281,21 +269,20 @@ pub fn emit_tower_base(m: Mesh, ps: PartSet, x: float, y: float, z: float) -> in
 // is a whole one.
 //
 // ⚠ It re-reads the BASE, because where the top sits is the base's
-// socket and nothing else knows it — see `emit_tower_base` for why the
-// hash is indexed here rather than fetched through `partset_get`.
+// socket and nothing else knows it.
 //
 // Example: @DRY-044, @DRY-045, @DRY-055
 pub fn emit_tower_top(m: Mesh, ps: PartSet, ts: const TowerState,
                       q: integer, r: integer,
                       x: float, y: float, z: float) -> integer {
   if !tower_has_top(ts, q, r) { return 0; }
-  base = ps.ps_parts["tower_base"]?;
+  base = partset_get(ps, "tower_base")?;
   vals = part_values_rest(base);
   n = 0;
   for b in base.pt_binds {
     i = socket_index(base, b.bd_socket);
     if i < 0 { continue; }
-    top = ps.ps_parts[b.bd_part]?;
+    top = partset_get(ps, b.bd_part)?;
     // ⚠ WHERE the socket is comes from the posed rig every time, so a
     // mast that grows moves its top with it and nothing else changes.
     (sx, sy, sz) = socket_world(base, vals, i);

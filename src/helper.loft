@@ -471,10 +471,7 @@ pub fn helper_tick(h: Helper, pal: vector<GroundType>, pw: PaintedWorld,
 pub fn helper_salvage(h: const Helper, hl: HeightLayer,
                       tick_seconds: float) -> Salvage {
     if !h.alive { return Salvage { metres: 0.0, source: -1 }; }
-
-    // ⚠ Bound to a local, per `vehicle_salvage` — loft#880.
-    hs_got = salvage_at(Hex { q: h.q, r: h.r }, hl, tick_seconds);
-    hs_got
+    salvage_at(Hex { q: h.q, r: h.r }, hl, tick_seconds)
 }
 
 // ─── Construction (plan 27 C2) ──────────────────────────────────
@@ -508,8 +505,6 @@ pub fn helper_build(h: Helper, pal: vector<GroundType>, bl: BuildLayer,
     // (BACKLOG C1, `@X112`): the site, the reach, the order it picks
     // and what appears are all unchanged — a trained builder simply
     // puts more of the tick into the hole.
-    //
-    // ⚠ Bound to a local, per `helper_salvage` above — loft#880.
     hb_got = build_at(pal, bl, Hex { q: h.q, r: h.r },
                       crew_work_units(h, h.skills.build, elapsed));
     // ⚠ Tired by the RAW elapsed, and only when a site actually took
