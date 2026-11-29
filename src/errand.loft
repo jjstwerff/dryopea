@@ -1270,15 +1270,12 @@ pub fn cycle_build(er: const Errand, row: const Role,
     }
     cb_from = errand_anchor(er, row.laden);
     cb_to   = errand_anchor(er, row.empty);
-    cb_out  = cycle_two_legs(pal, pw, hl, kind, cb_from, cb_to,
-                             row.empty, row.laden, errand_terminal(row),
-                             er.home);
-    cb_out
+    cycle_two_legs(pal, pw, hl, kind, cb_from, cb_to,
+                   row.empty, row.laden, errand_terminal(row),
+                   er.home)
 }
 
-// The two legs of a round, as one flat path.  ⚠ Split out so the struct
-// is built by a single literal at the end and nothing writes through a
-// returned copy ([loft#894]).
+// The two legs of a round, as one flat path.
 fn cycle_two_legs(pal: vector<GroundType>, pw: PaintedWorld,
                   hl: const HeightLayer, kind: u8,
                   from: const Hex, to: const Hex,

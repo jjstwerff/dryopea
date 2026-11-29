@@ -465,15 +465,17 @@ pub fn poi_mob(route: integer, seat: integer) -> PoiMob {
 
 // A scenario's places, and what walks between them.
 //
-// ⚠⚠ **FLAT, and the flatness is load-bearing** ([loft#974]): a
-// `vector<PoiRoute>` field on `Poi` is the shape that reads back EMPTY
-// once an unrelated struct has been allocated — the same reason `Cycle`
-// is a vector of hexes rather than a vector of legs.  Each route carries
-// its POI's index instead.
+// Each route carries its POI's index so routes and mobs live in flat
+// parallel tables rather than nested vectors.
 pub struct PoiWorld {
     pub pois:   vector<Poi>,
     pub routes: vector<PoiRoute>,
     pub mobs:   vector<PoiMob>,
+}
+
+// Writable place of mob `i`, or null when `i` is out of range.
+pub fn poi_mob_at(w: PoiWorld, i: integer) -> &PoiMob? {
+    w.mobs[if i < 0 { len(w.mobs) } else { i }]
 }
 
 // No places at all — which is every scenario today.
@@ -598,8 +600,7 @@ pub fn poi_errand(p: const Poi, rt: const PoiRoute) -> Errand {
 // A static region, as discs.
 //
 // ⚠⚠ **`2 × legs` integers and no world**, which is what makes the query
-// a query.  ⚠ FLAT for [loft#974]'s reason, like `Cycle` and `PoiWorld`
-// above.
+// a query.
 pub struct Bound {
     pub centres: vector<Hex>,
     pub radii:   vector<integer>,
@@ -622,9 +623,8 @@ pub fn bound_empty(b: const Bound) -> boolean {
     len(b.radii) == 0
 }
 
-// One more disc.  ⚠ `b` is a PARAMETER and therefore aliases — a `Bound`
-// returned from a function would be a copy and the append a silent
-// no-op ([loft#894]).
+// One more disc.  `b` is a struct parameter and aliases the caller's
+// `Bound` in place.
 //
 // ⚠⚠ **A NEGATIVE RADIUS IS CLAMPED AND NEVER DROPPED.**  Dropping would
 // shift every disc after it, and `bound_disc_holds` is asked BY LEG
@@ -1034,9 +1034,7 @@ pub fn poi_materialise(w: const PoiWorld, m: const PoiMob, c: const Cycle,
 // offset that `poi_materialise` folded in is taken back out, so the
 // record holds a lateness and never a phase.
 //
-// ⚠ `m` is a PARAMETER and therefore aliases — a `PoiMob` read out of a
-// vector into a local aliases too, but one RETURNED from a function is a
-// copy and the write would be a silent no-op ([loft#894]).
+// `m` is a struct parameter and aliases the caller's `PoiMob` in place.
 //
 // ⚠⚠ **AND THE BANK NEEDS NO FIELD, WHICH IS THE OTHER HALF OF THE SAME
 // ARGUMENT.**  A body's carry at `t` is `cycle_carry(rate, t − slip)` —
@@ -1102,15 +1100,9 @@ pub fn poi_reach(b: const Bound, at: const Hex) -> integer {
 
 // Every POI's reach, built ONCE for the sortie.
 //
-// ⚠⚠ **A vector of INTEGERS, and that is deliberate.**  It is what a
-// caller holds across ticks, and a `vector<Cycle>` or a `vector<Bound>`
-// in a long-lived field is [loft#974]'s shape — *a record fetched
-// through an accessor reads its vector field as EMPTY once an unrelated
-// struct has been allocated*, with no diagnostic and an outcome that
-// depends on allocation history rather than on the source.  ⚠ A probe of
-// exactly that shape read correctly four times out of four, and the
-// gotcha's own warning is that **a green reading is not evidence** — so
-// the cache carries no vectors-in-structs at all.
+// ⚠⚠ **A vector of INTEGERS, and that is deliberate**: one integer
+// radius per POI is all the cull check reads (`lat_distance(poi, player)
+// <= reach + window`).
 //
 // ⚠ It is safe to hold for the whole sortie because **a POI does not
 // move** (`@FR-E-Place-State`) and its bound does not change with its
@@ -1139,9 +1131,6 @@ pub fn poi_reaches(w: const PoiWorld, pal: vector<GroundType>,
 // closed-form evaluation — O(legs), a modulo and an index
 // (`@FR-E-Closed-Form`) — so counting mobs counts the work exactly, and
 // counting milliseconds would only measure the box.
-//
-// ⚠ Every field is an integer, so this struct is safe to hold and to
-// return; nothing here carries a vector ([loft#974]).
 pub struct PoiSurvey {
     pub tier:  integer,   // the POI's own tier — CULL, or the best of its mobs
     live:  integer,   // mobs that need a body

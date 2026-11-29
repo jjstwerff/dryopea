@@ -19,7 +19,7 @@ entry = "src/dryopea.loft"
 # the live renderer live in this lib too; since 0.14 it draws through
 # `gpu`, and a call that reads or changes the window's state takes the
 # `Window` (not `const`): a draw names its window and its textures.
-graphics = ">=0.14.0"
+graphics = ">=0.14.4"
 
 # Plan 07 — shared world substrate.  `gridmesh` is the standalone,
 # zero-dependency chunk + dirty + mesh-pipeline toolkit (axial).
@@ -64,26 +64,6 @@ mesh3d = ">=0.1.1"
 # a probe is how an experiment becomes a commitment nobody decided to
 # make."  M3 is the phase that needs it, so M3 is when it joins.
 imaging = ">=0.4.4"   # the first release whose `Image` fields are `pub` (loft C140)
-
-# `moros_map` is the shared world data model — Map / Chunk / Hex with
-# {q,r,cy} multi-floor, height, material, walls, items.  Plan 07 W1
-# will adopt it so world-building routines interchange with moros.
-#
-# Not yet consumed by any src/ module.  The reason USED to be a loft
-# bug: it defines `struct Hex`, which collided with dryopea's
-# `world::Hex` in a flat global type registry, and loading both
-# panicked ("Double structure type …").  **That is fixed** as of loft
-# 2026.8.0 — two libraries may each declare a name, and the bare use
-# site is a clean error naming its own fix.  Re-confirmed 2026-08-12
-# by plan 09 I0 against `camera::InputState` / `input::InputState`;
-# see QUESTIONS_FOR_LOFT.md § Resolved.  So W1's stated blocker is
-# gone and the phase wants re-reading; what stands between here and
-# there now is only that this path-dep is NOT INSTALLED (`loft api`
-# says so).  Declared here, harmless while unused.
-#
-# Not published to the registry, so it stays a path-dep — into the
-# moros checkout, which is where the shared world model now lives.
-moros_map = { path = "../moros/lib/moros_map" }
 
 # Plan 26 L6 — the fixed step, extracted.  `src/tick_clock.loft`,
 # `tick_bank.loft` and `tick_timer.loft` moved here unchanged: dryopea

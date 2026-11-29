@@ -675,6 +675,16 @@ pub fn wave_state_empty() -> WaveState {
     }
 }
 
+// Writable place of enemy `i`, or null when `i` is out of range.
+pub fn wave_enemy_at(state: WaveState, i: integer) -> &Enemy? {
+    state.enemies[if i < 0 { len(state.enemies) } else { i }]
+}
+
+// Writable place of crew member `i`, or null when `i` is out of range.
+pub fn wave_crew_at(state: WaveState, i: integer) -> &Helper? {
+    state.crew[if i < 0 { len(state.crew) } else { i }]
+}
+
 // ⚠ An enemy heading steps through `lat_neighbour` (`use lattice;`),
 // and there is NO 6-direction offset table to reach for.  Plan 11 F2
 // moved `hex_offset` out of here — the flow field is built from the
@@ -1371,40 +1381,25 @@ fn fields_have(fields: const vector<ClassField>, climb: float) -> boolean {
 
 // ─── Reading a class's field WITHOUT copying it ─────────────────
 //
-// Plan 11 F8, and it is the phase's whole finding.  There used to be a
-// `field_of(fields, kind) -> FlowField` here, and every caller looked
-// exactly right:
-//
-//     enemy_tick(e, pal, pw, hl, field_of(fields, e.kind), desire, occ)
-//
-// **`fo_out = fo_f.field` is a whole-value bind, which COPIES the heap
-// value** — the entire cell hash, per enemy, per lookup.  Measured on a
-// radius-40 world (4921 hexes, the haze radius `numbers.json` bounds
-// the world at) with an 80-enemy wave, the largest the wave list goes:
-//
-//   | lookup                        | 80 calls |
-//   |-------------------------------|----------|
-//   | via `field_of`                | 162052 us |
-//   | passing `cf.field` through    |     72 us |
-//
-// **2250x, and the copy is O(cells) where the read is O(1).**  It was
-// 51% of a tick that already ran at 96% of its budget, and it had been
-// there since F5 — invisible, because a copy changes no behaviour and
-// dryopea has no gate that can see cost.
-//
-// So there is no accessor: a caller loops the fields and passes
-// `cf.field` STRAIGHT into a `const` parameter.  Nothing binds a
-// `FlowField` to a local in a per-enemy path, and the helpers below
-// exist so that no caller has to remember why.
+// `field_of` returns a read-only place (`-> const &FlowField?`) rooted
+// in `fields`, so looking up an enemy class's `FlowField` per enemy per
+// tick views the cell hash in place with zero copy.
+pub fn field_of(fields: const vector<ClassField>, kind: u8) -> const &FlowField? {
+    fo_climb = climb_limit(kind);
+    for fo_i in 0..len(fields) {
+        if fields[fo_i].climb == fo_climb {
+            return fields[fo_i].field;
+        }
+    }
+    null
+}
 
 // How far this enemy's class thinks (q, r) is from the core.
 fn field_distance(fields: const vector<ClassField>, kind: u8,
                   q: integer, r: integer) -> integer {
-    fd_climb = climb_limit(kind);
-    for fd_f in fields {
-        if fd_f.climb == fd_climb { return flow_distance(fd_f.field, q, r); }
-    }
-    FLOW_UNREACHABLE
+    fd_f = field_of(fields, kind);
+    if fd_f == null { return FLOW_UNREACHABLE; }
+    flow_distance(fd_f, q, r)
 }
 
 // ─── The move order ─────────────────────────────────────────────
@@ -1504,17 +1499,11 @@ fn move_order(state: const WaveState, fields: const vector<ClassField>) -> vecto
 fn wave_needs_desire(state: const WaveState, fields: const vector<ClassField>) -> boolean {
     for wnd_e in state.enemies {
         if wnd_e.alive {
-            // ⚠ `wnd_cf.field` is read in place, never bound — see
-            // § Reading a class's field WITHOUT copying it.  This runs
-            // once per enemy per tick, so a bind here costs as much as
-            // the whole rebuild it is deciding whether to skip.
-            wnd_climb = climb_limit(wnd_e.kind);
-            for wnd_cf in fields {
-                if wnd_cf.climb == wnd_climb
-                    && enemy_engaged(wnd_e, wnd_cf.field.core)
-                    && !flow_reachable(wnd_cf.field, wnd_e.q, wnd_e.r) {
-                    return true;
-                }
+            wnd_f = field_of(fields, wnd_e.kind);
+            if wnd_f != null
+                && enemy_engaged(wnd_e, wnd_f.core)
+                && !flow_reachable(wnd_f, wnd_e.q, wnd_e.r) {
+                return true;
             }
         }
     }
@@ -1544,16 +1533,14 @@ pub fn wave_targets(state: const WaveState, pal: vector<GroundType>,
     wtg_desire = flow_desire(pal, pw, state.heights, core);
     wtg_out: vector<Hex> = [];
     for wtg_e in state.enemies {
-        // A dead enemy's class may have no field at all, and then the
-        // loop simply does not fire — which is the same answer
-        // `enemy_target` gives it anyway: its own hex.
+        // A dead enemy's class may have no field at all, and then
+        // `field_of` is null — leaving the same answer `enemy_target`
+        // gives it anyway: its own hex.
         wtg_t = Hex { q: wtg_e.q, r: wtg_e.r };
-        wtg_climb = climb_limit(wtg_e.kind);
-        for wtg_cf in wtg_fields {
-            if wtg_cf.climb == wtg_climb {
-                wtg_t = enemy_target(wtg_e, pal, pw, state.heights,
-                                     wtg_cf.field, wtg_desire);
-            }
+        wtg_f = field_of(wtg_fields, wtg_e.kind);
+        if wtg_f != null {
+            wtg_t = enemy_target(wtg_e, pal, pw, state.heights,
+                                 wtg_f, wtg_desire);
         }
         wtg_out += [wtg_t];
     }
@@ -1724,10 +1711,8 @@ pub fn wave_fire(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
                 if wf_i < 0 { break; }
                 tower_bank(state.towers, wf_m.q, wf_m.r, -TOWER_FIRE_INTERVAL_S);
                 tower_spend_shot(state.towers, wf_m.q, wf_m.r);
-                // ⚠ Indexed in place, never through a helper that
-                // RETURNS an `Enemy` — a returned struct is a copy and
-                // the hit would land on nothing (B4).
-                enemy_hurt(state.enemies[wf_i] ?? Enemy {}, TOWER_DAMAGE_PER_SHOT);
+                wf_e = wave_enemy_at(state, wf_i);
+                if wf_e != null { enemy_hurt(wf_e, TOWER_DAMAGE_PER_SHOT); }
                 wf_shots = wf_shots + 1;
             }
             tower_hold(state.towers, wf_m.q, wf_m.r);
@@ -1844,28 +1829,23 @@ fn wave_damage(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
             // single rate for the roster is no longer expressible —
             // and hoisting it back would silently give the whole wave
             // whichever class happened to be first.
-            wd_bite  = per_tick(enemy_damage_to_wall(wd_e.kind));
-            wd_climb = climb_limit(wd_e.kind);
-            for wd_cf in fields {
-                if wd_cf.climb == wd_climb {
-                    // ⚠ The field goes STRAIGHT from the vector into a
-                    // `const` parameter — binding it to a local copies
-                    // the whole cell hash, once per enemy (plan 11 F8).
-                    wd_t = enemy_target(wd_e, pal, pw, state.heights,
-                                        wd_cf.field, desire);
-                    if wd_t.q != wd_e.q || wd_t.r != wd_e.r {
-                        if structure_breakable(pal, pw, wd_t.q, wd_t.r) {
-                            damage_apply(state.damage, wd_t.q, wd_t.r, wd_bite);
-                        } else {
-                            // ⚠⚠ Into the tick's OWN layer, never
-                            // `state.heights` — `moat.loft::moat_resolve`
-                            // says why, and it is the roster-order
-                            // invariant: a trench is what `enemy_target`
-                            // READS, so a bite landed here would decide
-                            // the next besieger's target.
-                            moat_fill(pal, pw, spoil, wd_t.q, wd_t.r,
-                                      moat_spoil_metres(wd_bite));
-                        }
+            wd_bite = per_tick(enemy_damage_to_wall(wd_e.kind));
+            wd_f    = field_of(fields, wd_e.kind);
+            if wd_f != null {
+                wd_t = enemy_target(wd_e, pal, pw, state.heights,
+                                    wd_f, desire);
+                if wd_t.q != wd_e.q || wd_t.r != wd_e.r {
+                    if structure_breakable(pal, pw, wd_t.q, wd_t.r) {
+                        damage_apply(state.damage, wd_t.q, wd_t.r, wd_bite);
+                    } else {
+                        // ⚠⚠ Into the tick's OWN layer, never
+                        // `state.heights` — `moat.loft::moat_resolve`
+                        // says why, and it is the roster-order
+                        // invariant: a trench is what `enemy_target`
+                        // READS, so a bite landed here would decide
+                        // the next besieger's target.
+                        moat_fill(pal, pw, spoil, wd_t.q, wd_t.r,
+                                  moat_spoil_metres(wd_bite));
                     }
                 }
             }
@@ -1996,17 +1976,12 @@ fn wave_block(state: WaveState, fields: const vector<ClassField>,
 
     wb_n = 0;
     for wb_e in state.enemies {
-        wb_climb = climb_limit(wb_e.kind);
-        for wb_cf in fields {
-            if wb_cf.climb == wb_climb {
-                // ⚠ The field goes STRAIGHT into a `const` parameter —
-                // binding it to a local copies the whole cell hash
-                // (plan 11 F8).
-                wb_id = enemy_blocked_by(wb_e, wb_cf.field, occ, blockers);
-                if wb_id != BLOCKER_NONE && wb_id < len(wb_hits) {
-                    wb_hits[wb_id] = (wb_hits[wb_id] ?? 0) + 1;
-                    wb_n += 1;
-                }
+        wb_f = field_of(fields, wb_e.kind);
+        if wb_f != null {
+            wb_id = enemy_blocked_by(wb_e, wb_f, occ, blockers);
+            if wb_id != BLOCKER_NONE && wb_id < len(wb_hits) {
+                wb_hits[wb_id] = (wb_hits[wb_id] ?? 0) + 1;
+                wb_n += 1;
             }
         }
     }
@@ -2247,7 +2222,8 @@ pub fn wave_tick(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
 
 
     for wt_i in move_order(state, wt_fields) {
-        wt_e = state.enemies[wt_i] ?? Enemy {};
+        wt_e = wave_enemy_at(state, wt_i);
+        if wt_e == null { continue; }
         // ⚠⚠ **A mob on a ROUTINE goes through its own door**
         // (`plans/30` R3, `@FR-E-One-Door`): `errand_step` descends the
         // field toward the anchor its BAG names and owns `slip`, where
@@ -2265,16 +2241,10 @@ pub fn wave_tick(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
                         TICK_STEP_UNITS);
             continue;
         }
-        // ⚠ The field is passed STRAIGHT from the vector into a `const`
-        // parameter.  Looking it up through an accessor that returned a
-        // `FlowField` copied the whole cell hash, once per enemy — see
-        // § Reading a class's field WITHOUT copying it.
-        wt_climb = climb_limit(wt_e.kind);
-        for wt_cf in wt_fields {
-            if wt_cf.climb == wt_climb {
-                enemy_tick(wt_e, pal, pw, state.heights, wt_cf.field, wt_desire,
-                           wt_occ, wt_block, TICK_STEP_UNITS);
-            }
+        wt_f = field_of(wt_fields, wt_e.kind);
+        if wt_f != null {
+            enemy_tick(wt_e, pal, pw, state.heights, wt_f, wt_desire,
+                       wt_occ, wt_block, TICK_STEP_UNITS);
         }
     }
 
@@ -2689,7 +2659,8 @@ pub fn wave_traffic_step(state: WaveState, mw: MarkerWorld, core: const Hex) -> 
     // `tests/16_w1` § The two spawners agree is what keeps it single.
     wts_i = wts_before;
     while wts_i < len(state.enemies) {
-        (state.enemies[wts_i] ?? Enemy { }).errand = true;
+        wts_e = wave_enemy_at(state, wts_i);
+        if wts_e != null { wts_e.errand = true; }
         wts_i += 1;
     }
     len(state.enemies) - wts_before
@@ -2834,14 +2805,11 @@ fn wave_assign(state: WaveState, mw: const MarkerWorld) {
     for wa_h in state.crew {
         if wa_h.alive && !helper_ordered(wa_h)
            && carrier_free(state, BLOCKER_CREW + wa_i) {
-            wa_at = Hex { q: wa_h.q, r: wa_h.r };
-            // ⚠ Bound to a local rather than nested — a struct returned
-            // through two tail calls loses what its loop wrote
-            // ([loft#880]), and `jobs_in_scope` is exactly that shape.
-            wa_jobs = jobs_in_scope(state.orders, state.heights,
-                                    state.towers, state.traps, mw,
-                                    wa_at, wa_h.skills, wa_h.remit);
-            wa_pick = job_pick(wa_jobs, wa_at, wa_h.job);
+            wa_at   = Hex { q: wa_h.q, r: wa_h.r };
+            wa_pick = job_pick(jobs_in_scope(state.orders, state.heights,
+                                             state.towers, state.traps, mw,
+                                             wa_at, wa_h.skills, wa_h.remit),
+                               wa_at, wa_h.job);
             wa_h.job = wa_pick;
             if wa_pick.found { helper_seek(wa_h, wa_pick.q, wa_pick.r); }
         }
@@ -2881,7 +2849,8 @@ pub fn wave_direct_nearest(state: WaveState) -> integer {
         wdn_i += 1;
     }
     if wdn_best < 0 { return -1; }
-    helper_cycle_remit(state.crew[wdn_best] ?? Helper { });
+    wdn_target = wave_crew_at(state, wdn_best);
+    if wdn_target != null { helper_cycle_remit(wdn_target); }
     wdn_best
 }
 

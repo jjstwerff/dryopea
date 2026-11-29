@@ -44,13 +44,4 @@ rm -f "$ROOT"/shots/*.png "$ROOT"/shots/*.json
 
 cd "$ROOT"
 
-# ⚠ `--interpret`, deliberately, for the same reason `make play`
-# runs interpreted: the native backend miscompiles dryopea's JSON
-# loaders today, and it does it SILENTLY — `load_palette` answers
-# 0 entries natively and 11 interpreted.  A gate running on that
-# backend measures an empty world and says so in eleven different
-# ways.  See QUESTIONS_FOR_LOFT.md § "Native backend returns an
-# EMPTY vector for a `text as vector<Struct>` cast".  Drop the flag
-# when the upstream fix lands; the palette precondition inside
-# validate_all is what stops this being silent either way.
-exec "$LOFT" --interpret src/validate_main.loft "$@"
+exec "$LOFT" --native src/validate_main.loft "$@"

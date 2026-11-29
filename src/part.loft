@@ -241,13 +241,10 @@ pub fn partset_add(ps: PartSet, p: Part) -> text {
   ""
 }
 
-// The part under `name`, or null.
-//
-// ⚠ It is a COPY (loft returns a struct by value), so writing through
-// it is a silent no-op — build a part, then define it.
+// The part under `name`, as a place in `ps`, or null.
 //
 // Example: @DRY-020
-pub fn partset_get(ps: PartSet, name: text) -> Part? {
+pub fn partset_get(ps: PartSet, name: text) -> &Part? {
   ps.ps_parts[name]
 }
 
@@ -501,7 +498,7 @@ pub fn bind_fault(ps: PartSet, p: Part) -> text {
     if filled > 1 {
       return "part '{p.pt_name}' fills socket '{b.bd_socket}' {filled} times";
     }
-    into = ps.ps_parts[b.bd_part];
+    into = partset_get(ps, b.bd_part);
     if into == null {
       return "part '{p.pt_name}' puts '{b.bd_part}' in socket '{b.bd_socket}', and '{b.bd_part}' is not defined";
     }
@@ -535,7 +532,7 @@ fn part_walk(ps: PartSet, name: text, path: vector<text>) -> text {
       return "part '{name}' contains itself: {trail}{name}";
     }
   }
-  here = ps.ps_parts[name];
+  here = partset_get(ps, name);
   if here == null { return "part '{name}' is not defined"; }
   // ⚠ A whole-value bind COPIES (loft C86), which is exactly what is
   // wanted: each branch of the walk owns its own chain, so a sibling
@@ -573,7 +570,7 @@ pub fn part_cycle_fault(ps: PartSet, name: text) -> text {
 //
 // Example: @DRY-020, @DRY-021
 pub fn part_fault(ps: PartSet, name: text) -> text {
-  p = ps.ps_parts[name];
+  p = partset_get(ps, name);
   if p == null { return "part '{name}' is not defined"; }
   if !rig_admissible(p.pt_rig) {
     return "part '{name}' has a rig that is not admissible";

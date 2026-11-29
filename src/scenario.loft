@@ -99,13 +99,10 @@ pub fn scenario_map_arg(args: vector<text>) -> text {
 // holds three fixtures painted to fill a frame.  The two share the
 // name `a-defended-base`, so the order is a decision rather than a
 // list.
-//
-// ⚠ A LOCAL rather than a file-scope `const vector<text>`: dryopea
-// has no other file-scope vector const and [loft#955] empties one
-// silently for a related reason, which is not a bet worth taking
-// for three strings.
+const SCENARIO_DIRS: vector<text> = ["tests/scripts", "tests/gl"];
+
 fn scenario_dirs() -> vector<text> {
-    ["tests/scripts", "tests/gl"]
+    SCENARIO_DIRS
 }
 
 // Does this command word advance the SIMULATION?

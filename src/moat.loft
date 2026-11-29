@@ -123,6 +123,7 @@
 use palette::*;
 use painted::*;
 use height::*;
+use damage::WALL_HP;
 
 // How many metres of depth one unit of palette `drop` is worth.
 //
@@ -236,13 +237,7 @@ pub fn moat_at(pal: vector<GroundType>, pw: const PaintedWorld,
 // That is what the player is buying for the ten helper-seconds
 // `BUILD_MOAT_UNITS` charges — the same price as a wall, for a barrier
 // whose weakest hex is its strongest.
-//
-// ⚠ It is written as a literal rather than as `WALL_HP`, and that is
-// [loft#962]: a `const` initialised from a SIBLING MODULE's const,
-// imported through `use dryopea;`, panics the compiler on both
-// backends.  ⚠ `tests/c9_the_fill.loft` asserts the two are equal, so
-// the derivation is gated rather than commented.
-pub const MOAT_FILL_DAMAGE_PER_METRE: float = 100.0;
+pub const MOAT_FILL_DAMAGE_PER_METRE: float = WALL_HP;
 
 // The metres of spoil a besieger shovels for `damage` points of the
 // bite it would otherwise have taken out of a wall.

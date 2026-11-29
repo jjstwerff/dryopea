@@ -489,12 +489,7 @@ pub struct Salvage {
 pub fn vehicle_salvage(v: const Vehicle, hl: HeightLayer,
                        tick_seconds: float) -> Salvage {
     if !v.parked { return Salvage { metres: 0.0, source: -1 }; }
-
-    // ⚠ Bound to a local rather than returned straight out of the call:
-    // a struct handed home through two nested tail calls loses what its
-    // loop wrote (loft#880), and this wrapper would be the second one.
-    vs_got = salvage_at(Hex { q: v.q, r: v.r }, hl, tick_seconds);
-    vs_got
+    salvage_at(Hex { q: v.q, r: v.r }, hl, tick_seconds)
 }
 
 // One tick of clearing by whatever is standing at `at`.  Answers the

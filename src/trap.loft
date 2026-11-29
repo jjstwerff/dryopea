@@ -123,6 +123,7 @@
 
 use lattice::*;
 use fixstep::*;
+use damage::ENEMY_REGULAR_HP;
 
 // ─── The numbers ────────────────────────────────────────────────
 
@@ -133,14 +134,7 @@ use fixstep::*;
 // worth a trip if what it catches does not get up.  Deriving the damage
 // from the robot's HP also says the right thing about a class that is
 // tougher — a trap wounds a boss, it does not delete one.
-//
-// ⚠ **A LITERAL, and it has to be.**  A file-scope `const` initialised
-// from a SIBLING MODULE's const panics the compiler through the
-// aggregator ([loft#962]), so the relation is asserted at RUNTIME
-// instead — `tests/c4_the_trap.loft` § The blast is a robot's whole HP
-// is what stops the literal drifting.  Same shape as
-// `tower.loft::TOWER_FOOTPRINT_M`.
-pub const TRAP_DAMAGE: float = 30.0;   // = ENEMY_REGULAR_HP
+pub const TRAP_DAMAGE: float = ENEMY_REGULAR_HP;
 
 // How far the blast reaches — see § The blast is a DISC of radius 1.
 pub const TRAP_BLAST_HEXES: integer = 1;

@@ -375,7 +375,9 @@ fn test_the_constants_are_the_documented_figures() {
     assert(VEHICLE_HEIGHT_M == 0.93, "player_vehicle.height");
     assert(ENEMY_WIDTH_M  == 1.3, "enemy_regular.width");
     assert(ENEMY_LENGTH_M == 2.7, "enemy_regular.length");
-    assert(TOWER_FOOTPRINT_M == 3.897114, "tower.footprint_layout, as metres");
+    assert(TOWER_FOOTPRINT_M == 3.0 * HEX_FLAT_TO_FLAT
+        && abs(TOWER_FOOTPRINT_M - 3.897114) < 1.0e-9,
+           "tower.footprint_layout, as metres");
     assert(BRACE_FACTOR_FULL == 1.0 && BRACE_FACTOR_STRAIGHT == 0.6
         && BRACE_FACTOR_END == 0.3 && BRACE_FACTOR_STUB == 0.15,
            "wall.brace_factor_*");

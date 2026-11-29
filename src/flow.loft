@@ -75,22 +75,6 @@
 // Nothing routes a robot ONTO it, because `flow_steps` checks the step
 // as well as the distance.
 //
-// ── ⚠ A struct cannot ride home on two tail calls (loft#880) ────
-//
-// `flow_build` and `flow_desire` bind the sweep's result to a local
-// and return the local, which looks like noise and is not.  A struct
-// returned through TWO nested tail-position calls arrives EMPTY: with
-// `flow_build` written as a bare `flow_sweep(...)`, a caller's own
-// one-line wrapper (`fn field_for(k, pw) { flow_build(...) }`) got a
-// field with zero cells.
-//
-// It is the same family as loft#877 — which dryopea filed at F5c for
-// an INDEX on a call's result in tail position — and it bites the same
-// way: silently, with a value that is structurally valid and
-// completely empty.  Here it emptied every flow field on the map and
-// stopped the entire game, and the 9 red tests all named the movement
-// they no longer did rather than the wrapper that lost the data.
-//
 // ── The field is DERIVED, so it is recomputed and never saved ────
 //
 // [`plans/07`](../plans/07-shared-world-substrate/README.md)
@@ -224,10 +208,7 @@ pub fn flow_height(f: const FlowField, q: integer, r: integer) -> float {
 // place nothing can stand.
 pub fn flow_build(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                   kind: u8, core: const Hex) -> FlowField {
-    // ⚠ Bound, not returned as a bare tail call — see § A struct
-    // cannot ride home on two tail calls, below.
-    fb_out = flow_sweep(pal, pw, hl, climb_limit(kind), false, core);
-    fb_out
+    flow_sweep(pal, pw, hl, climb_limit(kind), false, core)
 }
 
 // Where an enemy WANTS to go when it has no route at all — the same
@@ -251,8 +232,7 @@ pub fn flow_build(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLay
 // `hex_walkable`'s note is watching for.
 pub fn flow_desire(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                    core: const Hex) -> FlowField {
-    fd_out = flow_sweep(pal, pw, hl, FLOW_CLIMB_ANY, true, core);
-    fd_out
+    flow_sweep(pal, pw, hl, FLOW_CLIMB_ANY, true, core)
 }
 
 // An empty field — no cells, so every hex is unreachable and nothing
@@ -437,8 +417,7 @@ fn flow_sweep(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
 // somebody somewhere wrong. Ask `flow_distance` / `flow_reachable` to
 // tell "arrived" from "stuck".
 pub fn flow_step(f: const FlowField, q: integer, r: integer) -> Hex {
-    fs_all = flow_steps(f, q, r);
-    fs_all[0] ?? Hex { q: q, r: r }
+    flow_steps(f, q, r)[0] ?? Hex { q: q, r: r }
 }
 
 // Every hex from `from` down to the core, in order — the whole route

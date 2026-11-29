@@ -92,14 +92,7 @@ pub const TOWER_DAMAGE_PER_SHOT: float = 10.0;
 // The tower's footprint across the flats — three hexes, which is the
 // `hex_disc_radius_1` layout `numbers.json` names (a centre hex plus its
 // six neighbours).
-//
-// ⚠⚠ **A LITERAL, and it may not be derived here.**  The honest form is
-// `3.0 * HEX_FLAT_TO_FLAT`, and a file-scope const initialised from a
-// SIBLING MODULE's const panics the compiler through the aggregator
-// ([loft#962]).  So the relation is asserted at RUNTIME instead —
-// `tests/20_a3_the_catalogue.loft` derives it from the lattice and fails
-// if the literal drifts from three hexes.
-pub const TOWER_FOOTPRINT_M: float = 3.897114;   // = 3 x HEX_FLAT_TO_FLAT
+pub const TOWER_FOOTPRINT_M: float = 3.0 * HEX_FLAT_TO_FLAT;
 
 pub const TOWER_HEIGHT_METRES: float = 6.0;
 
@@ -264,6 +257,11 @@ pub fn tower_state_empty() -> TowerState {
     TowerState { cells: [] }
 }
 
+// Writable place of the tower cell at (q, r), or null when never ticked.
+pub fn tower_at(ts: TowerState, q: integer, r: integer) -> &TowerCharge? {
+    ts.cells[q, r]
+}
+
 // How much (q, r) has banked toward its next shot, in seconds.
 //
 // ⚠ The only door — a miss is 0.0, "this tower has not been ticked
@@ -306,7 +304,7 @@ pub fn tower_bank(ts: TowerState, q: integer, r: integer, seconds: float) {
 // It only ever REMOVES charge, so it cannot manufacture a shot: a
 // tower a hair short of an interval stays a hair short.
 pub fn tower_hold(ts: TowerState, q: integer, r: integer) {
-    th_c = ts.cells[q, r];
+    th_c = tower_at(ts, q, r);
     if th_c == null { return; }
     if th_c.charge > TOWER_FIRE_INTERVAL_S { th_c.charge = TOWER_FIRE_INTERVAL_S; }
 }
@@ -428,7 +426,7 @@ pub fn tower_repairing(ts: const TowerState, q: integer, r: integer) -> boolean 
 pub fn tower_repair_tick(ts: TowerState, q: integer, r: integer,
                          elapsed: integer) -> boolean {
     if !tower_repairable(ts, q, r) { return false; }
-    trt_c = ts.cells[q, r];
+    trt_c = tower_at(ts, q, r);
     // A tower that is black HAS a cell by construction — `tower_black`
     // is `shots >= 30` and shots only rise through `tower_spend_shot`,
     // which creates one.  The guard is here so the null case has an
@@ -478,7 +476,7 @@ pub fn tower_has_top(ts: const TowerState, q: integer, r: integer) -> boolean {
 pub fn tower_detach_top(ts: TowerState, q: integer, r: integer) -> integer {
     if !tower_has_top(ts, q, r) { return -1; }
 
-    tdt_c = ts.cells[q, r];
+    tdt_c = tower_at(ts, q, r);
     if tdt_c == null {
         // A fresh tower nobody has ticked: its top is full.
         ts.cells[q, r] = TowerCharge { q: q, r: r, charge: 0.0, shots: 0,
@@ -512,7 +510,7 @@ pub fn tower_mount_top(ts: TowerState, q: integer, r: integer,
                        shots: integer) -> boolean {
     if tower_has_top(ts, q, r) { return false; }
 
-    tmt_c = ts.cells[q, r];
+    tmt_c = tower_at(ts, q, r);
     if tmt_c == null { return false; }
 
     tmt_c.top_removed = false;

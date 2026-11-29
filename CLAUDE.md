@@ -804,12 +804,8 @@ scripts/validate.sh paint-a-base     # just one, while iterating
 scripts/validate_gl.sh               # both fixtures
 scripts/validate_gl.sh the-ground    # just one
 
-# Run the game / editor (opens a 960x720 GL window; P toggles play).
-# Use `make play` — it passes --interpret, and the NATIVE backend is
-# broken for dryopea today: it panics on the marker load, and where it
-# does not panic it silently loads an EMPTY palette (both filed in
-# QUESTIONS_FOR_LOFT.md).  `loft src/main.loft` is `make play-native`,
-# kept for testing the eventual fix.
+# Run the game / editor (opens a 960x720 GL window on the C native
+# backend; P toggles play; `make play-native` runs `--ship`).
 make play
 # One of the four maps in maps/ (BACKLOG A2) — repo content.  ⚠ Three are
 # BASES; `the_flats_04` is 65 hexes square and is ROOM (plans/34 D0).
@@ -827,13 +823,10 @@ make play SCRIPT=tests/gl/an-island.keys
 scripts/build_maps.sh
 scripts/build_maps.sh starter_01
 
-# Parse-check a single .loft file without running it.
-# ⚠⚠ NOT the aggregator — `loft --native-emit … src/dryopea.loft`
-# PANICS today (loft#962: a const initialised from a sibling module's
-# const), naming `spawn.loft::per_tick`, which is not the cause.  Every
-# real entry and all 91 test files compile clean; check one of those.
-loft --native-emit /tmp/check.rs src/<file>.loft
-loft --native-emit /tmp/check.rs src/main.loft      # the entry check
+# Parse-check a single .loft file without running it (`make check FILE=…`).
+loft --check src/<file>.loft
+loft --check src/dryopea.loft
+loft --check src/main.loft                          # the entry check
 
 # Inspect a dependency's public API (never guess a signature)
 loft api                 # every reachable library + its path
@@ -1039,84 +1032,35 @@ still adjacent and one side apart, which is all a convex fill needs.
   used `hex_grid` itself).  A golden that was rebaselined during the
   change under test has verified nothing; it is how moros#10 survived.
 
-### Loft language gotchas we hit
+### Loft language notes
 
-Dryopea-side workarounds for known loft behaviour.  ⚠ **Almost every
-one compiles clean and fails SILENTLY**, so a green suite cannot see
-them — which is why they are written down rather than linted.  The full
-list, with the shape of each defect and its issue link, is
-[`docs/LOFT_GOTCHAS.md`](docs/LOFT_GOTCHAS.md); reproducers live in
-[`loft_repros/`](loft_repros/README.md) and the outbound queue in
-[`QUESTIONS_FOR_LOFT.md`](QUESTIONS_FOR_LOFT.md).
+Living language conventions and dryopea-specific rules.  The historical
+`loft#` defects dryopea worked around before loft 2026-12 (`#852`,
+`#866`, `#873`, `#876`, `#877`, `#880`, `#883`, `#894`, `#914`, `#915`,
+`#918`, `#935`, `#955`, `#962`, `#974`) are all closed upstream — see
+[`docs/LOFT_GOTCHAS.md`](docs/LOFT_GOTCHAS.md) for what remains.
 
-**By name, so you know when to go and read it.**  ⚠ The one-line form
-is a tripwire, not the rule — go to `LOFT_GOTCHAS.md` before working
-around one.
-
-- A struct **RETURNED from a function is a COPY** — mutating it is a
-  silent no-op ([loft#894]).
-- A struct **stored in a FIELD** of another struct is a copy too
-  (`advice[avoidable-copy]`).  A struct passed as a PARAMETER, or read
-  out of a field into one, does alias.
-- A struct returned through **TWO nested tail calls** loses what its
-  loop wrote ([loft#880]); bind the inner call to a local.
-- **Never index a call's result in TAIL position** ([loft#877]) — but
-  binding a call whose callee is declared LOWER in the file **panics the
-  parser** ([loft#918]), so the fix for the two above triggers a third.
-- **Never interpolate a struct with a `hash` field** — SIGSEGV
-  ([loft#873]).
-- A struct literal that **omits a field takes that field's default
-  silently** ([loft#914]) — build from `*_empty()`, never a partial
-  literal.  ⚠⚠ This one shapes DESIGN, not just code: it is why a field
-  is spelled `top_removed` and `off` rather than `has_top` and `on`.
-- ⚠⚠ A **`const` initialised from a SIBLING MODULE's const, imported
-  through `use dryopea;`, PANICS the compiler** ([loft#962], both
-  backends) — and the panic blames an unrelated function.  ⚠ There is no
-  import style that compiles both the aggregator and every entry; the
-  tree takes the side the gates are on.
-- ⚠⚠ A file-scope **`const vector` holding a NEGATIVE number is EMPTY**
-  ([loft#955], both backends) — `len()` 0, every index `null(oob)`, no
-  diagnostic.  ⚠ A **local** with the same literal is correct.  ⚠⚠ A
-  loop over an empty vector runs zero times, so **every assertion inside
-  it holds VACUOUSLY**.
-- **Loop variable names** must keep one type per function scope and
-  OUTLIVE their loop ([loft#915]) — prefix them per function.
-- A **missing `use`** reports as `Expect token ;` on a later `.0`, and
-  the whole aggregator goes red naming the importer.
-- ⚠⚠ **The JSON-cast family is FIXED and this row used to say otherwise**
-  (`@M088`, probed 2026-08-29 on both backends).  It read *"HANGS on ≥8
-  declared fields with a `vector<Struct>` — `MapFile` is capped at 6 —
-  and ignores declared defaults ([loft#876])"*, and **none of it
-  reproduces**: 12 declared fields with two `vector<Struct>` fields read
-  correctly, a declared default survives a cast, the native backend no
-  longer answers an empty vector, an empty `[]` no longer corrupts the
-  text field before it, and `:j` no longer omits empty fields.
-  ⚠ `MapFile`'s six-field cap and `waves.json`'s classless wave list are
-  both **unblocked** and neither has been widened yet.
-- `graphics::KEY_*` need **explicit qualification**.
-- ⚠ **A zero-argument function in a TEST FILE is COLLECTED AS A TEST**,
-  so it inflates the suite total while asserting nothing.  The practical
-  rule is *no zero-argument helper in a test file*.
-- ⚠ `ticks()` is loft's clock builtin — **never shadow it**, not even as
-  a parameter name.  A probe that did reported a tick 4x cheaper than it
-  was.
-- ⚠ **A `vector<Struct>` local in a very large function** corrupted the
-  interpreter heap at COMPILE time ([loft#935]).  **FIXED and CLOSED
-  upstream 2026-08-16** — historical, and the `compose_fault` /
-  `compose_parts` / `script_compose` split stays because it reads
-  better, not because it is load-bearing.
-
-[loft#873]: https://github.com/loft-lang/loft/issues/873
-[loft#876]: https://github.com/loft-lang/loft/issues/876
-[loft#877]: https://github.com/loft-lang/loft/issues/877
-[loft#880]: https://github.com/loft-lang/loft/issues/880
-[loft#894]: https://github.com/loft-lang/loft/issues/894
-[loft#914]: https://github.com/loft-lang/loft/issues/914
-[loft#915]: https://github.com/loft-lang/loft/issues/915
-[loft#918]: https://github.com/loft-lang/loft/issues/918
-[loft#935]: https://github.com/loft-lang/loft/issues/935
-[loft#955]: https://github.com/loft-lang/loft/issues/955
-[loft#962]: https://github.com/loft-lang/loft/issues/962
+- **Value returns copy; `-> &T` / `-> const &T` returns a place.**  A
+  `-> Struct` helper returns an independent copy (mutating it triggers
+  `warning[lost-write]`); declare `-> &Struct` / `-> const &Struct`
+  (`wave_enemy_at`, `wave_crew_at`, `tower_at`, `cargo_at`,
+  `partset_get`, `field_of`) when callers read or write a container
+  element in place without copying.  Note: in a nullable `-> &T?` vector
+  accessor, prefer the single-exit `v[if i < 0 { len(v) } else { i }]`
+  form over an early `return null;`.
+- **A struct stored in a FIELD of another struct is a copy**
+  (`advice[avoidable-copy]`).  A struct passed as a parameter, or
+  projected out of a struct/vector slot, views in place.
+- **Partial struct literals emit `advice[omitted-field-zero]`** unless
+  fields declare defaults — build from `*_empty()` factories, and keep
+  neutral flags zero-valued (`top_removed`, `spent`, `off`).
+- **JSON-cast limits lifted (`@M088`):** `MapFile`'s six-field cap and
+  `waves.json`'s classless wave list are no longer constrained by the
+  compiler.
+- **A zero-argument function in a TEST FILE is collected as a test** —
+  do not add zero-argument helpers to `tests/*.loft`.
+- **`ticks()` is loft's clock builtin** — do not shadow `ticks` with a
+  parameter or local name in timing code.
 
 ### Save path
 
@@ -1131,18 +1075,15 @@ built is there when you come back.  ⚠ `maps/` is the opposite and
 deliberately so — a MAP is committed content, a planet is what your play
 turned one into.
 
-**Eventual destination:** path-backed mmap'd `Store` (the hash
-IS the file — no save loop).  ⚠⚠ **`store_persist_bind` HAS SHIPPED**
-(`QUESTIONS_FOR_LOFT.md` moved it to Resolved; this section called it
-missing until 2026-08-27) **and `ROADMAP.md`'s "one-line annotation"
-prediction is FALSIFIED** (`@M052`): it works across processes, but
-dryopea's world is a FIELD of `EditorState`, so a bind writes the
-EDITOR's store — the undo history rides along and the on-disk layout
-becomes the editor's working struct's, which any new field silently
-invalidates.  ⚠ Taking it needs `EditorState` restructured so the world
-lives in a store-owning container.  **Don't take the manual binary
-`file()` + `#read` detour** — it's strictly worse than the JSON we have
-today.
+**Eventual destination:** store-backed persistence via `store_persist_copy`
++ `.dschema` schema verification (`store_persist_bind` was retired in
+loft 2026-11).  ⚠⚠ **`ROADMAP.md`'s "one-line annotation" prediction was
+FALSIFIED** (`@M052`): `.dschema` now verifies the on-disk schema, and
+adopting `store_persist_copy` cleanly still wants `EditorState`
+restructured so the world lives in its own store-owning container rather
+than inline beside editor-only fields such as undo history.  **Don't take
+the manual binary `file()` + `#read` detour** — it's strictly worse than
+the JSON we have today.
 
 ### Plan structure
 
@@ -1221,12 +1162,9 @@ library** — `loft api <name>` prints its full public API, and
 `.loft/api/<name>.api` holds the generated stubs.  Never guess a
 signature.
 
-- **Today:** `graphics`, `gridmesh` and `input` resolve from the
-  loft package registry (`loft.toml` + `loft.lock`); the first two
-  migrated out of loft's monorepo to `loft-libs-graphics`.
-  `moros_map` is a path-dep into the moros checkout
-  (`../moros/lib/moros_map`) — it is not published, and is declared
-  but not yet consumed.
+- **Today:** all dependencies (`graphics`, `gridmesh`, `input`,
+  `hex_grid`, `mesh3d`, `imaging`, `fixstep`, `hex_body`) resolve from
+  the loft package registry (`loft.toml` + `loft.lock`).
   ⚠ **`input` ships a PARKED banner that is STALE.**  Its header
   says it is blocked on loft `@P391` (`input_new`'s state in
   CONST_STORE under a cross-package call, so writes through
@@ -1486,7 +1424,7 @@ names; most of them exist because somebody did it without reading.
 | Add a `.keys` verb that takes a hex | `src/script.loft` **and** a row in `convert.loft::keys_schemas` — ⚠ a missing schema row is silent.  ⚠⚠ A verb with THREE hexes is what grew the third pair position (`@X345`) |
 | Author a PLACE, a route or a mob in a `.keys` file | `src/script.loft` § THE PLACES + `@X345` — ⚠⚠ **`poi` / `route` / `mob` are the PLACE's and `routine` is the BODY's**, and neither is derivable from the other once a tick has run.  ⚠ A route says *how many* and `poi_enlist` seats them; a `mob` line is written only for a record a tick has changed.  ⚠⚠ **The FLAG is a second fact**: an ambient robot is `errand: true` with `ROLE_NONE`, so `routine` is emitted on the flag and never on the role |
 | Write a mob's `slip` down, or convert one to seconds | `src/errand.loft::slip_units` / `slip_seconds` (`@D009`) — ⚠⚠ **it is the one duration in the game that may be NEGATIVE** (`poi_materialise` folds a seat offset in as a negative lateness), and `fixstep`'s authoring door clamps a negative to zero on purpose |
-| Save something that outlives the process, or ask what a PLANET is | `src/persist.loft` — ⚠ read `@M052` before reaching for `store_persist_bind` |
+| Save something that outlives the process, or ask what a PLANET is | `src/persist.loft` — ⚠ read `@M052` before reaching for `store_persist_copy` |
 
 ### The simulation — movement, waves, combat, the clock
 
