@@ -242,7 +242,7 @@ pub fn trap_armed(ts: const TrapState, q: integer, r: integer) -> boolean {
 //
 // Example: @DRY-125
 pub fn trap_fire(ts: TrapState, q: integer, r: integer) -> boolean {
-    tf_c = ts.cells[q, r];
+    tf_c = &ts.cells[q, r];
     if tf_c == null {
         ts.cells[q, r] = TrapCharge { q: q, r: r, spent: true,
                                       rearm: timer_new() };
@@ -295,7 +295,7 @@ pub fn trap_rearming(ts: const TrapState, q: integer, r: integer) -> boolean {
 pub fn trap_rearm_tick(ts: TrapState, q: integer, r: integer,
                        elapsed: integer) -> boolean {
     if trap_armed(ts, q, r) { return false; }
-    trt_c = ts.cells[q, r];
+    trt_c = &ts.cells[q, r];
     // A spent plate HAS a cell by construction — `trap_armed` answers
     // true for an absent one and `trap_fire` creates one.  The guard is
     // here so the null case has an answer rather than because it is

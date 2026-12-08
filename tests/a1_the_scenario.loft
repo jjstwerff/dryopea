@@ -261,7 +261,7 @@ fn test_the_game_taken_off_the_run_is_the_game_that_plays() {
     assert(ttg_run.ok, "the scenario opens: {ttg_run.message}");
 
     // ↓ `src/main.loft`, verbatim.
-    ttg_ps = ttg_run.play;
+    ttg_ps = &ttg_run.play;
 
     play_ticks(ttg_ps, ttg_s, 5);
     assert(ttg_ps.ticks == 5, "the adopted game ticks, got t{ttg_ps.ticks}");
@@ -279,7 +279,7 @@ fn test_an_opened_scenario_can_be_played_on_from_where_it_stopped() {
     tao_s   = a1_session("playon");
     tao_run = scenario_open(tao_s, "a-base-that-plays-its-list", SHOTS);
     assert(tao_run.ok, "the scenario opens: {tao_run.message}");
-    tao_ps = tao_run.play;
+    tao_ps = &tao_run.play;
 
     assert(wave_schedule_sent(tao_ps.wave.schedule) == 0, "nothing is poked yet");
 

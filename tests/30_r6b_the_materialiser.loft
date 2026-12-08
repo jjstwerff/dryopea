@@ -140,7 +140,7 @@ fn r6b_run(pw: PaintedWorld, kind: u8, count: integer, row: integer,
             rr_m = rr_st.pois.mobs[rr_i];
             rr_slot = r6b_body(rr_st, rr_i);
             if rr_slot >= 0 {
-                rr_e = rr_st.enemies[rr_slot];
+                rr_e = &rr_st.enemies[rr_slot];
                 if rr_e != null {
                     rr_path += [Hex { q: rr_e.q, r: rr_e.r }];
                     // ⚠ The PHASE, against this BODY's own clock — while
@@ -493,7 +493,7 @@ fn test_r6b_the_diff_can_see_a_mobs_slip() {
     // that could not fire is not a tripwire.  One mob's `slip`, moved by
     // a single base unit, is the whole of what an un-materialised mob
     // remembers (`@X343`).
-    tq_m = tq_b.pois.mobs[1];
+    tq_m = &tq_b.pois.mobs[1];
     if tq_m != null { tq_m.slip += 1; }
     assert(state_diff(tq_a, tq_b) != "",
            "R6b — one mob's slip differs by a single base unit and "
@@ -510,8 +510,8 @@ fn test_r6b_the_diff_can_see_a_mobs_slip() {
     tq_e = wave_state_empty();
     tq_d.pois = r6b_places(tq_kind, 3);
     tq_e.pois = r6b_places(tq_kind, 3);
-    tq_pd = tq_d.pois.pois[0];
-    tq_pe = tq_e.pois.pois[0];
+    tq_pd = &tq_d.pois.pois[0];
+    tq_pe = &tq_e.pois.pois[0];
     if tq_pd != null { poi_state_set(tq_pd, POI_STATE_DAMAGED,   9); }
     if tq_pe != null { poi_state_set(tq_pe, POI_STATE_COLLAPSED, 9); }
     assert(state_diff(tq_d, tq_e) != "",

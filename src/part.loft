@@ -244,7 +244,7 @@ pub fn partset_add(ps: PartSet, p: Part) -> text {
 // The part under `name`, as a place in `ps`, or null.
 //
 // Example: @DRY-020
-pub fn partset_get(ps: PartSet, name: text) -> &Part? {
+pub fn partset_get(ps: PartSet, name: text) -> const &Part? {
   ps.ps_parts[name]
 }
 

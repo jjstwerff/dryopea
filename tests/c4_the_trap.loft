@@ -573,7 +573,7 @@ fn worth(at: integer, ferry: boolean, guard: integer) -> Outcome {
     for w_n in 1..=HORIZON {
         if w_fell == 0 {
             if ferry && at != NOWHERE {
-                w_h = w_s.crew[0] ?? Helper { };
+                w_h = &w_s.crew[0];
                 if trap_armed(w_s.traps, at, 0) {
                     helper_drive(w_h, IDLE_Q, IDLE_R);
                 } else {

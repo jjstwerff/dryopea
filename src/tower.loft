@@ -258,7 +258,7 @@ pub fn tower_state_empty() -> TowerState {
 }
 
 // Writable place of the tower cell at (q, r), or null when never ticked.
-pub fn tower_at(ts: TowerState, q: integer, r: integer) -> &TowerCharge? {
+pub fn tower_at(ts: TowerState, q: integer, r: integer) -> &TowerCharge {
     ts.cells[q, r]
 }
 
@@ -279,7 +279,7 @@ pub fn tower_charge(ts: const TowerState, q: integer, r: integer) -> float {
 // wave engine owns what a tick DOES to one, the same split
 // `damage.loft` and `spawn.loft` already have for enemy HP.
 pub fn tower_bank(ts: TowerState, q: integer, r: integer, seconds: float) {
-    tb_c = ts.cells[q, r];
+    tb_c = &ts.cells[q, r];
     if tb_c == null {
         // `shots: 0` is spelled out rather than defaulted — a literal
         // that omits a field takes its zero SILENTLY, and this is the
@@ -304,7 +304,7 @@ pub fn tower_bank(ts: TowerState, q: integer, r: integer, seconds: float) {
 // It only ever REMOVES charge, so it cannot manufacture a shot: a
 // tower a hair short of an interval stays a hair short.
 pub fn tower_hold(ts: TowerState, q: integer, r: integer) {
-    th_c = tower_at(ts, q, r);
+    th_c = &tower_at(ts, q, r);
     if th_c == null { return; }
     if th_c.charge > TOWER_FIRE_INTERVAL_S { th_c.charge = TOWER_FIRE_INTERVAL_S; }
 }
@@ -325,7 +325,7 @@ pub fn tower_shots(ts: const TowerState, q: integer, r: integer) -> integer {
 // landed one without spending, would make the budget disagree with the
 // damage and no test naming either could see it.
 pub fn tower_spend_shot(ts: TowerState, q: integer, r: integer) {
-    tss_c = ts.cells[q, r];
+    tss_c = &ts.cells[q, r];
     if tss_c == null {
         ts.cells[q, r] = TowerCharge { q: q, r: r, charge: 0.0, shots: 1,
                                        repair: timer_new(), top_removed: false };
@@ -426,7 +426,7 @@ pub fn tower_repairing(ts: const TowerState, q: integer, r: integer) -> boolean 
 pub fn tower_repair_tick(ts: TowerState, q: integer, r: integer,
                          elapsed: integer) -> boolean {
     if !tower_repairable(ts, q, r) { return false; }
-    trt_c = tower_at(ts, q, r);
+    trt_c = &tower_at(ts, q, r);
     // A tower that is black HAS a cell by construction — `tower_black`
     // is `shots >= 30` and shots only rise through `tower_spend_shot`,
     // which creates one.  The guard is here so the null case has an
@@ -476,7 +476,7 @@ pub fn tower_has_top(ts: const TowerState, q: integer, r: integer) -> boolean {
 pub fn tower_detach_top(ts: TowerState, q: integer, r: integer) -> integer {
     if !tower_has_top(ts, q, r) { return -1; }
 
-    tdt_c = tower_at(ts, q, r);
+    tdt_c = &tower_at(ts, q, r);
     if tdt_c == null {
         // A fresh tower nobody has ticked: its top is full.
         ts.cells[q, r] = TowerCharge { q: q, r: r, charge: 0.0, shots: 0,
@@ -510,7 +510,7 @@ pub fn tower_mount_top(ts: TowerState, q: integer, r: integer,
                        shots: integer) -> boolean {
     if tower_has_top(ts, q, r) { return false; }
 
-    tmt_c = tower_at(ts, q, r);
+    tmt_c = &tower_at(ts, q, r);
     if tmt_c == null { return false; }
 
     tmt_c.top_removed = false;

@@ -185,7 +185,7 @@ fn test_a_trained_scout_finds_work_further_out() {
     tat_pw = plain(12);
 
     tat_s = one_and_one(tat_p, tat_pw, 4, 0);
-    tat_h = tat_s.crew[0] ?? Helper { };
+    tat_h = &tat_s.crew[0];
     tat_h.skills.scout = 5;
     assert(detect_radius(tat_h.skills) == 4,
            "a level-5 scout reaches {detect_radius(tat_h.skills)} hexes");

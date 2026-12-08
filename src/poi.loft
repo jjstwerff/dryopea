@@ -474,7 +474,7 @@ pub struct PoiWorld {
 }
 
 // Writable place of mob `i`, or null when `i` is out of range.
-pub fn poi_mob_at(w: PoiWorld, i: integer) -> &PoiMob? {
+pub fn poi_mob_at(w: PoiWorld, i: integer) -> &PoiMob {
     w.mobs[if i < 0 { len(w.mobs) } else { i }]
 }
 
@@ -1275,7 +1275,7 @@ pub fn poi_step(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
         pst_cyc = poi_cycles(state.pois, pal, pw, state.heights);
         pst_i = 0;
         while pst_i < len(state.pois.mobs) {
-            pst_m = state.pois.mobs[pst_i];
+            pst_m = &state.pois.mobs[pst_i];
             if pst_m == null { pst_i += 1; continue; }
             pst_rt = poi_route_of(state.pois, pst_m.route);
             if pst_rt.poi != pst_p || pst_m.gone { pst_i += 1; continue; }

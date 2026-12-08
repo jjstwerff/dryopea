@@ -146,7 +146,7 @@ pub fn entity_gl_upload(w: Window, eg: EntityGl, ps: PartSet, pal: vector<Ground
                         pw: PaintedWorld, mw: const MarkerWorld,
                         ws: const WaveState, units: integer) {
     for egu_i in 0..len(eg.sets) {
-        egu_set = eg.sets[egu_i];
+        egu_set = &eg.sets[egu_i];
         if egu_set == null { continue; }
         egu_v = entity_gl_bake(ps, pal, pw, mw, ws, units, egu_i);
         // ⚠ Nothing of this class, and nothing cached for it either —
@@ -173,7 +173,8 @@ pub fn entity_gl_upload(w: Window, eg: EntityGl, ps: PartSet, pal: vector<Ground
 // Example: @DRY-062
 pub fn entity_gl_draw(w: Window, eg: EntityGl, vp: const Mat4) {
     if len(eg.sets) == 0 { return; }
-    egd_sh = eg.program ?? return;
+    if eg.program == null { return; }
+    egd_sh = &eg.program!;
 
     w.enable(GL_CAP_DEPTH_TEST);
     w.enable(GL_CAP_CULL_FACE);
@@ -182,7 +183,7 @@ pub fn entity_gl_draw(w: Window, eg: EntityGl, vp: const Mat4) {
     egd_sh.set_mat4(GROUND_GL_U_VP, vp.m);
 
     for egd_i in 0..len(eg.sets) {
-        egd_set = eg.sets[egd_i];
+        egd_set = &eg.sets[egd_i];
         if egd_set == null { continue; }
         if egd_set.count() == 0 { continue; }
         egd_c = entity_colour_rgb(egd_i);

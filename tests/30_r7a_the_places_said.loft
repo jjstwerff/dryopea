@@ -205,7 +205,7 @@ fn test_a_place_and_a_routine_survive_the_round_trip() {
            "a changed POI state is a difference the gate can see");
 
     // ⚠ The control, second half: and it can see a body's ROUTINE.
-    tap2_e = tap2_back.play.wave.enemies[0] ?? Enemy { };
+    tap2_e = &tap2_back.play.wave.enemies[0];
     tap2_e.route.carry = ERRAND_BAG_EMPTY;
     assert(state_diff(tap2_run.play.wave, tap2_back.play.wave) != "",
            "a changed bag is a difference the gate can see");

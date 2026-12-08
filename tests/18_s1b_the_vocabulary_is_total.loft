@@ -163,7 +163,7 @@ fn test_every_field_of_the_state_is_reachable() {
                      spent: clock_units_from_seconds(12.0) };
 
     tower_bank(tef_want.towers, 4, 0, 0.0);
-    tef_wc = tef_want.towers.cells[4, 0];
+    tef_wc = &tef_want.towers.cells[4, 0];
     if tef_wc != null {
         tef_wc.shots       = 12;
         tef_wc.charge      = 0.4;
@@ -178,7 +178,7 @@ fn test_every_field_of_the_state_is_reachable() {
     // default-on-both-sides blindness this file's own comments name
     // three times over.
     trap_fire(tef_want.traps, 5, 0);
-    tef_wp = tef_want.traps.cells[5, 0];
+    tef_wp = &tef_want.traps.cells[5, 0];
     if tef_wp != null {
         tef_wp.spent = true;
         timer_restore_spent(tef_wp.rearm, clock_units_from_seconds(6.5),
@@ -196,7 +196,7 @@ fn test_every_field_of_the_state_is_reachable() {
 
     tef_want.crew += [helper_new(2, 1)];
     helper_drive(tef_want.crew[0] ?? Helper { }, 8, 1);
-    tef_wh = tef_want.crew[0] ?? Helper { };
+    tef_wh = &tef_want.crew[0];
     tef_wh.alive    = false;
     bank_restore_fraction(tef_wh.bank, 0.5, BANK_WHOLE);
     tef_wh.taken    = 15.0;
@@ -231,7 +231,7 @@ fn test_every_field_of_the_state_is_reachable() {
     // reader hands out — a hand-built rota with different seats would be
     // a comparison of two conventions rather than of two states.
     poi_enlist(tef_want.pois, 0);
-    tef_wmb = tef_want.pois.mobs[1] ?? PoiMob { };
+    tef_wmb = &tef_want.pois.mobs[1];
     tef_wmb.slip = clock_units_from_seconds(1.5);
     tef_wmb.gone = true;
     tef_wmb.live = true;
@@ -243,7 +243,7 @@ fn test_every_field_of_the_state_is_reachable() {
     tef_wer.carry = ERRAND_BAG_LOAD;
     tef_wer.slip  = clock_units_from_seconds(2.5);
     tef_wer.mob   = 2;
-    tef_we0 = tef_want.enemies[0] ?? Enemy { };
+    tef_we0 = &tef_want.enemies[0];
     tef_we0.route  = tef_wer;
     tef_we0.errand = true;
 
@@ -381,7 +381,7 @@ fn test_the_players_condition_is_authorable() {
 fn test_a_crew_members_condition_is_authorable() {
     tcc = played("crew 2 1\nmember 0 off 0.5 15 45\n");
     assert(tcc.ok, "it runs: {script_describe(tcc)}");
-    tcc_h = tcc.play.wave.crew[0] ?? Helper { };
+    tcc_h = &tcc.play.wave.crew[0];
     assert(helper_wrecked(tcc_h), "down");
     assert(helper_recovering(tcc_h), "and in recovery — the 60 s clock");
     assert(bank_fraction(tcc_h.bank, BANK_WHOLE) == 0.5, "with banked movement");

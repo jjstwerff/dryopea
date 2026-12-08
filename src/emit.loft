@@ -629,7 +629,7 @@ fn crop_state(state: const WaveState, centre: const Hex,
     for cs_t in state.towers.cells {
         if in_crop(centre, radius, cs_t.q, cs_t.r) {
             tower_bank(cs_out.towers, cs_t.q, cs_t.r, 0.0);
-            cs_tc = cs_out.towers.cells[cs_t.q, cs_t.r];
+            cs_tc = &cs_out.towers.cells[cs_t.q, cs_t.r];
             if cs_tc != null {
                 cs_tc.shots       = cs_t.shots;
                 cs_tc.charge      = cs_t.charge;

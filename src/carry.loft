@@ -332,7 +332,7 @@ pub fn cargo_on_ground_near(cl: const CargoLayer, at: const Hex,
 }
 
 // Writable place of object `i`, or null when `i` is out of range.
-pub fn cargo_at(cl: CargoLayer, i: integer) -> &CarryObject? {
+pub fn cargo_at(cl: CargoLayer, i: integer) -> &CarryObject {
     cl.items[if i < 0 { len(cl.items) } else { i }]
 }
 
@@ -379,7 +379,7 @@ pub fn cargo_take(cl: CargoLayer, owner: integer, at: const Hex,
     // ⚠ The single assignment the header is about.  There is no second
     // write to pair it with, so there is no path that can do half of a
     // pickup.
-    ct_o = cargo_at(cl, ct_i);
+    ct_o = &cargo_at(cl, ct_i);
     if ct_o != null {
         ct_o.owner = owner;
         ct_o.q     = at.q;
@@ -394,7 +394,7 @@ pub fn cargo_put(cl: CargoLayer, owner: integer, at: const Hex) -> integer {
     cp_i = cargo_held_by(cl, owner);
     if cp_i == CARGO_NONE { return CARGO_NONE; }
 
-    cp_o = cargo_at(cl, cp_i);
+    cp_o = &cargo_at(cl, cp_i);
     if cp_o != null {
         cp_o.owner = BLOCKER_NONE;
         cp_o.q     = at.q;
@@ -510,7 +510,7 @@ pub fn cargo_deliver(cl: CargoLayer, owner: integer, at: const Hex,
 // caller that wanted "the object is gone because its carrier died"
 // wants `cargo_put` at the wreck hex instead — see `cargo_spill`.
 pub fn cargo_consume(cl: CargoLayer, i: integer) {
-    cn_o = cargo_at(cl, i);
+    cn_o = &cargo_at(cl, i);
     if cn_o != null { cn_o.owner = CARGO_GONE; }
 }
 
@@ -540,7 +540,7 @@ pub fn cargo_follow(cl: CargoLayer, owner: integer, q: integer, r: integer) {
     cf_i = cargo_held_by(cl, owner);
     if cf_i == CARGO_NONE { return; }
 
-    cf_o = cargo_at(cl, cf_i);
+    cf_o = &cargo_at(cl, cf_i);
     if cf_o != null {
         cf_o.q = q;
         cf_o.r = r;
