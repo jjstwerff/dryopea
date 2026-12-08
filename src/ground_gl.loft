@@ -243,7 +243,7 @@ pub fn ground_gl_upload_chunks(w: Window, gg: GroundGl, pal: vector<GroundType>,
         ggu_have = ground_chunk_kinds(pal, pw, hl, ggu_k.cx, ggu_k.cy);
         ggu_b    = ground_gl_bounds(ggu_k.cx, ggu_k.cy);
         for ggu_i in 0..len(gg.sets) {
-            ggu_set = gg.sets[ggu_i];
+            ggu_set = &gg.sets[ggu_i];
             if ggu_set == null { continue; }
 
             ggu_present = false;
@@ -296,7 +296,8 @@ pub fn ground_gl_upload_edit(w: Window, gg: GroundGl, pal: vector<GroundType>, p
 // buffer is what makes the picture independent of it.
 pub fn ground_gl_draw(w: Window, gg: GroundGl, vp: const Mat4) {
     if len(gg.sets) == 0 { return; }
-    ggd_sh = gg.program ?? return;
+    if gg.program == null { return; }
+    ggd_sh = &gg.program!;
 
     w.enable(GL_CAP_DEPTH_TEST);
     w.enable(GL_CAP_CULL_FACE);
@@ -305,7 +306,7 @@ pub fn ground_gl_draw(w: Window, gg: GroundGl, vp: const Mat4) {
     ggd_sh.set_mat4(GROUND_GL_U_VP, vp.m);
 
     for ggd_i in 0..len(gg.sets) {
-        ggd_set = gg.sets[ggd_i];
+        ggd_set = &gg.sets[ggd_i];
         if ggd_set == null { continue; }
         if ggd_set.count() == 0 { continue; }
         ggd_c = ground_gl_colour(ggd_i);

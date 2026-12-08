@@ -203,7 +203,7 @@ fn test_a_helper_stops_at_what_it_cannot_climb() {
     helper_drive(tah_s.crew[0] ?? Helper { }, 0, 0);
 
     play(tah_s, tah_pw, 12);
-    tah_h = tah_s.crew[0] ?? Helper { };
+    tah_h = &tah_s.crew[0];
     assert(tah_h.q == 6, "parked against the wall: ({tah_h.q}, {tah_h.r})");
     assert(!helper_arrived(tah_h), "and it never got where it was pointed");
 }
@@ -220,7 +220,7 @@ fn test_a_blocked_helper_still_banks() {
     helper_drive(tab_s.crew[0] ?? Helper { }, 0, 0);
     play(tab_s, tab_pw, 4);
 
-    tab_h = tab_s.crew[0] ?? Helper { };
+    tab_h = &tab_s.crew[0];
     assert(tab_h.q == 6, "it has not moved: ({tab_h.q}, {tab_h.r})");
 
     helper_drive(tab_h, 20, 0);
@@ -236,7 +236,7 @@ fn test_a_helper_that_arrives_stays_put() {
     helper_drive(tas_s.crew[0] ?? Helper { }, 0, 0);
 
     play(tas_s, tas_pw, 20);
-    tas_h = tas_s.crew[0] ?? Helper { };
+    tas_h = &tas_s.crew[0];
     assert(tas_h.q == 0 && tas_h.r == 0, "arrived: ({tas_h.q}, {tas_h.r})");
     assert(helper_arrived(tas_h), "and knows it");
 }

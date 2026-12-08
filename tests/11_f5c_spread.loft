@@ -518,7 +518,7 @@ fn test_a_dead_enemy_holds_no_hex() {
     tde_s = wave_of(2, 8, 4);
     // ⚠ Indexed here rather than through `nth`, which returns a COPY —
     // reading one is fine, killing one through it changes nothing.
-    tde_e = tde_s.enemies[0] ?? Enemy {};
+    tde_e = &tde_s.enemies[0];
     tde_e.alive = false;
     assert(occupancy_count(wave_occupancy(tde_s), 8, 4) == 1,
            "a body is not an occupant — bodies raise HEIGHT, and that is F8");

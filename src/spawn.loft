@@ -676,12 +676,12 @@ pub fn wave_state_empty() -> WaveState {
 }
 
 // Writable place of enemy `i`, or null when `i` is out of range.
-pub fn wave_enemy_at(state: WaveState, i: integer) -> &Enemy? {
+pub fn wave_enemy_at(state: WaveState, i: integer) -> &Enemy {
     state.enemies[if i < 0 { len(state.enemies) } else { i }]
 }
 
 // Writable place of crew member `i`, or null when `i` is out of range.
-pub fn wave_crew_at(state: WaveState, i: integer) -> &Helper? {
+pub fn wave_crew_at(state: WaveState, i: integer) -> &Helper {
     state.crew[if i < 0 { len(state.crew) } else { i }]
 }
 
@@ -1711,7 +1711,7 @@ pub fn wave_fire(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
                 if wf_i < 0 { break; }
                 tower_bank(state.towers, wf_m.q, wf_m.r, -TOWER_FIRE_INTERVAL_S);
                 tower_spend_shot(state.towers, wf_m.q, wf_m.r);
-                wf_e = wave_enemy_at(state, wf_i);
+                wf_e = &wave_enemy_at(state, wf_i);
                 if wf_e != null { enemy_hurt(wf_e, TOWER_DAMAGE_PER_SHOT); }
                 wf_shots = wf_shots + 1;
             }
@@ -2222,7 +2222,7 @@ pub fn wave_tick(state: WaveState, pal: vector<GroundType>, pw: PaintedWorld,
 
 
     for wt_i in move_order(state, wt_fields) {
-        wt_e = wave_enemy_at(state, wt_i);
+        wt_e = &wave_enemy_at(state, wt_i);
         if wt_e == null { continue; }
         // ⚠⚠ **A mob on a ROUTINE goes through its own door**
         // (`plans/30` R3, `@FR-E-One-Door`): `errand_step` descends the
@@ -2659,7 +2659,7 @@ pub fn wave_traffic_step(state: WaveState, mw: MarkerWorld, core: const Hex) -> 
     // `tests/16_w1` § The two spawners agree is what keeps it single.
     wts_i = wts_before;
     while wts_i < len(state.enemies) {
-        wts_e = wave_enemy_at(state, wts_i);
+        wts_e = &wave_enemy_at(state, wts_i);
         if wts_e != null { wts_e.errand = true; }
         wts_i += 1;
     }
@@ -2849,7 +2849,7 @@ pub fn wave_direct_nearest(state: WaveState) -> integer {
         wdn_i += 1;
     }
     if wdn_best < 0 { return -1; }
-    wdn_target = wave_crew_at(state, wdn_best);
+    wdn_target = &wave_crew_at(state, wdn_best);
     if wdn_target != null { helper_cycle_remit(wdn_target); }
     wdn_best
 }

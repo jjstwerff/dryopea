@@ -344,7 +344,7 @@ pub fn order_erase(bl: BuildLayer, q: integer, r: integer) -> boolean {
 // caller should not have to spell.
 pub fn order_spend(pal: vector<GroundType>, bl: BuildLayer,
                    q: integer, r: integer, units: integer) -> boolean {
-    oa_c = bl.cells[q, r];
+    oa_c = &bl.cells[q, r];
     if oa_c == null { return false; }
     if units <= 0 { return false; }
     oa_total = order_work_units(pal, oa_c.what, oa_c.kind);

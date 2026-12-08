@@ -348,7 +348,7 @@ pub fn damage_taken(dl: const DamageLayer, q: integer, r: integer) -> float {
 // PAINTED kind: the layer is a ledger, and what a ledger entry is worth
 // is the structure's question.
 pub fn damage_apply(dl: DamageLayer, q: integer, r: integer, hp: float) {
-    da_c = dl.cells[q, r];
+    da_c = &dl.cells[q, r];
     da_total = hp;
     if da_c != null { da_total = da_c.taken + hp; }
 

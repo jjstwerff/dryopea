@@ -1428,7 +1428,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         // Written through one cell so the four fields cannot disagree
         // about which tower they belong to.
         tower_bank(run.play.wave.towers, sa_tq, sa_tr, 0.0);
-        sa_tc = run.play.wave.towers.cells[sa_tq, sa_tr];
+        sa_tc = &run.play.wave.towers.cells[sa_tq, sa_tr];
         if sa_tc == null { return "tower: ({sa_tq}, {sa_tr}) has no cell"; }
         sa_tc.shots       = sa_tsh;
         sa_tc.charge      = sa_tch;
@@ -1652,7 +1652,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         // is the state it was already in.
         if sa_pla == 0 || (sa_plm ?? 0.0) != 0.0 {
             trap_fire(run.play.wave.traps, sa_plq, sa_plr);
-            sa_plc = run.play.wave.traps.cells[sa_plq, sa_plr];
+            sa_plc = &run.play.wave.traps.cells[sa_plq, sa_plr];
             if sa_plc == null { return "trap: ({sa_plq}, {sa_plr}) has no cell"; }
             sa_plc.spent = sa_pla == 0;
             // ⚠ The UP reading — `rearm` is time BANKED toward the
@@ -1681,7 +1681,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         if sa_sb == null || sa_sr == null || sa_ss == null {
             return "skill: <build>, <repair> and <scout> must be whole numbers";
         }
-        sa_sh = run.play.wave.crew[sa_sin] ?? Helper { };
+        sa_sh = &wave_crew_at(run.play.wave, sa_sin);
         sa_sh.skills.build  = sa_sb ?? 0;
         sa_sh.skills.repair = sa_sr ?? 0;
         sa_sh.skills.scout  = sa_ss ?? 0;
@@ -1704,7 +1704,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         }
         sa_ts = (tok[2] ?? "") as float?;
         if sa_ts == null { return "tired: <seconds-spent> must be a number"; }
-        sa_th = run.play.wave.crew[sa_tin] ?? Helper { };
+        sa_th = &wave_crew_at(run.play.wave, sa_tin);
         sa_th.endurance.spent = clock_units_from_seconds(sa_ts ?? 0.0);
         return "";
     }
@@ -1733,7 +1733,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         if !task_named(sa_rw) {
             return "remit: '{sa_rw}' is not a remit — any, build, clear, repair or rearm";
         }
-        sa_rh = run.play.wave.crew[sa_rin] ?? Helper { };
+        sa_rh = &wave_crew_at(run.play.wave, sa_rin);
         helper_direct(sa_rh, task_from_name(sa_rw));
         return "";
     }
@@ -1756,7 +1756,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         if sa_mp == null || sa_mt == null || sa_mr == null {
             return "member: <progress>, <taken> and <recover> must be numbers";
         }
-        sa_mh = run.play.wave.crew[sa_min] ?? Helper { };
+        sa_mh = &wave_crew_at(run.play.wave, sa_min);
         sa_mh.alive    = sa_ma == 1;
         bank_restore_fraction(sa_mh.bank, sa_mp ?? 0.0, BANK_WHOLE);
         sa_mh.taken    = sa_mt ?? 0.0;
@@ -1941,7 +1941,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         if sa_mbl != "rule" && sa_mbl != "body" {
             return "mob: <rule|body> for a materialised one, not '{sa_mbl}'";
         }
-        sa_mbr = run.play.wave.pois.mobs[sa_mbn] ?? PoiMob { };
+        sa_mbr = &poi_mob_at(run.play.wave.pois, sa_mbn);
         sa_mbr.slip = slip_units(sa_mbs ?? 0.0);
         sa_mbr.gone = sa_mbg == "done";
         sa_mbr.live = sa_mbl == "body";
@@ -1995,7 +1995,7 @@ fn script_author(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
             }
             sa_rtv += [sa_rtkv ?? 0];
         }
-        sa_rte = run.play.wave.enemies[sa_rtn] ?? Enemy { };
+        sa_rte = &wave_enemy_at(run.play.wave, sa_rtn);
         // ⚠ Built from `errand_at` and never from a partial literal —
         // [loft#914] would take an anchor's default silently and put the
         // drop-off on the origin.
@@ -2597,7 +2597,7 @@ fn script_command(s: EditorState, run: ScriptRun, tok: vector<text>, rest: text)
         if sc_hidx < 0 || sc_hidx >= len(run.play.wave.enemies) {
             return "hit: no enemy {sc_hidx} — the roster holds {len(run.play.wave.enemies)}";
         }
-        sc_he = run.play.wave.enemies[sc_hidx] ?? Enemy {};
+        sc_he = &wave_enemy_at(run.play.wave, sc_hidx);
         enemy_hurt(sc_he, sc_hhp ?? 0.0);
         println("script: hit {sc_hidx} for {sc_hhp ?? 0.0:6.2} HP — {enemy_hp(sc_he):6.2} HP left, alive={sc_he.alive}");
         return "";

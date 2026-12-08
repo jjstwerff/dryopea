@@ -765,7 +765,7 @@ pub fn gl_gate_all(scripts_dir: text, shots_dir: text, palette_path: text,
         gga.message = "no GL context — run this under xvfb (scripts/validate_gl.sh does)";
         return gga;
     }
-    gga_w = gga_opened;
+    gga_w = &gga_opened;
 
     for gga_name in gga_names {
         if only != "" && gga_name != only { continue; }

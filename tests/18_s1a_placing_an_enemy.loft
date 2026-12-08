@@ -91,7 +91,7 @@ fn test_a_placed_enemy_equals_one_built_by_hand() {
 // zero-neutral rule holding at the script's edge.
 fn test_a_bare_placement_is_whole_and_free_to_move() {
     tbp_run = played("place 8 0 robot 3\n");
-    tbp_e = tbp_run.play.wave.enemies[0] ?? Enemy { };
+    tbp_e = &tbp_run.play.wave.enemies[0];
 
     assert(tbp_e.alive, "it is alive");
     assert(enemy_hp(tbp_e) == enemy_max_hp(as_u8(ENEMY_KIND_REGULAR)),

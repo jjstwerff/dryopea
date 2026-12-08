@@ -80,7 +80,7 @@ pub fn occupancy_empty() -> Occupancy {
 // omits a field takes its zero SILENTLY ([loft#914]), and this is the
 // site where a wrong one would leave every trap in the game inert.
 pub fn occupancy_enter(o: Occupancy, q: integer, r: integer) {
-    oe_c = o.cells[q, r];
+    oe_c = &o.cells[q, r];
     if oe_c == null {
         o.cells[q, r] = OccupiedHex { q: q, r: r, n: 1, visits: 1 };
     } else {
@@ -96,7 +96,7 @@ pub fn occupancy_enter(o: Occupancy, q: integer, r: integer) {
 // second number: leaving is what erases the evidence from `n`, and a
 // trap has to be able to see a robot that has already walked on.
 pub fn occupancy_leave(o: Occupancy, q: integer, r: integer) {
-    ol_c = o.cells[q, r];
+    ol_c = &o.cells[q, r];
     if ol_c == null { return; }
     if ol_c.n > 0 { ol_c.n = ol_c.n - 1; }
 }
@@ -187,7 +187,7 @@ pub fn blocker_empty() -> BlockerMap {
 
 // Put a blocker on (q, r).
 pub fn blocker_set(b: BlockerMap, q: integer, r: integer, id: integer) {
-    bs_c = b.cells[q, r];
+    bs_c = &b.cells[q, r];
     if bs_c == null {
         b.cells[q, r] = BlockerHex { q: q, r: r, id: id };
     } else {

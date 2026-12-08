@@ -397,7 +397,7 @@ fn test_r5_the_bound_is_the_same_region_whatever_state_the_place_is_in() {
         ts_w = r5_world_of_places();
         ts_w.routes += [poi_route(0, ROLE_GATHER, as_u8(ENEMY_KIND_REGULAR),
                                   r5_work(), Hex { q: 0, r: 0 }, 4)];
-        ts_p = ts_w.pois[0];
+        ts_p = &ts_w.pois[0];
         if ts_p != null { poi_state_set(ts_p, ts_state, 7 * R5_TICK); }
         ts_b = poi_bound(ts_w, 0, ts_pal, ts_pw, ts_hl);
         // ⚠ Folded to one integer so the comparison is a single value —
