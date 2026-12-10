@@ -289,3 +289,11 @@ the document a row points at is right and the row is stale.
 | Find out what the SUITE spends its time on, or optimise anything | [`docs/PROFILING.md`](PROFILING.md) — ⚠ re-profile first and quote the DATE; the reading in this file has inverted once already |
 | Look up what a `src/` file owns before editing it | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — the full listing, plus the key data structures.  ⚠ Each `.loft` file's own header is the source of truth |
 | Add a script to the gate | drop a `.keys` in `tests/scripts/` — the sweep finds it.  ⚠ every file there must play GREEN; a run that must FAIL belongs in a test as an inline string |
+
+## Carried from `CLAUDE.md`
+
+Rows and rules `CLAUDE.md` held in full until it was cut down to a router; each cites a decision this file did not.
+
+| Add a RAIL, a train, a siding or anything that carries matter | [`docs/PUZZLES.md`](PUZZLES.md) § Rails and trains (`@X353`, `@X356`) — ⚠⚠ **ruled IN 2026-08-30**, on the reframe that a rail CONSTRAINS a trip where a conveyor deletes one.  ⚠ Trains have priority and helpers yield; a jam is never terminal but a LADDER of three outs.  ⚠⚠ **A hex lattice has no gentle turn**, so a curve is a RUN of hexes and costs SPACE — and it pays three ways: a train can pass, the section is strong, and the player moves fast, which turns a wall into a ROAD.  ⚠ Momentum is DEFERRED until the game is playable (`@X357`) |
+| Send a crew member somewhere, or ask why the search ignores them | `src/helper.loft::helper_drive` — ⚠⚠ **it is an ORDER and `wave_assign` does not overrule one** (`@X296`); `helper_seek` is what a crew member chooses for themselves |
+| Ask how big the world behind a scenario is | [`docs/ERRANDS.md`](ERRANDS.md) § The two scales (`@X298`) — ⚠ the economy's hex is **1.5 km against dryopea's 1.5 m**, so a whole scenario is ~1 % of ONE cell.  ⚠⚠ That is a CHOICE (`@X310`): `../crawler` compresses terrain 10× and thereby makes a level one whole tile |
