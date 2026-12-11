@@ -117,6 +117,7 @@ fn robot_field(pw: PaintedWorld) -> FlowField {
 // The pre-flight
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_ring_builder_really_builds_a_ring() {
     trb = ring(core(), 3);
 
@@ -137,6 +138,7 @@ fn test_the_ring_builder_really_builds_a_ring() {
 // The other half of F0's lesson: a sealed ring must actually seal.
 // Reachability is what a ring is FOR, so it is checked on the fixture
 // directly, not inferred from the tests that use it.
+#test
 fn test_a_sealed_ring_actually_encloses_the_core() {
     tsr = robot_field(walled_base(WALL, 0));
 
@@ -148,6 +150,7 @@ fn test_a_sealed_ring_actually_encloses_the_core() {
 // The neighbour relation the field is built from
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_every_neighbour_is_one_step_away() {
     ten = lat_neighbours(Hex { q: 3, r: -2 });
 
@@ -162,6 +165,7 @@ fn test_every_neighbour_is_one_step_away() {
 // The field itself
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_core_reads_zero_and_its_neighbours_read_one() {
     tcz = robot_field(disc(4, GRASS));
 
@@ -176,6 +180,7 @@ fn test_the_core_reads_zero_and_its_neighbours_read_one() {
 // function must agree everywhere.  Two independent implementations
 // checking each other — the shape plan 09 calls an oracle — so a
 // wrong neighbour table cannot pass.
+#test
 fn test_on_open_ground_the_field_equals_the_hex_distance() {
     tog_pw = disc(5, GRASS);
     tog_f  = robot_field(tog_pw);
@@ -212,6 +217,7 @@ fn test_on_open_ground_the_field_equals_the_hex_distance() {
 // which is 11 steps over 12 hexes.  That is the whole point of a
 // field built from the neighbour relation: it measures the route the
 // world actually offers, not the length of the path someone painted.
+#test
 fn test_a_corridor_that_bends_is_measured_along_its_length() {
     tcb_pw = painted_empty();
     tcb_h  = core();
@@ -242,6 +248,7 @@ fn test_a_corridor_that_bends_is_measured_along_its_length() {
 // Unreachable is a distinct value, and it is not 0
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_unreachable_is_not_zero() {
     tun = robot_field(walled_base(WALL, 0));
 
@@ -258,6 +265,7 @@ fn test_unreachable_is_not_zero() {
 // The ordering property the value was chosen for: no-route must
 // compare as WORSE than any real distance, or every "closest
 // neighbour" search picks it and walks enemies into walls.
+#test
 fn test_no_route_compares_worse_than_any_real_distance() {
     tnr = robot_field(disc(6, GRASS));
 
@@ -270,6 +278,7 @@ fn test_no_route_compares_worse_than_any_real_distance() {
 
 // A hex nothing was ever painted on is sea, so it has no route — and
 // that is the same answer as "walled off", correctly.
+#test
 fn test_open_water_has_no_route_either() {
     tow = robot_field(disc(3, GRASS));
 
@@ -284,6 +293,7 @@ fn test_open_water_has_no_route_either() {
 // "preferred entry point", and the field does not care what the
 // opening is called.
 
+#test
 fn test_one_gap_in_the_ring_lets_the_field_out() {
     tog_sealed = robot_field(walled_base(WALL, 0));
     tog_open   = robot_field(walled_base(WALL, 1));
@@ -297,6 +307,7 @@ fn test_one_gap_in_the_ring_lets_the_field_out() {
 
 // And the route through the gap is LONGER than the straight line —
 // the detour is the mechanic, and it only shows up in a graph.
+#test
 fn test_the_route_through_a_gap_is_longer_than_the_straight_line() {
     trg = robot_field(walled_base(WALL, 1));
     // The far side of the base from the gap: reachable, but only the
@@ -312,6 +323,7 @@ fn test_the_route_through_a_gap_is_longer_than_the_straight_line() {
 // One field per class
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_insects_field_crosses_the_wall_the_robots_cannot() {
     tif_pw  = walled_base(WALL, 0);
     tif_pal = load_palette(PALETTE);
@@ -324,6 +336,7 @@ fn test_the_insects_field_crosses_the_wall_the_robots_cannot() {
            "so the two fields differ in size: {flow_count(tif_bot)} vs {flow_count(tif_bug)} cells");
 }
 
+#test
 fn test_a_high_wall_seals_the_insect_out_too() {
     tah_pal = load_palette(PALETTE);
     tah_bug = flow_build(tah_pal, walled_base(WALL_HIGH, 0), height_layer_empty(),
@@ -337,6 +350,7 @@ fn test_a_high_wall_seals_the_insect_out_too() {
 // Degenerate worlds answer honestly rather than specially
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_core_on_ground_it_cannot_stand_on_has_an_empty_field() {
     tce = robot_field(painted_empty());
 
@@ -346,6 +360,7 @@ fn test_a_core_on_ground_it_cannot_stand_on_has_an_empty_field() {
     assert(flow_distance(tce, 0, 0) == FLOW_UNREACHABLE, "and it says so with the no-route value");
 }
 
+#test
 fn test_a_core_alone_on_one_hex_is_a_field_of_one() {
     tca_pw = painted_empty();
     paint(tca_pw, 0, 0, as_u8(GRASS));
@@ -358,6 +373,7 @@ fn test_a_core_alone_on_one_hex_is_a_field_of_one() {
     }
 }
 
+#test
 fn test_the_field_remembers_which_core_it_is_a_field_to() {
     ttf = flow_build(load_palette(PALETTE), disc(3, GRASS), height_layer_empty(),
                      as_u8(ENEMY_KIND_REGULAR), Hex { q: 2, r: -1 });
@@ -370,6 +386,7 @@ fn test_the_field_remembers_which_core_it_is_a_field_to() {
 
 // The cap exists so a palette change turns a hang into a named fault.
 // It must not be doing anything on a normal build.
+#test
 fn test_a_normal_build_is_not_truncated() {
     assert(!robot_field(disc(6, GRASS)).truncated,
            "a radius-6 disc is nowhere near the cap");

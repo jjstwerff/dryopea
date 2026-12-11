@@ -69,6 +69,7 @@ fn crewed(a_build: integer, b_build: integer) -> WaveState {
 // disagree about who is who."*  ⚠⚠ What it means for D4 is that **a
 // person cannot be picked out of a roster**, so neither a rescue nor a
 // sale has anything to carry.
+#test
 fn test_a_crew_member_is_their_roster_slot() {
     tac_s = crewed(5, 1);
     assert(( tac_s.crew[0] ?? Helper {} ).skills.build == 5,
@@ -92,6 +93,7 @@ fn test_a_crew_member_is_their_roster_slot() {
 // `state_diff` is the sharpest witness: it is the repo's *are two runs
 // in the same state?* and it cannot see a difference that is only a
 // difference of WHO.
+#test
 fn test_two_identical_crew_are_indistinguishable() {
     tti_a = crewed(3, 3);
     tti_b = crewed(3, 3);
@@ -114,6 +116,7 @@ fn test_two_identical_crew_are_indistinguishable() {
 //
 // ⚠ This is the reading that makes D4 a question about a substrate
 // rather than about a rule: there is no *person* for a rule to be about.
+#test
 fn test_a_save_remembers_the_ground_and_not_the_people() {
     tas_pw = painted_empty();
     paint(tas_pw, 0, 0, as_u8(5));
@@ -149,6 +152,7 @@ fn test_a_save_remembers_the_ground_and_not_the_people() {
 //
 // ⚠ The built model already shows the shape: a level scales a rate, and
 // the level is what work put there.
+#test
 fn test_a_crew_members_value_is_what_work_put_there() {
     tcv_novice  = skill_factor(0);
     tcv_trained = skill_factor(5);

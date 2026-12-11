@@ -29,6 +29,7 @@ const RENDER_PPM: float = 16.0;       // 16 px / m → hex ~24 px wide
 // Empty world — uniform sea
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_render_sea_origin() {
     // Camera at origin, sea-default world.  Expected: 96x96 PNG of
     // uniform dark blue.
@@ -38,6 +39,7 @@ fn test_render_sea_origin() {
     assert_golden(re_cv, "01_e1_sea_origin");
 }
 
+#test
 fn test_render_sea_camera_offset() {
     // Camera offset (5, -3); empty world.  Still uniform sea — the
     // offset doesn't matter for an empty world but exercises the
@@ -53,6 +55,7 @@ fn test_render_sea_camera_offset() {
 // Sample map: a single painted hex
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_render_single_grass_at_origin() {
     // Single grass hex at world (0, 0); camera at (0, 0).
     // Expected: sea background + one green hex at canvas centre.
@@ -63,6 +66,7 @@ fn test_render_single_grass_at_origin() {
     assert_golden(rg_cv, "01_e1_grass_at_origin");
 }
 
+#test
 fn test_render_grass_offset_by_camera() {
     // Single grass hex at world (0, 0); camera at (1, 0).
     // Expected: sea background + green hex offset to the LEFT
@@ -78,6 +82,7 @@ fn test_render_grass_offset_by_camera() {
 // Sample map: a small T-shaped pattern
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_render_tshape_around_origin() {
     // A 6-hex T-shape exercises multiple colours + positions:
     //
@@ -104,6 +109,7 @@ fn test_render_tshape_around_origin() {
 // Sample map: validates camera_at picks the right region
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_render_camera_at_painted_far() {
     // Paint a wall_high cluster at (10, 0).  Camera at (10, 0) — the
     // cluster should appear at the screen centre (regardless of how

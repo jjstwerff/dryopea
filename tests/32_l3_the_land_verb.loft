@@ -71,11 +71,13 @@ fn band() -> text {
 
 // ─── The verb ───────────────────────────────────────────────────
 
+#test
 fn test_the_land_verb_moves_the_base() {
     tl = played(band() + "land 6 2 5\n");
     assert(tl.ok, "the landing plays: {script_describe(tl)}");
 }
 
+#test
 fn test_a_landing_leaves_exactly_one_core_somewhere_new() {
     tc_s = editor_state_new(PALETTE);
     tc_r = script_run(tc_s, band() + "land 6 2 5\n", SHOTS);
@@ -91,6 +93,7 @@ fn test_a_landing_leaves_exactly_one_core_somewhere_new() {
 
 // ⚠ A script asserts INTENT: a refused landing is a FAULT and never a
 // quiet no-op, the same rule `take` and `boost` follow.
+#test
 fn test_a_refused_landing_fails_the_script() {
     // Every spawn inside the disable radius.
     tr_src = "do toggle_mode\ndo cycle_kind\nclick 0 0\nmarker 0 0 target\n"
@@ -118,6 +121,7 @@ fn test_a_refused_landing_fails_the_script() {
            "and the failure names the verb: {script_describe(tr)}");
 }
 
+#test
 fn test_the_verb_refuses_a_malformed_line() {
     assert(!played(band() + "land\n").ok, "no hex at all");
     assert(!played(band() + "land 6\n").ok, "half a hex");
@@ -128,6 +132,7 @@ fn test_the_verb_refuses_a_malformed_line() {
 
 // ─── ⚠⚠ The seed is an INPUT, and the file carries it ──────────
 
+#test
 fn test_the_same_file_lands_the_same_way_twice() {
     ta_s = editor_state_new(PALETTE);
     script_run(ta_s, band() + "land 6 2 5\n", SHOTS);
@@ -142,6 +147,7 @@ fn test_the_same_file_lands_the_same_way_twice() {
            + "something different on its second reading would be unusable");
 }
 
+#test
 fn test_a_different_seed_is_a_different_file() {
     td_a = editor_state_new(PALETTE);
     script_run(td_a, band() + "land 6 2 5\n", SHOTS);
@@ -165,6 +171,7 @@ fn test_a_different_seed_is_a_different_file() {
 
 // ─── ⚠⚠ The round trip, on vocabulary that predates the landing ─
 
+#test
 fn test_a_landed_state_survives_capture_and_replay() {
     tp_a = editor_state_new(PALETTE);
     tp_run = script_run(tp_a, band() + "land 6 2 5\n", SHOTS);
@@ -197,6 +204,7 @@ fn test_a_landed_state_survives_capture_and_replay() {
 // ⚠⚠ A verb that carries a hex needs a `keys_schemas` row, and a
 // MISSING one is silent — the converter would leave `land`'s
 // coordinates in the old lattice while moving every other verb's.
+#test
 fn test_the_land_verb_has_a_schema_row() {
     // ⚠ Gated through the converter's own door rather than by reading
     // the table: what a missing row COSTS is that the coordinates are

@@ -100,6 +100,7 @@ fn boosting_vehicle() -> Vehicle {
 // states are emitted and compared.  A `mesh_crc` equality alone would
 // pass over an empty mesh (`@X065`), so the whole-tower count is
 // asserted non-zero first.
+#test
 fn test_a_tower_with_no_top_emits_no_top_triangles() {
     ps = catalogue();
     ts = tower_state_empty();
@@ -141,6 +142,7 @@ fn test_a_tower_with_no_top_emits_no_top_triangles() {
 // DIFFERENT function for the height it cared about.  This asserts the
 // height off the emitted geometry, which is the only reading a wrong
 // socket cannot satisfy.
+#test
 fn test_the_top_is_emitted_at_the_socket_and_not_at_the_foot() {
     ps = catalogue();
     ts = tower_state_empty();
@@ -169,6 +171,7 @@ fn test_the_top_is_emitted_at_the_socket_and_not_at_the_foot() {
 
 // A top put back is the frame that came off — the round trip the
 // simulation already gates (plan 17 T2) seen in the geometry.
+#test
 fn test_mounting_the_top_back_restores_the_frame() {
     ps = catalogue();
     ts = tower_state_empty();
@@ -187,6 +190,7 @@ fn test_mounting_the_top_back_restores_the_frame() {
 
 // ⚠ A tower is placed where the CALLER says, top included — the socket
 // composes with the placement rather than replacing it.
+#test
 fn test_the_placement_carries_the_socketed_top_with_it() {
     ps = catalogue();
     ts = tower_state_empty();
@@ -213,6 +217,7 @@ fn test_the_placement_carries_the_socketed_top_with_it() {
 //
 // ⚠ The pair is the gate: a canopy that read a flag on the vehicle
 // would satisfy either half alone.
+#test
 fn test_the_canopy_follows_the_cargo_ledger() {
     p = cat_hover_unit();
     v = parked_vehicle();
@@ -242,6 +247,7 @@ fn test_the_canopy_follows_the_cargo_ledger() {
 // reading that says so — the same argument A2 makes about turns versus
 // degrees.  An open canopy leaves the part's neutral box, which is what
 // makes a footprint a NOMINAL figure (`PARTS.md` § D6).
+#test
 fn test_an_open_canopy_moves_the_geometry_out_of_the_neutral_box() {
     p = cat_hover_unit();
 
@@ -294,6 +300,7 @@ fn test_an_open_canopy_moves_the_geometry_out_of_the_neutral_box() {
 //
 // ⚠ The control is at `units == 0`: both phases are 0 there, so the
 // difference below is the RATE and not two arbitrary states.
+#test
 fn test_the_rotors_follow_boost() {
     cruise = parked_vehicle();
     fast   = boosting_vehicle();
@@ -323,6 +330,7 @@ fn test_the_rotors_follow_boost() {
 // four-fold rotor reverses apparent direction beyond an eighth of a turn
 // per frame, which is 3.75 turns/s at 30 fps.  This pins the margin so
 // that raising the constant is a decision rather than a typo.
+#test
 fn test_the_rotor_rate_stays_under_the_alias_limit() {
     fast = boosting_vehicle();
     limit = 0.125 * 30.0;
@@ -335,6 +343,7 @@ fn test_the_rotor_rate_stays_under_the_alias_limit() {
 //
 // ⚠ Four rotors turning the same way would put a net torque on the
 // airframe.  The diagonals share a direction; adjacent rotors do not.
+#test
 fn test_the_rotors_counter_rotate_in_diagonal_pairs() {
     p = cat_hover_unit();
     vals = pose_hover_unit(p, 0.0, 0.3);
@@ -354,6 +363,7 @@ fn test_the_rotors_counter_rotate_in_diagonal_pairs() {
 
 // ⚠ Every pose the simulation can produce is one the RIG admits — the
 // library's own doorstep, asked of the values rather than of the rig.
+#test
 fn test_every_pose_the_simulation_produces_is_admissible() {
     p = cat_hover_unit();
     laden = cargo_empty();
@@ -426,6 +436,7 @@ fn probe_width(blades: boolean, turns: float) -> float {
 // checksum that changes while the picture does not is exactly the gate
 // `CLAUDE.md` warns about — *the reading can be perfect for a reason
 // that is not the one you meant*.
+#test
 fn test_a_disc_cannot_show_that_it_is_turning() {
     rest = probe_width(false, 0.0);
     twelfth = probe_width(false, 1.0 / 12.0);
@@ -463,6 +474,7 @@ fn test_a_disc_cannot_show_that_it_is_turning() {
 // ⚠ The art change must not have moved the footprint the SIMULATION
 // carries — A3's gate, re-asserted here because A4 is what edited the
 // limb table.
+#test
 fn test_the_spin_joints_did_not_move_the_footprint() {
     p = cat_hover_unit();
     (w, l, h) = part_size(p);
@@ -513,6 +525,7 @@ fn turret_set() -> PartSet {
 // today the two are the same picture to the bit.  The fix, when a socket
 // turns, is `frame_compose` UPSTREAM — the route `rig_bone3` and
 // `rig_world_frame3` both took (`PARTS.md` § D1).
+#test
 fn test_a_child_follows_the_sockets_position_but_not_its_turn() {
     ps = turret_set();
     base = partset_get(ps, "turret")?;

@@ -97,6 +97,7 @@ fn play(state: WaveState, pw: PaintedWorld, n: integer) {
 // only its position would put the player on the core in every run that
 // never placed one, and `plans/13` § V2 wants to measure exactly that
 // hex.  The flag is what keeps "not in the world" separate.
+#test
 fn test_a_fresh_run_has_no_player_in_it() {
     taf = wave_state_empty();
 
@@ -104,6 +105,7 @@ fn test_a_fresh_run_has_no_player_in_it() {
            "a run nobody parked a vehicle in has no player");
 }
 
+#test
 fn test_a_vehicle_built_without_mentioning_presence_is_absent() {
     tav = Vehicle { };
 
@@ -111,6 +113,7 @@ fn test_a_vehicle_built_without_mentioning_presence_is_absent() {
            "an omitted flag means absent, not parked on the origin");
 }
 
+#test
 fn test_parking_puts_one_in_the_world_standing_still() {
     tpp = wave_state_empty();
     vehicle_place(tpp.player, 4, 1);
@@ -131,6 +134,7 @@ fn test_parking_puts_one_in_the_world_standing_still() {
 // the shape of every other mover in the codebase and would look right
 // here.  Both movers run over the same ticks in the same world, so
 // this compares the game against itself rather than against a number.
+#test
 fn test_the_player_covers_two_hexes_to_a_robots_one() {
     ttp_pw = band();
     ttp_s  = wave_state_empty();
@@ -165,6 +169,7 @@ fn test_the_player_covers_two_hexes_to_a_robots_one() {
 // go*.  The consuming door is `vehicle_bank`, which spends the
 // player's carry; this one spends nothing, because
 // `play_steer_reach` asks it once per FRAME.
+#test
 fn test_the_hexes_a_tick_come_from_the_speed_and_the_timestep() {
     thc_v = vehicle_empty();
     vehicle_place(thc_v, 6, 0);
@@ -189,6 +194,7 @@ fn test_the_hexes_a_tick_come_from_the_speed_and_the_timestep() {
            "while it RELEASES none of it");
 }
 
+#test
 fn test_a_vehicle_nobody_pointed_anywhere_stays_put() {
     tav_pw = band();
     tav_s  = wave_state_empty();
@@ -200,6 +206,7 @@ fn test_a_vehicle_nobody_pointed_anywhere_stays_put() {
            "it is where it was parked: ({tav_s.player.q}, {tav_s.player.r})");
 }
 
+#test
 fn test_it_stops_on_arrival_rather_than_overshooting() {
     tis_pw = band();
     tis_s  = wave_state_empty();
@@ -220,6 +227,7 @@ fn test_it_stops_on_arrival_rather_than_overshooting() {
 // A 3.0 m `wall` is seven times the vehicle's 0.4 m hover clearance,
 // so it stops the player exactly as it stops a robot — with no branch
 // anywhere naming a wall.
+#test
 fn test_a_wall_stops_the_player_as_it_stops_a_robot() {
     taw_pw = band();
     for taw_r in -2..=2 { paint(taw_pw, 5, taw_r, as_u8(WALL)); }
@@ -242,6 +250,7 @@ fn test_a_wall_stops_the_player_as_it_stops_a_robot() {
 // NOT routed: pointed through a sealed wall with an open way round it,
 // it still parks against the wall.  `DESIGN.md` § 11 wants the player
 // to be the one who goes round.
+#test
 fn test_the_player_is_driven_and_never_routed() {
     tpi_pw = band();
     // A wall across the band with a gap at r = 2 — a robot's field
@@ -280,6 +289,7 @@ fn test_the_player_is_driven_and_never_routed() {
 // up on.  Two ticks is 9 -> 7 -> 6, parked against the heap with no
 // time to have dug.  The digging is
 // `tests/13_v2_the_crew.loft`'s claim, not this file's.
+#test
 fn test_it_rides_a_shallow_pile_and_is_stopped_by_a_deep_one() {
     tir_pw = band();
 
@@ -305,6 +315,7 @@ fn test_it_rides_a_shallow_pile_and_is_stopped_by_a_deep_one() {
 // ─────────────────────────────────────────────────────────────────
 
 // The whole of V1 through the seam a player's keys go through.
+#test
 fn test_a_scripted_drive_crosses_the_map() {
     tas_src =
         "do toggle_mode\ndo cycle_kind\nclick 0 0\ndo toggle_mode\n"
@@ -326,6 +337,7 @@ fn test_a_scripted_drive_crosses_the_map() {
 // scenario dryopea has — so the measurement refuses the first rather
 // than answering the origin, exactly as `hp` refuses a hex with
 // nothing breakable on it.
+#test
 fn test_the_verbs_refuse_a_run_with_no_player() {
     ttv_a = script_run(editor_state_new(PALETTE), "vehicle 0 0", SHOTS);
     assert(!ttv_a.ok && ttv_a.message.contains("no vehicle"), "{ttv_a.message}");
@@ -338,6 +350,7 @@ fn test_the_verbs_refuse_a_run_with_no_player() {
     assert(ttv_c.ok, "{script_describe(ttv_c)}");
 }
 
+#test
 fn test_the_verbs_check_their_arguments() {
     ttc_a = script_run(editor_state_new(PALETTE), "park 1", SHOTS);
     assert(!ttc_a.ok && ttc_a.message.contains("<q> <r>"), "{ttc_a.message}");

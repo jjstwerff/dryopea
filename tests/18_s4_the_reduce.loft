@@ -97,6 +97,7 @@ fn runs(src: text) -> ScriptRun {
 // ⚠⚠ The phase: it reduces, and what is left still shows the property
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_predicate_holds_before_and_after() {
     tph_full = runs(fixture() + property());
     assert(tph_full.ok,
@@ -124,6 +125,7 @@ fn test_the_predicate_holds_before_and_after() {
 //
 // ⚠ Do NOT re-split these without re-measuring: it was 820 574 samples
 // and is 400 766 — a 51% cut, and 7% of the whole suite.
+#test
 fn test_what_the_reduction_produced() {
     tir_cut    = reduced();
     tir_before = len(fixture().split('\n'));
@@ -162,6 +164,7 @@ fn test_what_the_reduction_produced() {
 // that only matter together survives — and the difference between
 // 1-minimal and minimal is the difference between a guarantee and a
 // hope.
+#test
 fn test_the_result_is_one_minimal() {
     tom_cut   = reduced();
     tom_lines = tom_cut.split('\n');
@@ -205,6 +208,7 @@ fn test_the_result_is_one_minimal() {
 // nothing and call it minimal.
 //
 // This is the whole difference between a reducer and a delete button.
+#test
 fn test_a_predicate_that_cannot_fail_is_refused() {
     // ⚠ `wallet 0.0 200.0` is the real thing: the budget belongs to the
     // RUN rather than the battlefield, so it needs no core, no wave and
@@ -232,6 +236,7 @@ fn test_a_predicate_that_cannot_fail_is_refused() {
 // predicate that cannot fail, and the guard did not fire — correctly.
 // The distinction is worth keeping: the guard catches predicates that
 // hold over NOTHING, not ones that ask for little.
+#test
 fn test_a_weak_predicate_is_allowed_and_strips_nearly_everything() {
     taw_why = reduce_fault(PALETTE, fixture(), "tick 0\n", SHOTS);
     assert(taw_why == "", "a weak predicate is usable: '{taw_why}'");
@@ -248,6 +253,7 @@ fn test_a_weak_predicate_is_allowed_and_strips_nearly_everything() {
 // ⚠ A predicate that does not hold over the fixture is refused as well:
 // reducing against it would quietly return the input, since no removal
 // could ever be accepted.
+#test
 fn test_a_predicate_that_does_not_hold_is_refused() {
     tan_why = reduce_fault(PALETTE, fixture(), "tick 40\nhp 6 0 100.0 100.0\n",
                            SHOTS);
@@ -264,6 +270,7 @@ fn test_a_predicate_that_does_not_hold_is_refused() {
 // geometry.  A predicate can: reduce the same too-tight crop against
 // the property it is supposed to preserve and the reduction is REFUSED,
 // because the property no longer holds.
+#test
 fn test_a_predicate_catches_the_crop_that_geometry_could_not() {
     // The band from S3: a spawn marker eighteen hexes out, a wave list
     // about to send, and a property that says the base gets attacked.

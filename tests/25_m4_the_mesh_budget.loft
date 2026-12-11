@@ -189,6 +189,7 @@ fn flat_tile() -> PaintedWorld {
 // ⚠ Neither changes a single pixel.  This number is what sees them.
 //
 // @DRY-011 — flat ground bakes six triangles a hex and nothing else
+#test
 pub fn test_flat_ground_bakes_only_top_faces() {
     tfg_pal  = pal();
     tfg_pw   = flat_tile();
@@ -215,6 +216,7 @@ pub fn test_flat_ground_bakes_only_top_faces() {
 // identical, twice the geometry.
 //
 // @DRY-012 — a wall's sides are emitted once, counted in floats
+#test
 pub fn test_a_standing_wall_bakes_each_side_once() {
     tsw_pal  = pal();
     tsw_pw   = flat_tile();
@@ -255,6 +257,7 @@ pub fn test_a_standing_wall_bakes_each_side_once() {
 // collapses and the assertion says so.
 //
 // @DRY-013 — a one-hex edit re-bakes whole tiles
+#test
 pub fn test_an_edits_cost_is_its_tiles_not_its_hex() {
     tae_pal  = pal();
     tae_pw   = wide_world();
@@ -306,6 +309,7 @@ pub fn test_an_edits_cost_is_its_tiles_not_its_hex() {
 // coordinate walk and `@M025`'s coverage argument would be gone with it.
 //
 // @DRY-014 — the walk is by coordinate, so a sparse tile is still walked
+#test
 pub fn test_a_sparse_tile_is_still_walked_whole() {
     tas_pal  = pal();
     tas_hl   = height_layer_empty();
@@ -368,6 +372,7 @@ pub fn test_a_sparse_tile_is_still_walked_whole() {
 // kind — so that is what is measured, and it is a far smaller number.
 //
 // @DRY-015 — what the redundant per-kind walks cost, against the total
+#test
 pub fn test_the_per_kind_walk_is_priced_against_the_total() {
     tpk_pal  = pal();
     tpk_hl   = height_layer_empty();

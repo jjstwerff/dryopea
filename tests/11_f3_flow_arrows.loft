@@ -207,6 +207,7 @@ fn spiral_base() -> PaintedWorld {
 // The sweep, over five worlds
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_open_ground_sweeps_clean() {
     assert(swept(disc(6, GRASS), ENEMY_KIND_REGULAR, 6) == 127,
            "a radius-6 disc is 127 cells, swept {swept(disc(6, GRASS), ENEMY_KIND_REGULAR, 6)}");
@@ -214,6 +215,7 @@ fn test_open_ground_sweeps_clean() {
            "every cell of open ground walks home in exactly its distance");
 }
 
+#test
 fn test_a_base_with_one_entrance_sweeps_clean() {
     assert(swept(walled_base(1), ENEMY_KIND_REGULAR, 8) > 100, "the world is not empty");
     assert(sweep(walled_base(1), ENEMY_KIND_REGULAR, 8) == 0,
@@ -232,6 +234,7 @@ fn test_a_base_with_one_entrance_sweeps_clean() {
 //
 // The number that must NOT move is the one below it — the outside is
 // still unreachable, which is what "sealed" means.
+#test
 fn test_a_sealed_base_sweeps_clean_over_what_is_left() {
     // Only the inside and its wall are reachable, and it must still be
     // internally consistent — a field that is CORRECT about a small
@@ -251,6 +254,7 @@ fn test_a_sealed_base_sweeps_clean_over_what_is_left() {
     assert(flow_reachable(tsb_f, 4, 0),  "and the wall hex itself does — downward");
 }
 
+#test
 fn test_a_bent_corridor_sweeps_clean() {
     assert(swept(bent_corridor(), ENEMY_KIND_REGULAR, 16) == 22,
            "22 corridor hexes, swept {swept(bent_corridor(), ENEMY_KIND_REGULAR, 16)}");
@@ -258,12 +262,14 @@ fn test_a_bent_corridor_sweeps_clean() {
            "every arrow along a folded route points the long way round");
 }
 
+#test
 fn test_a_spiral_base_sweeps_clean() {
     assert(swept(spiral_base(), ENEMY_KIND_REGULAR, 8) > 50, "the spiral is a real world");
     assert(sweep(spiral_base(), ENEMY_KIND_REGULAR, 8) == 0,
            "two perimeters with opposite gaps, and still no cell strands");
 }
 
+#test
 fn test_an_insects_field_sweeps_clean_too() {
     // The insect crosses the walls, so its field covers cells the
     // robot's does not — a different graph over the same world, and
@@ -282,6 +288,7 @@ fn test_an_insects_field_sweeps_clean_too() {
 // A local minimum: one cell's distance lowered until no neighbour is
 // smaller.  An enemy there would stand still for the rest of the
 // wave, and no spot-check of "the field looks right" would find it.
+#test
 fn test_the_sweep_catches_a_local_minimum() {
     tlm_f = flow_build(load_palette(PALETTE), disc(6, GRASS), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());
@@ -299,6 +306,7 @@ fn test_the_sweep_catches_a_local_minimum() {
 // A second zero: a cell that claims to be the core.  The walk ends
 // somewhere plausible-looking, having travelled the wrong distance to
 // the wrong place.
+#test
 fn test_the_sweep_catches_a_second_core() {
     tsc_f = flow_build(load_palette(PALETTE), disc(6, GRASS), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());
@@ -311,6 +319,7 @@ fn test_the_sweep_catches_a_second_core() {
 // And the sweep counts those failures rather than reporting the first
 // one — a field with one fault and a field riddled with them are
 // different problems.
+#test
 fn test_the_sweep_counts_every_stranded_cell() {
     tcs_f = flow_build(load_palette(PALETTE), disc(6, GRASS), height_layer_empty(),
                       as_u8(ENEMY_KIND_REGULAR), core());
@@ -333,6 +342,7 @@ fn test_the_sweep_counts_every_stranded_cell() {
 // The arrow itself
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_arrow_from_a_neighbour_of_the_core_is_the_core() {
     tan_f = flow_build(load_palette(PALETTE), disc(3, GRASS), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());
@@ -343,6 +353,7 @@ fn test_the_arrow_from_a_neighbour_of_the_core_is_the_core() {
     }
 }
 
+#test
 fn test_the_arrow_at_the_core_stays_put() {
     tas_f = flow_build(load_palette(PALETTE), disc(3, GRASS), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());
@@ -351,6 +362,7 @@ fn test_the_arrow_at_the_core_stays_put() {
     assert(tas_s.q == 0 && tas_s.r == 0, "arrived is not a direction");
 }
 
+#test
 fn test_the_arrow_from_an_unreachable_cell_stays_put() {
     tau_f = flow_build(load_palette(PALETTE), walled_base(0), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());
@@ -364,6 +376,7 @@ fn test_the_arrow_from_an_unreachable_cell_stays_put() {
 // A tie broken by direction order, asserted as the exact hex.  Any
 // deterministic rule would do; having none would make every scripted
 // run unrepeatable, so the rule is pinned.
+#test
 fn test_a_tie_breaks_by_direction_order() {
     tbt_f = flow_build(load_palette(PALETTE), disc(4, GRASS), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());
@@ -390,6 +403,7 @@ fn test_a_tie_breaks_by_direction_order() {
 // is only one closer neighbour, and corrupting it strands the cell
 // instead of re-routing it (which is what
 // `test_the_sweep_catches_a_local_minimum` is about).
+#test
 fn test_the_arrow_follows_the_distances_it_reads() {
     taf_f = flow_build(load_palette(PALETTE), disc(4, GRASS), height_layer_empty(),
                        as_u8(ENEMY_KIND_REGULAR), core());

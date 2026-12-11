@@ -108,6 +108,7 @@ fn westbound(q: integer, r: integer) -> Enemy {
 // What a structure is worth
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_only_a_structure_has_hp() {
     tos_pal = pal();
     tos_pw  = sealed_corridor(6);
@@ -132,6 +133,7 @@ fn test_only_a_structure_has_hp() {
 // `steep_rock` stops a robot as thoroughly as a wall does; giving it HP
 // would make the map itself erode under fire, which is a different
 // game from the one `DESIGN.md` § 5 describes.
+#test
 fn test_a_cliff_is_the_map_and_does_not_break() {
     tac_pw = painted_empty();
     paint(tac_pw, 1, 0, as_u8(8));      // steep_rock
@@ -145,6 +147,7 @@ fn test_a_cliff_is_the_map_and_does_not_break() {
 // there, so `damage.loft` asks `painted_kind_name` and not
 // `hex_ground_name`.  Read the surface and a wall with one body on it
 // becomes indestructible.
+#test
 fn test_a_wall_under_a_pile_still_has_a_walls_hp() {
     tawp_pal = pal();
     tawp_pw  = sealed_corridor(4);
@@ -163,6 +166,7 @@ fn test_a_wall_under_a_pile_still_has_a_walls_hp() {
 // The ledger: DAMAGE TAKEN, so an untouched map needs no entries
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_an_empty_ledger_is_the_base_exactly_as_built() {
     tae_dl = damage_layer_empty();
 
@@ -172,6 +176,7 @@ fn test_an_empty_ledger_is_the_base_exactly_as_built() {
            "and the wall is at its full HP without an entry to say so");
 }
 
+#test
 fn test_damage_accumulates_and_repair_removes_the_entry() {
     tda_dl = damage_layer_empty();
     damage_apply(tda_dl, 2, 0, 30.0);
@@ -188,6 +193,7 @@ fn test_damage_accumulates_and_repair_removes_the_entry() {
 // ⚠ **The gate's own words: at 1 HP it does not break, at 0 it does.**
 // A break driven by "has it been hit?" rather than by the arithmetic
 // would pass everything else in this file.
+#test
 fn test_a_wall_at_one_hp_stands_and_at_zero_it_does_not() {
     tao_pal = pal();
     tao_pw  = sealed_corridor(4);
@@ -206,6 +212,7 @@ fn test_a_wall_at_one_hp_stands_and_at_zero_it_does_not() {
 
 // Overkill is not a second break: the hex has nothing left to break,
 // and the ledger entry went with the wall.
+#test
 fn test_a_broken_wall_does_not_break_again() {
     tab_pal = pal();
     tab_pw  = sealed_corridor(4);
@@ -235,6 +242,7 @@ fn broken_corridor(hi: integer) -> (PaintedWorld, HeightLayer) {
     (bc_pw, bc_hl)
 }
 
+#test
 fn test_the_break_is_two_effects_and_both_land() {
     ttb = broken_corridor(4);
 
@@ -250,6 +258,7 @@ fn test_the_break_is_two_effects_and_both_land() {
 
 // ⚠ **The measurement the phase turns on.**  Before: a robot has no
 // route past (2, 0) at all.  After: the corridor is whole again.
+#test
 fn test_the_breach_is_a_way_in() {
     ttw_before = flow_build(pal(), sealed_corridor(6), height_layer_empty(), robot(), core());
     assert(!flow_reachable(ttw_before, 6, 0), "sealed, a robot has no route in");
@@ -272,6 +281,7 @@ fn test_the_breach_is_a_way_in() {
 // Had `break_structure` erased the hex instead of repainting it, the
 // painted layer's sea default would make this the sea, and the player
 // would have sealed their own breach by tidying up.
+#test
 fn test_and_it_survives_the_player_sweeping_it() {
     tas = broken_corridor(6);
     height_clear(tas.1, 2, 0);
@@ -288,6 +298,7 @@ fn test_and_it_survives_the_player_sweeping_it() {
 // `numbers.json` value, and a modder is free to move it — but past a
 // robot's climb the heap becomes its own barrier and B2 quietly stops
 // being true.  This is what fails, loudly and by name, instead.
+#test
 fn test_the_shipped_numbers_leave_a_climbable_breach() {
     ttn_pw = painted_empty();
     paint(ttn_pw, 0, 0, as_u8(WALL));
@@ -303,6 +314,7 @@ fn test_the_shipped_numbers_leave_a_climbable_breach() {
            "but lower than the wall was, or breaking it made it worse");
 }
 
+#test
 fn test_breaking_something_that_is_not_a_structure_does_nothing() {
     tbs_pw = sealed_corridor(4);
     tbs_hl = height_layer_empty();
@@ -329,6 +341,7 @@ fn besiege(n: integer, pw: PaintedWorld) -> WaveState {
 // ⚠ An enemy that can still MOVE attacks nothing, so the wall is
 // untouched at the moment the siege begins — the tick that carries the
 // robot to (3, 0) is one in which it could move.
+#test
 fn test_a_walking_enemy_damages_nothing() {
     twe_pw = sealed_corridor(12);
     twe_s  = besiege(9, twe_pw);
@@ -338,6 +351,7 @@ fn test_a_walking_enemy_damages_nothing() {
     assert(damage_count(twe_s.damage) == 0, "and it has not bitten yet");
 }
 
+#test
 fn test_a_besieging_enemy_spends_its_rate_one_tick_at_a_time() {
     tab_pw = sealed_corridor(12);
     tab_s  = besiege(12, tab_pw);
@@ -359,6 +373,7 @@ fn test_a_besieging_enemy_spends_its_rate_one_tick_at_a_time() {
 // The negative control is the pair: if the break landed before
 // movement, the robot would already be ON the breach after the tick
 // that broke it.
+#test
 fn test_the_break_lands_on_the_tick_after_the_one_that_caused_it() {
     tbl_pw = sealed_corridor(12);
     tbl_s  = besiege(9, tbl_pw);
@@ -378,6 +393,7 @@ fn test_the_break_lands_on_the_tick_after_the_one_that_caused_it() {
 // 11 F8 pinned it for movement; the ledger is new state, and a siege
 // whose damage depended on which enemy the roster held first would
 // make every scripted number a different number on a different day.
+#test
 fn test_the_same_siege_played_with_the_roster_reversed_lands_identically() {
     tss_pal = pal();
 
@@ -416,6 +432,7 @@ fn test_the_same_siege_played_with_the_roster_reversed_lands_identically() {
 // rubble too deep to climb, and chewing one does nothing in this plan;
 // writing it down anyway would fill the ledger with entries that can
 // never resolve and make `damage_count` mean something else.
+#test
 fn test_a_siege_against_a_heap_writes_nothing_down() {
     tas_pw = painted_empty();
     for tas_q in 0..=12 { paint(tas_pw, tas_q, 0, as_u8(GRASS)); }
@@ -435,6 +452,7 @@ fn test_a_siege_against_a_heap_writes_nothing_down() {
 // The scenario, and the vocabulary that refuses to fail quietly
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_wall_breaks_plays_green() {
     taw_s = editor_state_new(PALETTE);
     editor_state_attach(taw_s,
@@ -447,6 +465,7 @@ fn test_a_wall_breaks_plays_green() {
     assert(taw.snaps == 1, "and took its picture");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/a-wall-breaks.keys").exists(),
            "the test above would pass against an empty file");
@@ -456,6 +475,7 @@ fn test_the_scenario_file_is_on_disk() {
 // states a break moves BETWEEN, so a measurement that answered 0 for
 // both would be green before the siege started AND after the wall was
 // gone.  Both verbs refuse the second state instead.
+#test
 fn test_hp_and_damage_refuse_a_hex_with_nothing_to_break() {
     thd_grass = "do toggle_mode\ndo cycle_kind\nclick 0 0\ndo toggle_mode\npalette 5\nclick 1 0\n";
 
@@ -466,6 +486,7 @@ fn test_hp_and_damage_refuse_a_hex_with_nothing_to_break() {
     assert(!thd_b.ok && thd_b.message.contains("nothing can break"), "{thd_b.message}");
 }
 
+#test
 fn test_the_new_verbs_check_their_arguments() {
     ttn_a = script_run(editor_state_new(PALETTE), "damage 1 0", SHOTS);
     assert(!ttn_a.ok && ttn_a.message.contains("<hp>"), "{ttn_a.message}");
@@ -483,6 +504,7 @@ fn test_the_new_verbs_check_their_arguments() {
 // `pile` answers over ground with no heap on it, unlike `hp`: "no
 // rubble here" is 0.0 m and is a perfectly good reading, where "no
 // structure here" is not an HP.
+#test
 fn test_pile_reads_zero_over_bare_ground() {
     tpr = script_run(editor_state_new(PALETTE), "pile 4 0 0.0 0.0", SHOTS);
     assert(tpr.ok, "{script_describe(tpr)}");

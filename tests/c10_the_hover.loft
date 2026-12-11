@@ -91,6 +91,7 @@ fn drove(kind: integer, climb: float) -> integer {
 // @DRY-137 — ⚠⚠ **The vehicle's whole difference from a robot is that
 // it floats on water**, and after C10's one palette edit the two
 // columns say exactly that and nothing else.
+#test
 fn test_the_two_columns_differ_only_on_water() {
     ttc_pal = pal_at(PALETTE);
     ttc_pw  = painted_empty();
@@ -124,6 +125,7 @@ fn test_the_two_columns_differ_only_on_water() {
 // ⚠ `maps/the_gap_03.keys` says in its own header that the gap is the
 // only way through **for anybody, in either direction**; this is that
 // sentence, gated.
+#test
 fn test_a_cliff_is_not_terrain_you_hover_over() {
     tac_pal = pal_at(PALETTE);
     tac_pw  = painted_empty();
@@ -149,6 +151,7 @@ fn test_a_cliff_is_not_terrain_you_hover_over() {
 // late.**  Flat water is free; a trench catches you; boost is the way
 // out.  ⚠ Every reading is the SAME drive with one token changed, so
 // the differences are the ground's and can be nothing else.
+#test
 fn test_flat_water_is_free_and_a_trench_is_a_trap() {
     assert(drove(SEA, CLIMB_VEHICLE) == 3,
            "flat sea costs nothing — there is no rise either way: "
@@ -168,6 +171,7 @@ fn test_flat_water_is_free_and_a_trench_is_a_trap() {
 // ⚠⚠ **A drop is free and a climb is not**, which is the asymmetry the
 // whole mechanic rests on — `passable.loft` § It is asymmetric.  Read
 // both directions across the same bank.
+#test
 fn test_you_fall_in_for_free_and_pay_to_get_out() {
     typ_pal = pal_at(PALETTE);
     typ_pw  = strip(WATER);
@@ -192,6 +196,7 @@ fn test_you_fall_in_for_free_and_pay_to_get_out() {
 // the player may ORDER — `water` and only `water` — and the two land on
 // it from different directions: one prices the FILL in bodies, this one
 // prices the CLIMB in metres.
+#test
 fn test_the_depth_ladder_ends_at_the_boost() {
     ttd_pal = pal_at(PALETTE);
     assert(moat_depth(ttd_pal[WATER]  ?? GroundType {}) <= VEHICLE_BOOST_CLIMB_METRES,
@@ -216,6 +221,7 @@ fn test_the_depth_ladder_ends_at_the_boost() {
 // the change is about SURFACES alone.**  A `wall` stops a cruising
 // vehicle and a boost clears it, exactly as before C10 — hovering buys
 // nothing against a rise.
+#test
 fn test_hovering_buys_nothing_against_a_rise() {
     assert(drove(WALL, CLIMB_VEHICLE) == -1,
            "a 3 m wall still stops it: {drove(WALL, CLIMB_VEHICLE)}");
@@ -230,6 +236,7 @@ fn test_hovering_buys_nothing_against_a_rise() {
 // ⚠⚠ **NOTHING ON LEGS MOVED**, which is why the wave, the fields and
 // every one of the 833 gate measurements stood.  `can_climb` is the
 // ground door and answers exactly what it always did.
+#test
 fn test_no_walking_mover_moved() {
     tnw_pal = pal_at(PALETTE);
     tnw_hl  = height_layer_empty();
@@ -254,6 +261,7 @@ fn test_no_walking_mover_moved() {
 // every surface where the two columns AGREE, the two doors must answer
 // identically for any climb, or the mover and the field could disagree
 // about what ground is.
+#test
 fn test_one_rule_two_doors() {
     torl_pal = pal_at(PALETTE);
     torl_pw  = painted_empty();

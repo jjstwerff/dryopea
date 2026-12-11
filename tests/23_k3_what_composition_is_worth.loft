@@ -203,6 +203,7 @@ fn screened(n: integer, front: integer) -> vector<WavePart> {
 // robots, same tick loop; the only thing that moves is how many of the
 // twelve are scouts.  That is `plans/12` § Invariant gate's rule — two
 // runs that differ in the thing under test and in nothing else.
+#test
 fn test_three_compositions_three_clocks() {
     // ⚠⚠ **FOUR runs serve two findings, and that is deliberate.**
     // The clocks and the cliff below used to be two tests over six
@@ -335,6 +336,7 @@ fn assert_the_screen_leaks(front: integer, name: text, lo: integer, hi: integer,
 // every mix faster, a builder screen would show it too.  It does not,
 // because a builder bites hard enough that the leaked miner is not the
 // story.
+#test
 fn test_the_screen_leaks_one_hex_and_the_leak_decides() {
     tfc_miner = play(screened(0, ENEMY_KIND_SCOUT), 2, 200).fell;
     assert_the_screen_leaks(ENEMY_KIND_BUILDER,   "builder",   95, 106, tfc_miner, 0);
@@ -356,6 +358,7 @@ fn test_the_screen_leaks_one_hex_and_the_leak_decides() {
 // and then the faster class overtakes, whatever order it left in.
 // Measured: four scouts first, four scouts LAST, and four scouts
 // alternated through the miners all land on the same tick.
+#test
 fn test_the_roster_order_is_worth_nothing() {
     tro_front = play([part(4, ENEMY_KIND_SCOUT), part(8, ENEMY_KIND_MINER)], 2, 150);
     tro_back  = play([part(8, ENEMY_KIND_MINER), part(4, ENEMY_KIND_SCOUT)], 2, 150);
@@ -386,6 +389,7 @@ fn test_the_roster_order_is_worth_nothing() {
 // FIRST and the scouts are in front by the time anybody reaches the
 // wall.  ⚠ This is the mechanism; the test above is its consequence,
 // and a phase that asserted only the consequence would not know why.
+#test
 fn test_the_faster_class_takes_the_front_rank() {
     ttf_pw  = band(2);
     ttf_mw  = base();
@@ -471,6 +475,7 @@ fn siege_shape(parts: vector<WavePart>, w: integer, t: integer) -> (integer, int
 //
 // ⚠ Written against the target list rather than against a clock — a
 // clock says the wave is slow, this says which robots are idle.
+#test
 fn test_four_scouts_leak_exactly_one_miner() {
     tfs_none = siege_shape(screened(0, ENEMY_KIND_SCOUT), 2, 30);
     tfs_four = siege_shape(screened(4, ENEMY_KIND_SCOUT), 2, 30);
@@ -501,6 +506,7 @@ fn test_four_scouts_leak_exactly_one_miner() {
 
 const SHOTS: text = "shots";
 
+#test
 fn test_the_miner_wave_scenario_plays_green() {
     tmw_s = editor_state_new(PALETTE);
     editor_state_attach(tmw_s,
@@ -513,6 +519,7 @@ fn test_the_miner_wave_scenario_plays_green() {
            "it made {tmw_r.checks} measurements, expected 23");
 }
 
+#test
 fn test_the_screened_wave_scenario_plays_green() {
     tsw_s = editor_state_new(PALETTE);
     editor_state_attach(tsw_s,
@@ -525,6 +532,7 @@ fn test_the_screened_wave_scenario_plays_green() {
            "it made {tsw_r.checks} measurements, expected 35");
 }
 
+#test
 fn test_the_scenario_files_are_on_disk() {
     assert(file("tests/scripts/a-wave-of-twelve-miners.keys").exists(),
            "a-wave-of-twelve-miners.keys is on disk");

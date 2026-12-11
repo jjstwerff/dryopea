@@ -111,6 +111,7 @@ fn linear_approach(now: float, want: float, k: float, dt: float) -> float {
 // ⚠ And the negative control is in the same function: the linear form
 // is measured over the identical pair and asserted to DISAGREE.  Without
 // it this test is green for an ease that ignores `dt` entirely.
+#test
 pub fn test_the_ease_is_frame_rate_independent() {
     tf_k = CAMERA_EASE_RATE;
 
@@ -135,6 +136,7 @@ pub fn test_the_ease_is_frame_rate_independent() {
 
 // A frame with no time in it moves nothing — which is what an edit
 // session hands down through `play_frame_seconds`.
+#test
 pub fn test_a_frame_with_no_time_moves_nothing() {
     assert(approach(2.0, 9.0, CAMERA_EASE_RATE, 0.0) == 2.0,
            "a zero-length frame moved the ease");
@@ -145,6 +147,7 @@ pub fn test_a_frame_with_no_time_moves_nothing() {
 // It DECELERATES into the target — each frame closes less ground than
 // the one before.  That is the difference between a camera arriving and
 // a camera sliding to a stop.
+#test
 pub fn test_the_ease_decelerates() {
     td_now = 0.0;
     td_prev = 2.0;
@@ -163,6 +166,7 @@ pub fn test_the_ease_decelerates() {
 // ─────────────────────────────────────────────────────────────────
 
 // From 360° toward 45° the turn is +45°, not −315°.
+#test
 pub fn test_the_azimuth_turns_the_short_way() {
     ts_got = approach_angle(360.0, 45.0, CAMERA_EASE_RATE, 1.0 / 60.0);
     // One sixtieth at k = 6 closes 9.5% of the gap: 4.3° the short way,
@@ -177,6 +181,7 @@ pub fn test_the_azimuth_turns_the_short_way() {
 // vehicle arrives at the odd-r south-west NEIGHBOUR at −120° rather
 // than at the 45° the metre heading names.  Eased as plain numbers that
 // is a **−300°** swing on one extra keypress.
+#test
 pub fn test_the_shipped_keys_reach_the_wrong_way_swing() {
     // Due west: one hex west of where it stands.
     tw_w = parked(0, 0);
@@ -205,6 +210,7 @@ pub fn test_the_shipped_keys_reach_the_wrong_way_swing() {
 }
 
 // The wrap is exact at the boundaries, in both directions.
+#test
 pub fn test_the_wrap_is_exact_at_half_a_turn() {
     assert(wrap_delta(180.0) == 180.0, "+180° must stay +180°");
     assert(wrap_delta(-180.0) == 180.0, "−180° folds to +180°, not to itself");
@@ -223,6 +229,7 @@ pub fn test_the_wrap_is_exact_at_half_a_turn() {
 // neither end can stand above a ray that starts there.  This is the
 // measurement that licenses the deletion — and it is what lets the
 // camera, whose far end is the EYE, ask about that end at all.
+#test
 pub fn test_an_endpoint_cannot_block_its_own_line() {
     te_pw = field_pw();
     paint(te_pw, 0, 0, as_u8(WALL_HIGH));      // the tower stands on it
@@ -257,6 +264,7 @@ pub fn test_an_endpoint_cannot_block_its_own_line() {
 
 // It answers WHERE, which is the whole reason two callers can share it:
 // a tower needs the boolean and the camera needs the distance.
+#test
 pub fn test_the_walker_names_the_cell_that_blocked() {
     tn_pw = field_pw();
     paint(tn_pw, 3, 0, as_u8(WALL_HIGH));
@@ -279,6 +287,7 @@ pub fn test_the_walker_names_the_cell_that_blocked() {
 // camera: every unobstructed boom came back one skin short, which here
 // is an eighth of the resting boom.  The skin is a clearance FROM
 // something, and in an open field there is nothing to clear.
+#test
 pub fn test_a_clear_line_takes_the_whole_boom() {
     tc_rig = settled(parked(0, 0), field_pw());
     tc_free = camera_boom_free(pal(), field_pw(), height_layer_empty(),
@@ -294,6 +303,7 @@ pub fn test_a_clear_line_takes_the_whole_boom() {
 // picking a hex that looks right: the resting azimuth is the vehicle's
 // bearing plus half a turn, and a fixture that guessed it would silently
 // stop testing anything the day the follow rule changed.
+#test
 pub fn test_a_wall_between_eye_and_vehicle_shortens_the_boom() {
     tb_v = parked(0, 0);
     vehicle_drive(tb_v, 4, 0);                 // heading east, so the eye is west
@@ -325,6 +335,7 @@ pub fn test_a_wall_between_eye_and_vehicle_shortens_the_boom() {
 
 // ⚠ And the SAME wall off the line lends the whole boom — which is what
 // makes the test above about the line rather than about the palette.
+#test
 pub fn test_and_the_same_wall_off_the_line_does_not() {
     to_v = parked(0, 0);
     vehicle_drive(to_v, 4, 0);
@@ -352,6 +363,7 @@ pub fn test_and_the_same_wall_off_the_line_does_not() {
 // than assuming it — the first attempt walled the whole line, read the
 // same boom twice and looked like a camera that could not tell a kind
 // from a height.
+#test
 pub fn test_the_two_wall_kinds_differ_by_their_height() {
     tk_v = parked(0, 0);
     vehicle_drive(tk_v, 4, 0);
@@ -397,6 +409,7 @@ pub fn test_the_two_wall_kinds_differ_by_their_height() {
 // starts at the origin looking at nothing, the vehicle never moves, and
 // the eye has to arrive anyway — which is the case moros's `if moved`
 // made invisible.
+#test
 pub fn test_a_standing_vehicle_still_brings_the_camera_home() {
     tv_v = parked(5, -3);
     tv_pw = field_pw();
@@ -431,6 +444,7 @@ pub fn test_a_standing_vehicle_still_brings_the_camera_home() {
 // ⚠ And the eye is BEHIND the vehicle when it rests after driving —
 // read out of the view matrix, so a camera that solves and publishes
 // nothing fails here.
+#test
 pub fn test_the_rested_eye_is_behind_the_vehicle() {
     tr_v = parked(0, 0);
     vehicle_drive(tr_v, 4, 0);                 // east
@@ -448,6 +462,7 @@ pub fn test_the_rested_eye_is_behind_the_vehicle() {
 // The whole rig is frame-rate independent, not just `approach` —
 // measured BEFORE it rests, because after the snap any two runs agree
 // for a reason that is not the ease.
+#test
 pub fn test_the_rig_reaches_one_camera_at_any_frame_rate() {
     tg_v = parked(3, 2);
     tg_pw = field_pw();
@@ -476,6 +491,7 @@ pub fn test_the_rig_reaches_one_camera_at_any_frame_rate() {
 // the player asked for.  Two booms is what makes that true — collapse
 // them and a wall the vehicle drove past would shorten the camera for
 // the rest of the run.
+#test
 pub fn test_a_wall_does_not_rewrite_the_players_boom() {
     tp_v = parked(0, 0);
     vehicle_drive(tp_v, 4, 0);
@@ -507,6 +523,7 @@ pub fn test_a_wall_does_not_rewrite_the_players_boom() {
 }
 
 // The wheel sets what the player wants, never what the eye has.
+#test
 pub fn test_the_wheel_moves_the_asked_boom_and_the_eye_follows() {
     tz_v = parked(0, 0);
     tz_pw = field_pw();
@@ -526,6 +543,7 @@ pub fn test_the_wheel_moves_the_asked_boom_and_the_eye_follows() {
 
 // A camera with no vehicle stays exactly where it was — an edit session,
 // and a run between a wreck and the respawn.
+#test
 pub fn test_a_camera_with_no_vehicle_does_not_ease_anywhere() {
     tn_rig = camera_rig_new();
     tn_before = camera_eye_of_view(camera_view_matrix(tn_rig.cam));
@@ -553,6 +571,7 @@ pub fn test_a_camera_with_no_vehicle_does_not_ease_anywhere() {
 //
 // Measured both ways over one drive: the largest single-frame move, and
 // how many frames moved at all.
+#test
 pub fn test_a_hex_step_becomes_motion() {
     th_pw = field_pw();
     th_v = parked(0, 0);
@@ -624,6 +643,7 @@ fn live() -> PlayState {
 // 0.1 s spends none.  The camera must move anyway — put the step inside
 // `play_advance`'s tick loop and this is the test that goes red, while
 // every clock in the repo stays green.
+#test
 pub fn test_a_frame_that_spends_no_tick_still_moves_the_camera() {
     tq_s = field_state();
     tq_ps = live();
@@ -642,6 +662,7 @@ pub fn test_a_frame_that_spends_no_tick_still_moves_the_camera() {
 
 // ⚠ And an EDIT frame's camera is frozen exactly as its clock is — one
 // number gates both, which is what `play_frame_seconds` is for.
+#test
 pub fn test_an_edit_frames_camera_does_not_move() {
     tm_s = field_state();
     tm_ps = play_state_new();                  // never entered play mode

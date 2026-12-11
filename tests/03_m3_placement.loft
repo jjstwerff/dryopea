@@ -26,32 +26,38 @@ use save::*;
 
 // ─── rotate_direction (wrap + delta semantics) ───────────────────
 
+#test
 fn test_rotate_zero_delta_is_noop() {
     assert(rotate_direction(0 as u8, 0) == 0 as u8, "+0 from 0");
     assert(rotate_direction(3 as u8, 0) == 3 as u8, "+0 from 3");
     assert(rotate_direction(5 as u8, 0) == 5 as u8, "+0 from 5");
 }
 
+#test
 fn test_rotate_cw_step() {
     assert(rotate_direction(0 as u8, 1) == 1 as u8, "0 +1 = 1");
     assert(rotate_direction(2 as u8, 1) == 3 as u8, "2 +1 = 3");
     assert(rotate_direction(4 as u8, 1) == 5 as u8, "4 +1 = 5");
 }
 
+#test
 fn test_rotate_ccw_step() {
     assert(rotate_direction(5 as u8, -1) == 4 as u8, "5 -1 = 4");
     assert(rotate_direction(3 as u8, -1) == 2 as u8, "3 -1 = 2");
     assert(rotate_direction(1 as u8, -1) == 0 as u8, "1 -1 = 0");
 }
 
+#test
 fn test_rotate_wraps_positive() {
     assert(rotate_direction(5 as u8, 1) == 0 as u8, "5 +1 wraps to 0");
 }
 
+#test
 fn test_rotate_wraps_negative() {
     assert(rotate_direction(0 as u8, -1) == 5 as u8, "0 -1 wraps to 5");
 }
 
+#test
 fn test_rotate_large_delta() {
     // delta beyond ±6 should still produce a valid direction.
     assert(rotate_direction(0 as u8, 7)   == 1 as u8, "0 +7 = 1");
@@ -62,6 +68,7 @@ fn test_rotate_large_delta() {
 
 // ─── rotate_marker_at (existing + missing) ───────────────────────
 
+#test
 fn test_rotate_marker_at_existing() {
     trme_w = marker_empty();
     place_spawn(trme_w, 4, 4, 1 as u8);
@@ -69,12 +76,14 @@ fn test_rotate_marker_at_existing() {
     assert(marker_direction(trme_w, 4, 4) == 3 as u8, "1 + 2 = 3");
 }
 
+#test
 fn test_rotate_marker_at_missing_is_noop() {
     trmm_w = marker_empty();
     rotate_marker_at(trmm_w, 0, 0, 1);   // nothing there
     assert(marker_count(trmm_w) == 0, "empty world stays empty");
 }
 
+#test
 fn test_rotate_marker_at_wraps() {
     trmw_w = marker_empty();
     place_spawn(trmw_w, 0, 0, 5 as u8);
@@ -88,12 +97,14 @@ fn test_rotate_marker_at_wraps() {
 // the arrows follow `hex_grid`'s, where it is EAST.  The pair below
 // is the same pair of assertions, re-aimed — `tests/09_c4_arrows.loft`
 // is where the compass itself is gated.
+#test
 fn test_direction_unit_d0_points_east() {
     tdu0 = direction_unit(0 as u8);
     assert(tdu0.0 > 0.999  && tdu0.0 < 1.001, "d=0 forward.x ≈ 1");
     assert(tdu0.1 > -0.001 && tdu0.1 < 0.001, "d=0 forward.y ≈ 0");
 }
 
+#test
 fn test_direction_unit_d3_points_west() {
     tdu3 = direction_unit(3 as u8);
     assert(tdu3.0 > -1.001 && tdu3.0 < -0.999, "d=3 forward.x ≈ -1");
@@ -102,6 +113,7 @@ fn test_direction_unit_d3_points_west() {
 
 // ─── draw_marker_arrow + render_markers (pixel-paint sanity) ─────
 
+#test
 fn test_draw_marker_arrow_writes_pixels() {
     // Filled triangle at the canvas centre should paint at least
     // a few non-background pixels.  Confirms world→canvas →
@@ -123,6 +135,7 @@ fn test_draw_marker_arrow_writes_pixels() {
     assert(tdma_painted, "filled arrow paints at least one hot-pink pixel near hex centre");
 }
 
+#test
 fn test_render_markers_iterates_layer() {
     // Empty marker world → render is a no-op (canvas stays
     // black); placing one then rendering should change pixels.
@@ -150,6 +163,7 @@ fn test_render_markers_iterates_layer() {
     assert(trm_painted, "placed spawn renders at least one hot-pink pixel near hex centre");
 }
 
+#test
 fn test_distinct_directions_paint_distinct_triangles() {
     // Two markers with different directions at the SAME hex but
     // on separate canvases — the pixel patterns must differ.
@@ -180,6 +194,7 @@ fn test_distinct_directions_paint_distinct_triangles() {
 
 // ─── save round-trip preserves directions (M1 regression check) ──
 
+#test
 fn test_save_load_preserves_rotated_direction() {
     tslr_path = "tests/actual/03_m3_save_rot.json";
     tslr_w = marker_empty();

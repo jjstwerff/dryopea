@@ -51,6 +51,7 @@ fn field() -> EditorState {
 // ⚠ The PROPERTIES rather than the constants: `SKILL_EFFECT_SPAN` and
 // `_HALF` are chosen (`archive/gameplay.data` names the twelve skills
 // and gives no numbers at all), so tuning them must move no test.
+#test
 fn test_the_curve_starts_at_one_and_saturates() {
     zero = skill_factor(0);
     neg  = skill_factor(-3);
@@ -71,6 +72,7 @@ fn test_the_curve_starts_at_one_and_saturates() {
 // door returns its elapsed UNCHANGED — by an early return, not by a
 // multiply that happens to be the identity.  A float round-trip here
 // would be off by one somewhere and move a clock nobody touched.
+#test
 fn test_an_untrained_crew_member_is_exactly_the_old_game() {
     exact = true;
     for tu_e in [1, 7, 2000000, 3000000, 999999] {
@@ -87,6 +89,7 @@ fn test_an_untrained_crew_member_is_exactly_the_old_game() {
 // ⚠ `numbers.json` § wall.build_time_wall is 10 s = 15 ticks for an
 // untrained helper (plan 27 C2).  A skill scales the helper-seconds and
 // nothing else: the site, the reach and what appears are unchanged.
+#test
 fn test_a_trained_builder_finishes_sooner() {
     p = pal();
     plain = 0;
@@ -115,6 +118,7 @@ fn test_a_trained_builder_finishes_sooner() {
 
 // ⚠ The control: the skill changes the CLOCK and nothing else.  A wall
 // still appears, on the same hex, and the order is still gone.
+#test
 fn test_the_skill_changes_the_clock_and_nothing_else() {
     p = pal();
     s = field();
@@ -134,6 +138,7 @@ fn test_the_skill_changes_the_clock_and_nothing_else() {
 // ─── repair ─────────────────────────────────────────────────────
 
 // @DRY-116 — a trained mechanic brings a black tower back sooner
+#test
 fn test_a_trained_mechanic_repairs_sooner() {
     p = pal();
     plain = 0;
@@ -167,6 +172,7 @@ fn test_a_trained_mechanic_repairs_sooner() {
 // crew get better at working, nobody gets better at flying.  Two runs
 // where only the player repairs read the same clock whatever skills are
 // lying around.
+#test
 fn test_the_players_repair_is_not_a_skill() {
     p = pal();
     s = field();
@@ -195,6 +201,7 @@ fn test_the_players_repair_is_not_a_skill() {
 // their own that interact with the helper/players detection radius"*.
 // So a LOUD subject is found by anybody and a QUIET one waits for
 // somebody who is looking — and neither radius alone is the answer.
+#test
 fn test_the_subject_owns_half_the_detection() {
     plain = skills_new();
     here = Hex { q: 0, r: 0 };
@@ -214,6 +221,7 @@ fn test_the_subject_owns_half_the_detection() {
 // same internal, at the same distance, that an untrained eye misses.
 // That is the reading `MATERIALS.md` § What a wreck yields needs:
 // knowing what is inside a wreck before driving to it.
+#test
 fn test_a_trained_scout_notices_what_an_untrained_one_misses() {
     plain = skills_new();
     keen  = skills_new();
@@ -232,6 +240,7 @@ fn test_a_trained_scout_notices_what_an_untrained_one_misses() {
 // ⚠ An INTERNAL is the shortest radius in the design, and a heap is
 // among the loudest — which is the owner's ruling as an ordering rather
 // than as two numbers.
+#test
 fn test_an_internal_is_quieter_than_a_heap() {
     assert(NOTICE_INTERNAL_HEXES < NOTICE_CARGO_HEXES
            && NOTICE_CARGO_HEXES <= NOTICE_HEAP_BASE_HEXES
@@ -243,6 +252,7 @@ fn test_an_internal_is_quieter_than_a_heap() {
 // ⚠ Detection is NOT reach.  `salvage_at` acts within one hex; a heap
 // is KNOWN about from much further, and the two answer different
 // questions on purpose.
+#test
 fn test_detection_is_not_reach() {
     plain = skills_new();
     here = Hex { q: 0, r: 0 };
@@ -258,6 +268,7 @@ fn test_detection_is_not_reach() {
 // HAND-MAINTAINED — without a row there two crews with different
 // skills read as identical and every capture gate in `plans/18` is
 // green over a state it cannot see.
+#test
 fn test_state_diff_sees_the_skills() {
     a = wave_state_empty();
     b = wave_state_empty();
@@ -271,6 +282,7 @@ fn test_state_diff_sees_the_skills() {
 }
 
 // ⚠ And the default is what protects every scenario written before C1.
+#test
 fn test_a_fresh_helper_is_untrained() {
     h = helper_new(0, 0);
     partial = Helper { q: 1, r: 1 };

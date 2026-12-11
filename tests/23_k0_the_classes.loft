@@ -136,6 +136,7 @@ fn breach_tick(n: integer, kind: integer) -> integer {
 // 100 HP braced figure while the siege chews the 30 HP end.
 const LONGEST_BASE_TICKS: integer = 321;
 
+#test
 fn test_four_miners_breach_a_wall_four_scouts_cannot() {
     tfm_miner = breach_tick(4, ENEMY_KIND_MINER);
     tfm_scout = breach_tick(4, ENEMY_KIND_SCOUT);
@@ -152,6 +153,7 @@ fn test_four_miners_breach_a_wall_four_scouts_cannot() {
 // The middle of the spread, so the table is a RAMP rather than two
 // values that happen to differ.  A builder bites more than a robot
 // and a harvester less, and the wall reports the order.
+#test
 fn test_the_spread_is_monotonic_in_the_wall() {
     tsm_miner     = breach_tick(4, ENEMY_KIND_MINER);
     tsm_builder   = breach_tick(4, ENEMY_KIND_BUILDER);
@@ -172,6 +174,7 @@ fn test_the_spread_is_monotonic_in_the_wall() {
 // HP/s and stays the class every existing scenario spawns.  Pinned
 // against `numbers_design_targets.loft`'s own harness rather than
 // trusted: if this drifts, that file's targets drift with it.
+#test
 fn test_the_baseline_did_not_move() {
     tbd = breach_tick(1, ENEMY_KIND_REGULAR);
 
@@ -196,6 +199,7 @@ fn test_the_baseline_did_not_move() {
 // ticks; a rate read per enemy lets the miners behind them chew at
 // 3.0 and the wall comes down in tens.  The gap is 20x and it exists
 // only if the rate is per-enemy.
+#test
 fn test_a_mixed_wave_chews_at_each_classs_own_rate() {
     tam_pal = pal();
     tam_pw  = painted_empty();
@@ -242,6 +246,7 @@ fn test_a_mixed_wave_chews_at_each_classs_own_rate() {
 // mechanism is that `body_source` names a different material and
 // `loot_rate` prices a material — both tables written phases before
 // anything varied in them.
+#test
 fn test_a_harvester_body_is_cargo_and_cargo_pays_triple() {
     thb_wreck = loot_rate(body_source(as_u8(ENEMY_KIND_REGULAR)));
     thb_cargo = loot_rate(body_source(as_u8(ENEMY_KIND_HARVESTER)));
@@ -256,6 +261,7 @@ fn test_a_harvester_body_is_cargo_and_cargo_pays_triple() {
 // front of.  Worth pinning beside it: `loot_rate` grew its first
 // second branch here, and the one rule it already had is the one a
 // new branch could shadow.
+#test
 fn test_masonry_is_still_worthless() {
     assert(loot_rate(RUBBLE_MASONRY) == 0.0,
            "a heap of your own broken wall is still a mess you made");
@@ -272,6 +278,7 @@ fn test_masonry_is_still_worthless() {
 // nothing in the tick.  A role that needed its own climb would
 // silently add a field per tick — invisible to every test here, and
 // visible only in `11_f8`'s budget.
+#test
 fn test_every_small_robot_walks_on_the_regulars_field() {
     tes = climb_limit(as_u8(ENEMY_KIND_REGULAR));
 
@@ -286,6 +293,7 @@ fn test_every_small_robot_walks_on_the_regulars_field() {
 // The discriminants APPEND and never collide.  ⚠ `passable.loft` §
 // New variants APPEND: the numbers ride in enemy records, so a
 // reorder re-labels a run in progress underneath itself.
+#test
 fn test_the_discriminants_are_distinct_and_appended() {
     assert(ENEMY_KIND_SCOUT     == 3, "scout is 3");
     assert(ENEMY_KIND_HARVESTER == 4, "harvester is 4");
@@ -304,6 +312,7 @@ fn test_the_discriminants_are_distinct_and_appended() {
 // the class they captured.  A class named by one and unknown to the
 // other emits a scenario that cannot be read back — silently, since
 // the emitter never parses what it wrote.
+#test
 fn test_the_class_names_round_trip() {
     for tcn_k in 0..=6 {
         if tcn_k != KIND_VEHICLE {
@@ -321,6 +330,7 @@ fn test_the_class_names_round_trip() {
 // the kind table because it shares the passability rule and nothing
 // else (`passable.loft` § It shares the rule and nothing else), so
 // `wave 5 vehicle` has to fail rather than spawn five players.
+#test
 fn test_a_wave_cannot_be_made_of_vehicles() {
     assert(enemy_class_of("vehicle") == null,
            "'vehicle' names no enemy class");
@@ -329,6 +339,7 @@ fn test_a_wave_cannot_be_made_of_vehicles() {
 // An unknown name is an ERROR and never a quiet fallback to robot —
 // `script.loft`'s own rule: *"a typo that spawns the wrong class
 // quietly turns a green run into a lie"*.
+#test
 fn test_an_unknown_class_is_refused() {
     assert(enemy_class_of("hauler") == null,
            "'hauler' is not a class — 'harvester' is, and the near-miss must not resolve");
@@ -352,6 +363,7 @@ fn test_an_unknown_class_is_refused() {
 
 const SHOTS: text = "shots";
 
+#test
 fn test_the_two_walls_play_green_and_disagree() {
     ttw_ms = editor_state_new(PALETTE);
     editor_state_attach(ttw_ms,
@@ -386,6 +398,7 @@ fn test_the_two_walls_play_green_and_disagree() {
            "and the miner's has come down");
 }
 
+#test
 fn test_both_scenario_files_are_on_disk() {
     assert(file("tests/scripts/a-wall-against-a-miner.keys").exists(),
            "a-wall-against-a-miner.keys is on disk");

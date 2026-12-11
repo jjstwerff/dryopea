@@ -41,6 +41,7 @@ const BUILT: text = "tests/scripts/a-base-the-player-builds.keys";
 const IDLE_TICKS:  integer = 130;
 const BUILT_TICKS: integer = 174;
 
+#test
 fn test_both_scenarios_are_on_disk() {
     for tb_p in [IDLE, BUILT] {
         assert(file(tb_p).exists(),
@@ -49,6 +50,7 @@ fn test_both_scenarios_are_on_disk() {
 }
 
 // ⚠⚠ THE PHASE'S GATE.
+#test
 fn test_a_wall_the_player_drew_buys_the_base_time() {
     // ⚠ A session each: two scenarios sharing an `EditorState` would
     // share a painted world, and the second's clock would be measured
@@ -84,6 +86,7 @@ fn test_a_wall_the_player_drew_buys_the_base_time() {
 // hexes with `kind` at the point construction finishes and the wave has
 // not yet arrived.  This pins the COUNT, because a scenario with its
 // measurements deleted still reports ok.
+#test
 fn test_the_scenarios_still_make_the_measurements_they_claim() {
     tsc_is = editor_state_new(PALETTE);
     tsc_bs = editor_state_new(PALETTE);
@@ -99,6 +102,7 @@ fn test_the_scenarios_still_make_the_measurements_they_claim() {
 // of the run only ONE of the five hexes is still standing: the wave
 // chewed through four of them.  A wave that had found a way round would
 // have left all five.
+#test
 fn test_the_wave_chewed_through_it_rather_than_going_round() {
     tc_s = editor_state_new(PALETTE);
     tc_r = script_run_file(tc_s, BUILT, SHOTS);

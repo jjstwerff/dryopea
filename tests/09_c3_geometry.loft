@@ -81,6 +81,7 @@ fn one_hex_canvas() -> Canvas {
 // the ratio is 1.5 / 1.299038 = 1.1547.  The flat-top hex dryopea
 // drew before has it the other way up, so this cannot be satisfied
 // by accident and cannot be rebaselined away.
+#test
 fn test_a_rendered_hex_is_taller_than_it_is_wide() {
     tar_cv = one_hex_canvas();
     tar_box = colour_bbox(tar_cv, palette_color(GRASS as u8));
@@ -104,6 +105,7 @@ fn test_a_rendered_hex_is_taller_than_it_is_wide() {
 
 // The hex is centred where the lattice says, not merely the right
 // shape somewhere.
+#test
 fn test_the_origin_hex_is_centred_on_the_canvas() {
     toh_cv = one_hex_canvas();
     toh_box = colour_bbox(toh_cv, palette_color(GRASS as u8));
@@ -117,6 +119,7 @@ fn test_the_origin_hex_is_centred_on_the_canvas() {
 // ─── 2. Where the camera puts things ────────────────────────────
 
 // The camera's own hex is always the middle of the screen.
+#test
 fn test_the_camera_hex_lands_at_the_canvas_centre() {
     for tcl_r in -3..=3 {
         for tcl_q in -3..=3 {
@@ -133,6 +136,7 @@ fn test_the_camera_hex_lands_at_the_canvas_centre() {
 // `hex_grid` names — measured in PIXELS, which is what the player
 // actually sees.  ⚠ Canvas +y is down and world +y is south, so a
 // northward step must DECREASE the pixel y.
+#test
 fn test_neighbours_land_where_the_compass_says() {
     tnl_cam = camera_default();
     tnl_o = Hex { q: 0, r: 0 };
@@ -166,6 +170,7 @@ fn test_neighbours_land_where_the_compass_says() {
 // lattice north is LARGER r, the opposite of the axial one — so this
 // is the assertion that catches the camera keeping the old sign and
 // walking the player backwards.
+#test
 fn test_panning_north_moves_the_view_north() {
     tpn_c = camera_default();
     tpn_before = lat_to_metres(tpn_c.pos);
@@ -191,6 +196,7 @@ fn test_panning_north_moves_the_view_north() {
 // which lattice it is round-tripping.  It is here to catch the
 // forward path being converted without the inverse, which is what
 // makes a click land one hex away from the cursor.
+#test
 fn test_screen_to_hex_inverts_world_to_canvas() {
     for tsi_r in -4..=4 {
         for tsi_q in -4..=4 {
@@ -206,6 +212,7 @@ fn test_screen_to_hex_inverts_world_to_canvas() {
 
 // The same, with the camera somewhere else — the transform has to
 // invert under a translation too, not just at the origin.
+#test
 fn test_the_round_trip_holds_off_origin() {
     ttr_cam = camera_at(-3, 2, 1);
     for ttr_r in -3..=3 {
@@ -225,6 +232,7 @@ fn test_the_round_trip_holds_off_origin() {
 // `draw_hex` reads `lat_corner_offset` rather than carrying its own
 // vertex table, so the drawn hexagon is the lattice's.  These pin
 // what that table says before the renderer relies on it.
+#test
 fn test_the_corner_offsets_describe_a_pointy_top_hex() {
     tco_maxx = 0.0;
     tco_maxy = 0.0;

@@ -67,6 +67,7 @@ const ANGLE_EPS: float = 0.02;      // radians ≈ 1.1°
 // for.  ⚠ This is the ONLY test that compares the two: it is what
 // licenses every other test to read the matrix, and if it fails the
 // rest are measuring a broken instrument rather than a broken camera.
+#test
 pub fn test_the_matrix_is_the_camera_that_was_asked_for() {
     tm_cases = [
         [0.0, 30.0, 10.0], [270.0, 89.0, 80.0], [45.0, -20.0, 3.5],
@@ -125,6 +126,7 @@ fn overview_matches_editor(oz_az: float, oz_north_sign: float) -> boolean {
 // the one `camera_overview` pins.  That is why the constant exists:
 // moros leaves the overview's azimuth free because a map view there
 // rotates, and dryopea's editor view does not.
+#test
 pub fn test_the_overview_azimuth_is_the_only_one_that_works() {
     ta_hits = 0;
     ta_which = -1.0;
@@ -149,6 +151,7 @@ pub fn test_the_overview_azimuth_is_the_only_one_that_works() {
 // This is the negative control for `lat_to_world`: delete its negation
 // and the world is drawn reflected, with no error anywhere and every
 // other camera test still green.
+#test
 pub fn test_no_azimuth_saves_the_south_frame() {
     tn_hits = 0;
     for tn_i in 0..8 {
@@ -160,6 +163,7 @@ pub fn test_no_azimuth_saves_the_south_frame() {
 
 // `lat_to_world` negates once, and it is the negation that makes north
 // the +y half of the world.
+#test
 pub fn test_lat_to_world_negates_exactly_once() {
     tl_h = Hex { q: 0, r: 3 };            // three rows NORTH (r grows north)
     tl_m = lat_to_metres(tl_h);           // dryopea metres: +y is SOUTH
@@ -191,6 +195,7 @@ pub fn test_lat_to_world_negates_exactly_once() {
 // because bearings were compared in NDC, where the aspect ratio is
 // baked in.  A reading of *exactly* zero from an integer-pixel
 // comparison is the tell; it is not achievable by a real projection.
+#test
 pub fn test_the_overview_is_the_editors_view() {
     to_cam = render_camera_default();
     camera_overview(vec3(0.0, 0.0, 0.0), to_cam);
@@ -272,6 +277,7 @@ fn eye_is_behind(tb_face_rad: float) -> boolean {
 // ⚠ All four compass bearings, because a formula can be right on one
 // axis and wrong on the other three — which is exactly what copying
 // moros's `270 − facing` would have been.
+#test
 pub fn test_the_eye_is_behind_the_facing() {
     te_names = ["east", "north", "west", "south"];
     for te_i in 0..4 {
@@ -291,6 +297,7 @@ pub fn test_the_eye_is_behind_the_facing() {
 // it perfectly, easing correctly, looking in every way like a working
 // follow camera.  A camera behind you and a camera beside you are both
 // pictures of a vehicle; only this test can tell them apart.
+#test
 pub fn test_the_moros_formula_puts_the_camera_abeam() {
     tw_behind = 0;
     tw_worst = 0.0;
@@ -326,6 +333,7 @@ pub fn test_the_moros_formula_puts_the_camera_abeam() {
 // ⚠ A parked vehicle has no bearing, and the camera keeps the one it
 // had.  Without this, letting go of the key swings the camera to face
 // east — `atan2(0, 0)` is 0.0 and says nothing about it.
+#test
 pub fn test_a_parked_vehicle_has_no_bearing() {
     tp_v = vehicle_empty();
     tp_v.parked = true;
@@ -351,6 +359,7 @@ pub fn test_a_parked_vehicle_has_no_bearing() {
 
 // A driving vehicle's bearing comes from the velocity the simulation
 // already computes, and the camera lands behind it.
+#test
 pub fn test_the_camera_follows_a_driving_vehicle() {
     td_v = vehicle_empty();
     td_v.parked = true;
@@ -377,6 +386,7 @@ pub fn test_the_camera_follows_a_driving_vehicle() {
 // ⚠ Driving NORTH is the case a lattice gets wrong: odd rows sit half a
 // hex east, so a straight-north drive is not `q` constant for one step
 // — it is over a distance.  The bearing has to come out of METRES.
+#test
 pub fn test_driving_north_bears_north() {
     tdn_v = vehicle_empty();
     tdn_v.parked = true;
@@ -395,6 +405,7 @@ pub fn test_driving_north_bears_north() {
 // are that pair written in spherical form.  Asserting it back in metres
 // — out of the view matrix — is what keeps the constants answerable to
 // the design rather than to themselves.
+#test
 pub fn test_the_default_pose_is_the_designs_pose() {
     tf_v = vehicle_empty();
     tf_v.parked = true;
@@ -416,6 +427,7 @@ pub fn test_the_default_pose_is_the_designs_pose() {
 
 // The overview expands a boom that was zoomed in too close to be one,
 // and leaves an already-distant one alone.
+#test
 pub fn test_the_overview_expands_a_close_boom() {
     tc_cam = render_camera_default();
     tc_cam.distance = 4.0;
@@ -444,6 +456,7 @@ pub fn test_the_overview_expands_a_close_boom() {
 // and becomes floating-point residue.  A view that rolls to a random
 // angle is not a view that fails; it is a view that is wrong on some
 // machines and not others.
+#test
 pub fn test_ninety_degrees_makes_the_azimuth_meaningless() {
     tz_sep = [0.0, 0.0];
     for tz_i in 0..2 {
@@ -473,6 +486,7 @@ pub fn test_ninety_degrees_makes_the_azimuth_meaningless() {
 
 // Orbiting the azimuth is unclamped — it wraps round the target — and
 // zoom stops at both ends.
+#test
 pub fn test_orbit_and_zoom_limits() {
     tq_cam = render_camera_default();
     tq_az0 = tq_cam.azimuth;
@@ -490,6 +504,7 @@ pub fn test_orbit_and_zoom_limits() {
 // ⚠ `mesh3d::mat4_transform` drops `w`, so it is an AFFINE transform of
 // a projective matrix — it answers a plausible number and no error.
 // A point off the view axis is where the two part company.
+#test
 pub fn test_the_perspective_divide_is_not_optional() {
     tv_cam = render_camera_default();
     camera_overview(vec3(0.0, 0.0, 0.0), tv_cam);
@@ -537,6 +552,7 @@ fn horizon_ndc_y(elevation: float) -> float {
     camera_ndc(hn_vp, vec3(0.0, 5000.0, hn_eye.z)).1
 }
 
+#test
 pub fn test_the_default_frame_contains_no_sky() {
     // ⚠ The top of the frame is ndc y = 1.0, so anything above that is
     // not drawn.  The shipped preset reads 1.0392 — fourteen pixels of
@@ -558,6 +574,7 @@ pub fn test_the_default_frame_contains_no_sky() {
 // ⚠⚠ **Where the edge IS**, which is what a ruling that wants sky has
 // to buy: the horizon enters the frame at exactly half the vertical
 // fov, and the shipped elevation is 0.96° past it.
+#test
 pub fn test_the_horizon_enters_the_frame_at_half_the_fov() {
     twe_half = render_camera_default().fov_y * 0.5;
     assert(twe_half == 30.0, "half the vertical fov: {twe_half}");

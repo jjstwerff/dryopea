@@ -64,6 +64,7 @@ fn markers_with_spawn(q: integer, r: integer) -> MarkerWorld {
 
 // @DRY-216 — the descent is a FUNCTION — the same world, pick and seed answer the
 // same hex, which is what lets a `.keys` file author a landing.
+#test
 fn test_the_same_pick_and_seed_land_on_the_same_hex() {
     ts_pal = pal_at(PALETTE);
     ts_pw  = field(20);
@@ -84,6 +85,7 @@ fn test_the_same_pick_and_seed_land_on_the_same_hex() {
 // the seed is decoration and § 15's *random* is a lie.
 // @DRY-223 — the seed really moves the touchdown, or `core_landing_area_radius`
 // decides nothing and § 15's *random* is a lie.
+#test
 fn test_the_seed_is_an_input_and_not_decoration() {
     tsi_pal = pal_at(PALETTE);
     tsi_pw  = field(20);
@@ -104,6 +106,7 @@ fn test_the_seed_is_an_input_and_not_decoration() {
 // ⚠ The touchdown stays inside the zone the design gives it.
 // @DRY-222 — on good ground the pick is an intention rather than a suggestion: the
 // touchdown stays inside `core_landing_area_radius`.
+#test
 fn test_the_rocket_lands_near_the_pick() {
     tr_pal = pal_at(PALETTE);
     tr_pw  = field(20);
@@ -129,6 +132,7 @@ fn test_the_rocket_lands_near_the_pick() {
 // side.
 // @DRY-218 — whatever comes back would pass its own site check — the success side
 // of a landing being TOTAL.
+#test
 fn test_every_landing_is_a_site_that_passes_its_own_check() {
     te_pal = pal_at(PALETTE);
     te_pw  = field(20);
@@ -149,6 +153,7 @@ fn test_every_landing_is_a_site_that_passes_its_own_check() {
 // is near.  This is § 15's *auto-steers off invalid hexes*.
 // @DRY-220 — the rescue — a pick over water is steered onto ground the footprint
 // and its clearance both fit on.
+#test
 fn test_a_pick_over_water_is_steered_onto_ground() {
     tw_pal = pal_at(PALETTE);
     tw_pw  = field(20);
@@ -184,6 +189,7 @@ fn test_a_pick_over_water_is_steered_onto_ground() {
 // "succeed" here, which is a rocket that teleports.
 // @DRY-221 — a refusal names its reason, and a lake wider than the search bound is
 // one — an unbounded search would 'succeed' on the far shore.
+#test
 fn test_no_landing_is_refused_rather_than_found_far_away() {
     tn_pal = pal_at(PALETTE);
     tn_pw  = field(30);
@@ -210,6 +216,7 @@ fn test_no_landing_is_refused_rather_than_found_far_away() {
 // with zero targets — so it is refused rather than landed.
 // @DRY-219 — the binding refusal: a base every spawn is silenced around can never
 // be attacked, which `@M058` measured as 378 ticks with zero targets.
+#test
 fn test_a_base_nothing_could_attack_is_refused() {
     tb_pal = pal_at(PALETTE);
     tb_pw  = field(20);
@@ -232,6 +239,7 @@ fn test_a_base_nothing_could_attack_is_refused() {
            "the same pick with the marker moved out lands: {tb_ok.why}");
 }
 
+#test
 fn test_an_empty_world_is_refused() {
     te2_l = landing_descend(pal_at(PALETTE), painted_empty(),
                             marker_empty(), Hex { q: 0, r: 0 }, 1);
@@ -245,6 +253,7 @@ fn test_an_empty_world_is_refused() {
 // answer does not depend on how many landings came before it.
 // @DRY-217 — random spelled as a POSITION HASH — fifty hashes later the same
 // position answers the same, where a stream would not.
+#test
 fn test_the_hash_depends_on_position_and_seed_alone() {
     th_a = landing_hash(4, -2, 9);
     for th_i in 0..50 { landing_hash(th_i, th_i * 3, th_i + 1); }

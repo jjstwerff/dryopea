@@ -126,6 +126,7 @@ fn bake(cls: integer, pw: PaintedWorld, mw: const MarkerWorld,
 // A find states its whole destination rule from `(kind, at, core)`,
 // which is what lets it live in `carry.loft` rather than in
 // `spawn.loft` the way a beacon's does.
+#test
 fn test_a_find_is_delivered_at_the_core() {
     td_core = Hex { q: 0, r: 0 };
     assert(cargo_destination_ok(CARGO_FIND, td_core, td_core),
@@ -139,6 +140,7 @@ fn test_a_find_is_delivered_at_the_core() {
 // ⚠ **The negative control that keeps the row from being vacuous**: a
 // destination rule that answered `true` everywhere would pass every
 // assertion about delivery below while making the trip home pointless.
+#test
 fn test_a_find_is_not_delivered_where_it_was_found() {
     tn_core = Hex { q: 0, r: 0 };
     tn_out  = 0;
@@ -160,6 +162,7 @@ fn test_a_find_is_not_delivered_where_it_was_found() {
 // ⚠⚠ **THE NUMBER IS `subj` AND NOT A CONSTANT**, which is what makes
 // `plans/33` E2 a sweep rather than a rebuild: the `.keys` file authors
 // what a find is worth and the code converts nothing.
+#test
 fn test_delivering_a_find_credits_exactly_what_it_is_worth() {
     tw_r = played(base()
                   + "object 6 0 find 150 ground\n"
@@ -175,6 +178,7 @@ fn test_delivering_a_find_credits_exactly_what_it_is_worth() {
 // ⚠ **Carried but NOT delivered pays nothing**, which is the control
 // the credit needs: a wallet written at pickup would satisfy every
 // assertion above and make the drive home free.
+#test
 fn test_a_find_still_in_the_slot_has_paid_nothing() {
     tc_r = played(base()
                   + "object 6 0 find 150 ground\n"
@@ -189,6 +193,7 @@ fn test_a_find_still_in_the_slot_has_paid_nothing() {
 // object goes back on the ground and is still there to be fetched
 // properly, which is `cargo_put`'s *nothing is refunded because nothing
 // was lost*.
+#test
 fn test_a_find_set_down_in_the_field_is_still_there() {
     tf_r = played(base()
                   + "object 6 0 find 150 ground\n"
@@ -212,6 +217,7 @@ fn test_a_find_set_down_in_the_field_is_still_there() {
 // ⚠ So the fixture gives the find a `subj` that IS a live roster slot
 // and asserts the roster did not move.  A find worth nothing on a base
 // with no crew could not have seen it.
+#test
 fn test_cashing_a_find_does_not_recover_a_crew_member() {
     tr_s = editor_state_new(PALETTE);
     tr_r = script_run(tr_s, base()
@@ -246,6 +252,7 @@ fn test_cashing_a_find_does_not_recover_a_crew_member() {
 // gate re-aimed**: a kind the emitter can write and the reader cannot
 // name comes back as something ELSE, silently, and the only thing that
 // notices is a scenario that produces one.  This file produces one.
+#test
 fn test_a_find_survives_capture_and_replay() {
     ts_a = editor_state_new(PALETTE);
     ts_run = script_run(ts_a, base() + "object 9 0 find 150 ground\n", SHOTS);
@@ -278,6 +285,7 @@ fn test_a_find_survives_capture_and_replay() {
 // it is aimed at the reader's own fall-through: `sa_ok` starts as
 // `CARGO_WRECK`, so a reader that only tested the names it knew would
 // take `fnid` — or `find` before E1 — as a wreck and be green.
+#test
 fn test_a_misspelt_kind_is_refused_by_name() {
     tm_r = played(base() + "object 9 0 fnid 150 ground\n");
     assert(!tm_r.ok, "`fnid` is refused rather than read as a wreck");
@@ -303,6 +311,7 @@ fn test_a_misspelt_kind_is_refused_by_name() {
 // ⚠ Swept over the four states a record can be in — on the ground, in
 // the player's hands, in a crew member's, and consumed — because a
 // filter that was wrong in one of them is wrong in exactly one.
+#test
 fn test_the_drawn_cargo_count_is_the_ledgers_count() {
     tg_pw = grassy();
     tg_mw = marker_empty();
@@ -344,6 +353,7 @@ fn test_the_drawn_cargo_count_is_the_ledgers_count() {
 // record keeps its slot for ever (`CARGO_GONE` is a state, not a
 // removal), so a walk that forgot the filter would draw every find the
 // run ever cashed, for the rest of the run.
+#test
 fn test_a_cashed_find_leaves_the_frame() {
     tk_pw = grassy();
     tk_mw = marker_empty();
@@ -363,6 +373,7 @@ fn test_a_cashed_find_leaves_the_frame() {
 // ⚠ **And it lands in its OWN class and no other** — the assertion a
 // per-class count cannot make about itself, and the one that would
 // catch a dispatch row wired to the wrong constant.
+#test
 fn test_cargo_draws_as_cargo_and_as_nothing_else() {
     tj_pw = grassy();
     tj_mw = marker_empty();
@@ -383,6 +394,7 @@ fn test_cargo_draws_as_cargo_and_as_nothing_else() {
 // gate for that decision is that the catalogue really does hold one
 // entry — a second `cargo_*` part appearing later is the split having
 // happened without the argument being revisited.
+#test
 fn test_there_is_exactly_one_cargo_part() {
     tp_ps = catalogue();
     tp_fault = part_fault(tp_ps, "cargo");

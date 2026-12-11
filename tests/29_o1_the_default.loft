@@ -105,6 +105,7 @@ fn ticks_to_finish(p: vector<GroundType>, hq: integer, hr: integer,
 // they walk over and raise the wall.  ⚠⚠ Before O1 this base ran for
 // ever: `plans/29` § O0 reading 1 measured sixty ticks with **not one
 // unit of work** in the order.
+#test
 fn test_a_crew_member_nobody_told_anything_finds_the_work() {
     tac_p  = pal_at(PALETTE);
     tac_pw = plain(12);
@@ -141,6 +142,7 @@ fn test_a_crew_member_nobody_told_anything_finds_the_work() {
 //
 // ⚠ Pricing it exactly is what stops a later phase blaming the DECISION
 // for the DISTANCE.
+#test
 fn test_the_default_costs_the_walk_and_nothing_else() {
     ttd_p  = pal_at(PALETTE);
 
@@ -161,6 +163,7 @@ fn test_the_default_costs_the_walk_and_nothing_else() {
 // runs exactly as `plans/29` § O0 measured it.  ⚠ A default that reached
 // the whole map would BE `@X198`'s auto-assignment, and the remit would
 // have nothing left to buy.
+#test
 fn test_one_hex_further_out_and_nobody_comes() {
     toh_p  = pal_at(PALETTE);
 
@@ -180,6 +183,7 @@ fn test_one_hex_further_out_and_nobody_comes() {
 // out with nothing added here.  ⚠ That is `@X253`'s *direction and
 // advancement point the same way, with no mechanism connecting them*
 // arriving as arithmetic rather than as a claim.
+#test
 fn test_a_trained_scout_finds_work_further_out() {
     tat_p  = pal_at(PALETTE);
     tat_pw = plain(12);
@@ -219,6 +223,7 @@ fn test_a_trained_scout_finds_work_further_out() {
 // out of it together, and the pair below is what says so — with a
 // four-metre pile, which under the old rule would have been audible from
 // nine hexes.
+#test
 fn test_a_heap_is_no_louder_than_an_order() {
     tah_ts  = tower_state_empty();
     tah_tr  = trap_state_empty();
@@ -259,6 +264,7 @@ fn test_a_heap_is_no_louder_than_an_order() {
 // @DRY-141 — ⚠ Nearest wins.  ⚠⚠ The CONTROL is the second half: swap which one is
 // nearer and the pick swaps, so the gate is reading the distance rule
 // rather than the order the container happened to answer in.
+#test
 fn test_the_nearest_job_wins_and_the_control_swaps_it() {
     tnj_jobs: vector<Job> = [];
     tnj_jobs += [Job { found: true, kind: TASK_BUILD, q: 5, r: 0 }];
@@ -277,6 +283,7 @@ fn test_the_nearest_job_wins_and_the_control_swaps_it() {
 // control is the same call with the rival one hex nearer: stickiness
 // that could not be overridden would be a crew member that never
 // re-decides.
+#test
 fn test_a_job_being_walked_to_is_not_swapped_for_an_equal_one() {
     tjb_jobs: vector<Job> = [];
     tjb_jobs += [Job { found: true, kind: TASK_BUILD, q: 3, r: 0 }];
@@ -307,6 +314,7 @@ fn test_a_job_being_walked_to_is_not_swapped_for_an_equal_one() {
 // vehicle as the thing the player drives, and a chassis that took itself
 // off to the nearest job would be the game making `@X252`'s scarce
 // decision on their behalf.
+#test
 fn test_the_player_is_never_sent_anywhere() {
     tpn_p  = pal_at(PALETTE);
     tpn_pw = plain(12);
@@ -327,6 +335,7 @@ fn test_the_player_is_never_sent_anywhere() {
 // LOAD, and `wave_repair` already refuses to let a carrier repair for
 // the same reason — a beacon on its way to a site is not redirected to
 // a nearer heap.
+#test
 fn test_a_carrier_keeps_its_errand() {
     tck_p  = pal_at(PALETTE);
     tck_pw = plain(12);
@@ -358,6 +367,7 @@ fn test_a_carrier_keeps_its_errand() {
 // § It sharpens the idle helper).  A crew member with a base full of
 // work outside their senses is idle, and that is `@X142`'s complaint
 // with something true behind it.
+#test
 fn test_a_crew_member_with_nothing_in_reach_is_idle() {
     tac_p  = pal_at(PALETTE);
     tac_pw = plain(12);

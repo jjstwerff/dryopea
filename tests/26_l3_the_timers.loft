@@ -173,6 +173,7 @@ fn timer_ticks(total: integer, dt: integer, cap: integer) -> integer {
 // ⚠⚠ The direction, and why agreeing is not the same as being right
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_two_float_directions_disagree_and_agreement_is_not_exactness() {
     // ⚠⚠ **The control the whole file rests on**, and it asks all three
     // readings of the SAME duration in ONE function — so this cannot
@@ -219,6 +220,7 @@ fn test_the_two_float_directions_disagree_and_agreement_is_not_exactness() {
            + "WRONG — agreement is not exactness:{ttf_rows}");
 }
 
+#test
 fn test_one_number_answers_both_directions() {
     // ⚠ There are no longer two directions to disagree: `timer_left` is
     // `total - spent`, so the up-count and the down-count are one
@@ -334,6 +336,7 @@ fn true_profile(total: integer) -> text {
     tp_out
 }
 
+#test
 fn test_the_helper_recovery_holds_at_every_tick_length() {
     thr_out   = "";
     thr_first = true;
@@ -347,6 +350,7 @@ fn test_the_helper_recovery_holds_at_every_tick_length() {
            + "{true_profile(HELPER_RECOVERY_UNITS)}");
 }
 
+#test
 fn test_the_tower_rebuild_holds_at_every_tick_length() {
     ttr_out   = "";
     ttr_first = true;
@@ -360,6 +364,7 @@ fn test_the_tower_rebuild_holds_at_every_tick_length() {
            + "{true_profile(TOWER_REPAIR_UNITS)}");
 }
 
+#test
 fn test_the_boost_holds_at_every_tick_length() {
     tbh_out   = "";
     tbh_first = true;
@@ -376,6 +381,7 @@ fn test_the_boost_holds_at_every_tick_length() {
 // ⚠⚠ **This one and the next were WRONG before this phase**, and the
 // message carries both profiles so the reading is legible rather than
 // merely green.
+#test
 fn test_the_wave_lull_holds_at_every_tick_length() {
     twl_out   = "";
     twl_first = true;
@@ -390,6 +396,7 @@ fn test_the_wave_lull_holds_at_every_tick_length() {
            + "— it read 23 / 30 / 45 / 76 / 151 / 300 / 451 before plan 26 L3");
 }
 
+#test
 fn test_the_pre_walk_window_holds_at_every_tick_length() {
     tpw_out   = "";
     tpw_first = true;
@@ -409,6 +416,7 @@ fn test_the_pre_walk_window_holds_at_every_tick_length() {
 // The float arithmetic those sites carried is reproduced here and
 // asserted WRONG — if this ever goes green with the same numbers as
 // the true profile, the two functions above have stopped discriminating.
+#test
 fn test_the_unguarded_float_counters_really_were_a_tick_long() {
     tuf_lull  = "";
     tuf_stand = "";
@@ -446,6 +454,7 @@ fn test_the_unguarded_float_counters_really_were_a_tick_long() {
 // row asked for it to be attacked here.  Two failures, both silent.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_one_shot_built_on_a_bank_fires_twice_and_then_early() {
     // A bank at `1 / 5` units a second releases one unit every five
     // seconds — which is a 5.0 s timer right up to the moment it fires.
@@ -496,6 +505,7 @@ fn test_a_one_shot_built_on_a_bank_fires_twice_and_then_early() {
 // The neutral value, and the refusals
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_an_unarmed_timer_is_the_zero_default() {
     // ⚠⚠ **This is why `Timer` may hold its `total` where `Bank` may not
     // hold its `whole`** (`tick_bank.loft` § WHAT THE BANK HOLDS).  loft
@@ -523,6 +533,7 @@ fn test_an_unarmed_timer_is_the_zero_default() {
            "and a tower nobody has touched is not being rebuilt");
 }
 
+#test
 fn test_it_fires_once_and_disarms() {
     tif_t = timer_armed(TICK_STEP_UNITS * 3);
     assert(!timer_spend(tif_t, TICK_STEP_UNITS), "one of three");
@@ -540,6 +551,7 @@ fn test_it_fires_once_and_disarms() {
            "and keeps none of the 999 steps of overshoot");
 }
 
+#test
 fn test_the_refusals() {
     // A duration of zero DISARMS rather than firing — which is what a
     // schedule authored with no lull already meant.
@@ -565,6 +577,7 @@ fn test_the_refusals() {
     assert(!timer_running(tr_t), "cancelled");
 }
 
+#test
 fn test_a_timer_can_be_put_back_where_it_was() {
     // ⚠ Both readings, because `emit.loft` writes whichever one its
     // field was authored in — a tower's rebuild as time BANKED, a
@@ -599,6 +612,7 @@ fn test_a_timer_can_be_put_back_where_it_was() {
 // This is what stops a literal drifting from the seconds it claims.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_every_duration_is_a_whole_number_of_base_units() {
     assert(HELPER_RECOVERY_UNITS == 60 * CLOCK_UNITS_PER_SECOND,
            "60 s of recovery: {HELPER_RECOVERY_UNITS}");
@@ -623,6 +637,7 @@ fn test_every_duration_is_a_whole_number_of_base_units() {
     assert(PRE_WALK_SECONDS == 5.0, "§ enemy_regular: {PRE_WALK_SECONDS}");
 }
 
+#test
 fn test_the_authoring_door_round_trips_exactly() {
     // ⚠ `.keys` is a format a person authors, so `emit.loft` writes
     // SECONDS and `script.loft` reads them back — the same position
@@ -642,6 +657,7 @@ fn test_the_authoring_door_round_trips_exactly() {
 // ⚠⚠ The eighth site — NOT converted, and pinned so it stays visible
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_tower_charge_is_still_a_hand_rolled_bank() {
     // `plans/26` § 2 counted SEVEN re-assertions of *do not lose a
     // fraction*.  There are eight: `tower_bank` accumulates float

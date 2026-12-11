@@ -123,6 +123,7 @@ fn one_wave(kind: integer, q: integer, n: integer) -> WaveState {
 // The gate: the route leaves the heading's line
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_route_leaves_the_headings_line() {
     trl_pw = bypass_world(true);
     trl_e  = westbound(ENEMY_KIND_REGULAR, 12);
@@ -146,6 +147,7 @@ fn test_the_route_leaves_the_headings_line() {
 // The same world with (3, 0) left as grass: the route never leaves
 // r = 0, so the assertion above is about the wall and not about a
 // mover that wanders.
+#test
 fn test_with_the_way_open_the_route_stays_on_the_line() {
     two_pw = bypass_world(false);
     two_e  = westbound(ENEMY_KIND_REGULAR, 12);
@@ -163,6 +165,7 @@ fn test_with_the_way_open_the_route_stays_on_the_line() {
 // The invariant: one step closer, every tick
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_every_tick_closes_exactly_one_step() {
     tet_pw  = bypass_world(true);
     tet_f   = field_for(ENEMY_KIND_REGULAR, tet_pw);
@@ -186,6 +189,7 @@ fn test_every_tick_closes_exactly_one_step() {
     assert(tet_e.q == 0 && tet_e.r == 0, "and it ends at the core");
 }
 
+#test
 fn test_it_arrives_in_exactly_its_distance_in_ticks() {
     tia_pw  = bypass_world(true);
     tia_f   = field_for(ENEMY_KIND_REGULAR, tia_pw);
@@ -201,6 +205,7 @@ fn test_it_arrives_in_exactly_its_distance_in_ticks() {
     assert(tia_e.q == 0 && tia_e.r == 0, "and exactly on the {tia_d}th it arrives");
 }
 
+#test
 fn test_an_enemy_at_the_core_stays_on_it() {
     tac_pw  = bypass_world(true);
     tac_f   = field_for(ENEMY_KIND_REGULAR, tac_pw);
@@ -221,6 +226,7 @@ fn test_an_enemy_at_the_core_stays_on_it() {
 // walk — so the assertion below is about the STOP, and only about the
 // stop.  Which field steers is `tests/11_f7_the_siege.loft`'s subject,
 // and it needs a corridor that bends to see any difference at all.
+#test
 fn test_an_enemy_with_no_route_still_presses_in_and_stops() {
     tnr_pw  = corridor(12);
     paint(tnr_pw, 3, 0, as_u8(WALL));         // no bypass this time
@@ -247,6 +253,7 @@ fn test_an_enemy_with_no_route_still_presses_in_and_stops() {
 // The wave needs 13 ticks for the leader plus 4 for the tail to leave
 // the spawn; 20 is comfortably past that and the arrangement is
 // stable, which is itself part of the assertion.
+#test
 fn test_a_whole_wave_routes_round_the_wall() {
     taw_pw = bypass_world(true);
     taw_s  = one_wave(ENEMY_KIND_REGULAR, 12, 5);
@@ -270,6 +277,7 @@ fn test_a_whole_wave_routes_round_the_wall() {
 // today — movement reads the world and never writes it — and F5c
 // (enemies spread rather than stack) is where it stops being trivial.
 // F8 owns the full gate; this is the half that can be checked already.
+#test
 fn test_the_same_wave_reversed_lands_identically() {
     tsw_pw = bypass_world(true);
     tsw_a  = wave_state_empty();
@@ -305,6 +313,7 @@ fn test_the_same_wave_reversed_lands_identically() {
 // its own field for that to happen.  A single shared field would move
 // one of them along a route computed for the other.
 
+#test
 fn test_the_insect_and_the_robot_route_differently() {
     tir_pw = bypass_world(true);
     tir_s  = wave_state_empty();
@@ -325,6 +334,7 @@ fn test_the_insect_and_the_robot_route_differently() {
            "the robot took the longer way and is one step short: ({tir_bot.q}, {tir_bot.r})");
 }
 
+#test
 fn test_the_insect_never_needed_the_bypass() {
     tin_pw = bypass_world(true);
     tin_f  = field_for(ENEMY_KIND_INSECT, tin_pw);
@@ -349,6 +359,7 @@ fn test_the_insect_never_needed_the_bypass() {
 // consequence: a wall built while the wave is walking diverts it, with
 // nothing to invalidate and no cache to clear.
 
+#test
 fn test_a_wall_built_mid_wave_diverts_the_wave() {
     twb_pw  = bypass_world(false);          // (3, 0) open: the direct route
     twb_s   = one_wave(ENEMY_KIND_REGULAR, 12, 1);
@@ -380,6 +391,7 @@ fn test_a_wall_built_mid_wave_diverts_the_wave() {
 // The scenario
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_maze_and_a_core_plays_green() {
     tam_s = editor_state_new(PALETTE);
     editor_state_attach(tam_s,
@@ -393,6 +405,7 @@ fn test_a_maze_and_a_core_plays_green() {
     assert(alive_count(tam.play.wave) == 4, "four enemies walked the maze");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/a-maze-and-a-core.keys").exists(),
            "the test above would pass against an empty file");

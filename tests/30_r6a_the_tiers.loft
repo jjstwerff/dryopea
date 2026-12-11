@@ -226,6 +226,7 @@ fn r6_diff(a: vector<Hex>, b: vector<Hex>) -> (integer, text) {
 // ─── ⚠⚠ THE HEADLINE — the round trip ───────────────────────────
 
 // @DRY-194 — taking a mob's body away and giving it back changes nothing
+#test
 fn test_r6a_a_released_mob_comes_back_where_it_would_have_been() {
     tr_kind = as_u8(ENEMY_KIND_SCOUT);
     tr_pw   = r6_world(false);
@@ -274,6 +275,7 @@ fn test_r6a_a_released_mob_comes_back_where_it_would_have_been() {
 }
 
 // @DRY-198 — and the shipped robot could not see the bank at all
+#test
 fn test_r6a_only_a_fast_mover_can_see_the_carry() {
     tc_rate_reg = bank_rate(enemy_speed(as_u8(ENEMY_KIND_REGULAR)));
     tc_rate_sct = bank_rate(enemy_speed(as_u8(ENEMY_KIND_SCOUT)));
@@ -297,6 +299,7 @@ fn test_r6a_only_a_fast_mover_can_see_the_carry() {
 }
 
 // @DRY-199 — and where something CAN push it, the difference is slip
+#test
 fn test_r6a_a_blocked_mob_differs_by_exactly_its_slip() {
     tb_kind = as_u8(ENEMY_KIND_SCOUT);
     tb_pw   = r6_world(false);
@@ -346,6 +349,7 @@ fn test_r6a_a_blocked_mob_differs_by_exactly_its_slip() {
 // ─── ⚠⚠ THE TIERS, AND WHAT A CULL COSTS ────────────────────────
 
 // @DRY-196 — a culled POI costs one query and nothing else
+#test
 fn test_r6a_a_culled_poi_costs_one_query() {
     tk_kind = as_u8(ENEMY_KIND_REGULAR);
     tk_pw   = r6_world(false);
@@ -379,6 +383,7 @@ fn test_r6a_a_culled_poi_costs_one_query() {
 }
 
 // @DRY-192 — a POI is never culled, only un-materialised
+#test
 fn test_r6a_a_culled_poi_is_still_exactly_where_its_rule_says() {
     tu_kind = as_u8(ENEMY_KIND_SCOUT);
     tu_pw   = r6_world(true);
@@ -439,6 +444,7 @@ fn test_r6a_a_culled_poi_is_still_exactly_where_its_rule_says() {
 // ─── ⚠ THE PIECES THE TIERS ARE MADE OF ─────────────────────────
 
 // @DRY-191 — the bag a leg needs is the leg the bag names
+#test
 fn test_r6a_the_bag_and_the_leg_are_one_table() {
     tg_bad = 0;
     tg_say = "";
@@ -505,6 +511,7 @@ fn r6_oracle(w: const PoiWorld, poi: integer, pw: PaintedWorld) -> Bound {
 }
 
 // @DRY-195 — the cached rounds are the rounds
+#test
 fn test_r6a_the_cached_rounds_are_the_rounds() {
     tn_kind = as_u8(ENEMY_KIND_REGULAR);
     tn_pw   = r6_world(true);
@@ -564,6 +571,7 @@ fn test_r6a_the_cached_rounds_are_the_rounds() {
 }
 
 // @DRY-193 — a round ends on the mob's own clock, body or no body
+#test
 fn test_r6a_a_round_ends_whether_or_not_anybody_is_watching() {
     td_kind = as_u8(ENEMY_KIND_REGULAR);
     td_pw   = r6_world(false);

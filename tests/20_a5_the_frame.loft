@@ -129,6 +129,7 @@ fn bake(cls: integer, pw: PaintedWorld, mw: const MarkerWorld,
 // a palette colour is absorbed into a ground bucket whose band is tens
 // of thousands of pixels wide, and two entity classes sharing a colour
 // collapse into one count that goes on reporting a number.
+#test
 fn test_no_two_things_in_a_frame_share_a_colour() {
     nt_pal = pal();
     assert(len(nt_pal) > 0, "the palette loaded: {len(nt_pal)}");
@@ -166,6 +167,7 @@ fn test_no_two_things_in_a_frame_share_a_colour() {
 // number would have put a tower's top in the WALL bucket, on a defended
 // base, where it reads as entirely plausible.  This asserts the number
 // MOVED, so putting it back fails here by name rather than in a share.
+#test
 fn test_the_tower_tops_colour_is_not_the_walls() {
     tt_wall = palette_color(as_u8(9)) & 0xffffff;
     assert(tt_wall == 0xd04848, "the wall is still PROXY_ART's red: {tt_wall}");
@@ -179,6 +181,7 @@ fn test_the_tower_tops_colour_is_not_the_walls() {
 // channel back to eight bits by `round(f * 255)`, so `channel / 255.0`
 // has to round-trip.  One bit here and `classify_canvas` reports the
 // whole entity as `unknown`, which the GL gate reads as a FAULT.
+#test
 fn test_every_entity_colour_survives_the_uniform() {
     for tec_c in 0..ENT_CLASSES {
         tec_want = entity_colour(tec_c) & 0xffffff;
@@ -202,6 +205,7 @@ fn test_every_entity_colour_survives_the_uniform() {
 // below stands on: with nothing in the state, every one of the ten
 // classes bakes zero triangles.  A renderer with a drawable list of its
 // own could not pass this after anything had ever been spawned.
+#test
 fn test_an_empty_base_draws_nothing() {
     te_ws = wave_state_empty();
     te_mw = marker_empty();
@@ -213,6 +217,7 @@ fn test_an_empty_base_draws_nothing() {
 }
 
 // @DRY-051 — the player appears and disappears with the simulation
+#test
 fn test_the_player_is_drawn_exactly_while_it_is_present() {
     tp_ws = wave_state_empty();
     tp_mw = marker_empty();
@@ -241,6 +246,7 @@ fn test_the_player_is_drawn_exactly_while_it_is_present() {
 // simulation already means (`drive_along` is one implementation with two
 // doors).  A helper that emitted a different triangle count would mean
 // the art had grown a second part-tree behind the claim.
+#test
 fn test_the_crew_is_the_players_chassis() {
     tc_pw = grassy();
     tc_mw = marker_empty();
@@ -265,6 +271,7 @@ fn test_the_crew_is_the_players_chassis() {
 }
 
 // @DRY-053 — every live enemy is drawn, and a dead one is not
+#test
 fn test_a_dead_enemy_is_not_drawn() {
     td_ws = wave_state_empty();
     td_ws.enemies += [Enemy { q: 1, r: 0, kind: as_u8(ENEMY_KIND_REGULAR),
@@ -291,6 +298,7 @@ fn test_a_dead_enemy_is_not_drawn() {
 // SECOND tower comes back blank with no diagnostic on either backend.
 // `emit_tower_base` indexes the hash at the USE SITE for that reason,
 // and this is what says the workaround is still working.
+#test
 fn test_two_towers_are_twice_one_tower() {
     tw_ws = wave_state_empty();
     tw_pw = grassy();
@@ -319,6 +327,7 @@ fn test_two_towers_are_twice_one_tower() {
 // class with its own colour, so the fact `tower_has_top` carries is now
 // visible as a count of the top's own triangles rather than as a
 // difference between two whole towers.
+#test
 fn test_a_tower_draws_its_top_only_while_the_sim_says_so() {
     tt_ws = wave_state_empty();
     tt_pw = grassy();
@@ -341,6 +350,7 @@ fn test_a_tower_draws_its_top_only_while_the_sim_says_so() {
 // ⚠ `PARTS.md` § D8: one robot part, and *a class is a row of DATA*.
 // The drawn class of an enemy IS its `kind`, so this is what says there
 // is no second enumeration to keep in step.
+#test
 fn test_each_robot_class_bakes_into_its_own_mesh() {
     tr_ws = wave_state_empty();
     tr_pw = grassy();
@@ -379,6 +389,7 @@ fn test_each_robot_class_bakes_into_its_own_mesh() {
 // heading — which still tracks, still turns the right way, and looks
 // like a working renderer with the art authored sideways.  ⚠ Asserted
 // as a COORDINATE, which is A2's own rule for an angle.
+#test
 fn test_the_nose_lands_where_the_compass_says() {
     ps = catalogue();
     tn_p = ps.ps_parts["robot"]?;
@@ -407,6 +418,7 @@ fn test_the_nose_lands_where_the_compass_says() {
 // about its own centre, so ±90 degrees swap the same two extents.  This
 // is the reading that is not: the CANOPY sits at `+y` of the hover
 // unit's centre, so facing EAST puts it at `+x` and facing WEST at `-x`.
+#test
 fn test_the_quarter_turn_goes_the_right_way_round() {
     ps = catalogue();
     tq_p = ps.ps_parts["hover_unit"]?;
@@ -439,6 +451,7 @@ fn test_the_quarter_turn_goes_the_right_way_round() {
 // canopy's axis is LATERAL, and a lateral rotation is the one that does
 // not commute with a yaw about `+z`: with the canopy OPEN, the two
 // versions disagree.
+#test
 fn test_a_yaw_turns_the_basis_and_not_only_the_origin() {
     ps = catalogue();
     ty_p = ps.ps_parts["hover_unit"]?;
@@ -486,6 +499,7 @@ fn test_a_yaw_turns_the_basis_and_not_only_the_origin() {
 // `VEHICLE_CLIMB_METRES` are the same number for the same reason, so the
 // renderer reads `vehicle_climb` rather than restating it — and BOOST
 // becomes visible for nothing, exactly as it does in the rotors.
+#test
 fn test_a_hover_unit_floats_at_the_height_it_can_climb() {
     th_pw = grassy();
     th_mw = marker_empty();
@@ -518,6 +532,7 @@ fn test_a_hover_unit_floats_at_the_height_it_can_climb() {
 // wall.  A renderer that placed everything at `z = 0` draws a base full
 // of robots buried in their own terrain, and every per-class pixel
 // count survives it.
+#test
 fn test_a_robot_stands_on_what_it_is_standing_on() {
     tg_ws = wave_state_empty();
     tg_ws.enemies += [Enemy { q: 0, r: 0, kind: as_u8(ENEMY_KIND_REGULAR),
@@ -558,6 +573,7 @@ fn test_a_robot_stands_on_what_it_is_standing_on() {
 // pixel existed.  This is that gate for the parts — the counter-clockwise
 // vertex order of every triangle in every catalogue entry, checked
 // against the normal the emitter stored on it.
+#test
 fn test_every_triangle_winds_with_its_normal() {
     ps = catalogue();
     for tw_name in catalogue_names() {
@@ -594,6 +610,7 @@ fn test_every_triangle_winds_with_its_normal() {
 // `0.0`, so every product is an exact `+ 0.0` and the two folds agree
 // to the bit.  ⚠ `mesh_crc` of an empty mesh is 0, so the floor is
 // asserted first (`@X065`).
+#test
 fn test_emitting_at_zero_yaw_is_emitting_at_an_offset() {
     ps = catalogue();
     tz_p = ps.ps_parts["hover_unit"]?;
@@ -620,6 +637,7 @@ fn test_emitting_at_zero_yaw_is_emitting_at_an_offset() {
 // then be measuring a second implementation.  ⚠ Documenting that and
 // then calling it from nothing is the same hole one layer out, so this
 // is what makes the door real.
+#test
 fn test_the_baked_buffer_is_the_mesh_and_its_bounds_bracket_it() {
     tb_pw = grassy();
     tb_mw = marker_empty();

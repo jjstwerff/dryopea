@@ -23,6 +23,7 @@ const INT_SAVE: text = "tests/actual/01_integration_save.json";
 
 // ─── Cold-start branch — load_map_or_empty handles missing files ─
 
+#test
 fn test_cold_start_missing_save() {
     tcs_pal = load_palette("examples/palette.json");
     tcs_load = load_map_or_empty("tests/actual/_definitely_not_a_real_save.json", tcs_pal);
@@ -36,6 +37,7 @@ fn test_cold_start_missing_save() {
 
 // ─── Full editor cycle — paint, save, restart, reload, assert ───
 
+#test
 fn test_smoke_full_cycle() {
     tsfc_pal = load_palette("examples/palette.json");
 
@@ -84,6 +86,7 @@ fn test_smoke_full_cycle() {
 
 // ─── Render the loaded world to confirm E1+E2+E3+E4 compose ─────
 
+#test
 fn test_smoke_loaded_world_renders() {
     // After the full cycle, the loaded world should render
     // identically to a freshly-built one.  We can't byte-

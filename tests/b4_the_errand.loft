@@ -75,6 +75,7 @@ fn live(s: EditorState, rate: float) -> PlayState {
 // ─── Traffic exists ─────────────────────────────────────────────
 
 // @DRY-110 — a busy road puts robots on it, at the rate it was given
+#test
 fn test_a_busy_road_puts_robots_on_it() {
     s = road(-40, 40);
     // ⚠ Well outside the bubble (25), so these are TRAFFIC and not a
@@ -94,6 +95,7 @@ fn test_a_busy_road_puts_robots_on_it() {
 // carries nothing.  Without it every reading here is satisfied by a
 // spawner that ignores the rate — and traffic being off by default is
 // what keeps the 35 gated scenarios measuring the game they always did.
+#test
 fn test_a_quiet_road_carries_nothing() {
     s = road(-40, 40);
     place_marker(s.mw, 34, 0, MARKER_KIND_SPAWN, as_u8(3));
@@ -106,6 +108,7 @@ fn test_a_quiet_road_carries_nothing() {
 // ⚠ Traffic does NOT need the wave list — ambient life is what a player
 // sees BEFORE they poke anything, and `@X022`'s recon window is
 // unlimited precisely so there is time to look.
+#test
 fn test_traffic_runs_without_the_wave_list() {
     s = road(-40, 40);
     place_marker(s.mw, 34, 0, MARKER_KIND_SPAWN, as_u8(3));
@@ -123,6 +126,7 @@ fn test_traffic_runs_without_the_wave_list() {
 // walked a robot along its business since plan 11 F5b, but nothing ever
 // ended one: walk into the sea and it stood there for the rest of the
 // run, so traffic would silt the map up rather than cross it.
+#test
 fn test_a_robot_that_has_crossed_goes_on_its_way() {
     p = pal();
     s = road(-40, 40);
@@ -142,6 +146,7 @@ fn test_a_robot_that_has_crossed_goes_on_its_way() {
 // besieging, which is the whole of `ENEMY_MOVEMENT.md`.  Without this
 // control the test above is satisfied by a rule that removes anything
 // that cannot take a step, which would delete the game.
+#test
 fn test_but_a_cut_off_robot_stays_and_besieges() {
     p = pal();
     s = road(-40, 40);
@@ -158,6 +163,7 @@ fn test_but_a_cut_off_robot_stays_and_besieges() {
 // ⚠ Departing is not DYING: nothing is dropped, nothing is paid.  A
 // robot that walked on was never the player's to kill, and routing it
 // through `wave_deaths` would pay a wallet for traffic nobody touched.
+#test
 fn test_departing_is_not_dying() {
     p = pal();
     s = road(-40, 40);
@@ -183,6 +189,7 @@ fn test_departing_is_not_dying() {
 // is a road passing by; the second is a siege.  ***That is the design's
 // own sentence — "the only thing that matters is which edges the base
 // happens to sit on" — measured.***
+#test
 fn test_the_same_traffic_is_scenery_or_a_wave() {
     // ── Far: the road runs PAST, never at ──
     far_s = bypass();
@@ -206,6 +213,7 @@ fn test_the_same_traffic_is_scenery_or_a_wave() {
 // lost its link; walking back out does not restore a signal the core is
 // still jamming, and one that recovered its errand would wander off
 // mid-siege.
+#test
 fn test_losing_the_errand_is_one_way() {
     s = road(-40, 40);
     ps = live(s, 0.0);
@@ -227,6 +235,7 @@ fn test_losing_the_errand_is_one_way() {
 // struct, and the reading was `errand = false` for a robot that had
 // correctly gone on its way.  **A `?? Enemy { }` on an empty roster is
 // a reading about nothing**, so the length is asserted first.
+#test
 fn test_outside_the_bubble_a_robot_keeps_its_errand() {
     s = road(-40, 40);
     ps = live(s, 0.0);
@@ -246,6 +255,7 @@ fn test_outside_the_bubble_a_robot_keeps_its_errand() {
 // HAND-MAINTAINED — without a row there, two runs whose roads differ
 // read as identical and every capture gate in `plans/18` is green over
 // a state it cannot see.
+#test
 fn test_state_diff_sees_the_traffic() {
     a = wave_state_empty();
     b = wave_state_empty();
@@ -264,6 +274,7 @@ fn test_state_diff_sees_the_traffic() {
 // ⚠ The default is what protects every scenario written before B4:
 // a fresh state's road is quiet and a partial `Enemy` literal is a
 // CUT-OFF robot, which is how the game has always worked.
+#test
 fn test_the_defaults_are_the_old_behaviour() {
     st = wave_state_empty();
     partial = Enemy { q: 1, r: 2, kind: as_u8(ENEMY_KIND_REGULAR), alive: true };

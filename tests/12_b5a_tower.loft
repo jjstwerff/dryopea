@@ -134,6 +134,7 @@ fn first(state: WaveState) -> Enemy {
 // range computed from `q`/`r` arithmetic answers correctly along one
 // axis and wrongly along the rest, and a fixture that only walked east
 // would call it green.
+#test
 fn test_the_range_is_the_same_in_every_direction() {
     for trs_d in 0..6 {
         assert(tower_in_range(core(), out(trs_d, TOWER_RANGE_HEXES - 1)),
@@ -148,6 +149,7 @@ fn test_the_range_is_the_same_in_every_direction() {
 // The same claim through the one function allowed to answer it, so a
 // range that stopped agreeing with `lat_distance` fails here rather
 // than as a scenario that drifts.
+#test
 fn test_the_range_agrees_with_lat_distance_and_nothing_else() {
     for tra_d in 0..6 {
         for tra_n in 0..=18 {
@@ -166,6 +168,7 @@ fn test_the_range_agrees_with_lat_distance_and_nothing_else() {
 
 // Three shots of 10 kill a 30 HP robot, and a cold tower has fired
 // three by its fifth tick — see § Why a tower banks charge.
+#test
 fn test_an_enemy_at_the_limit_is_killed() {
     for tae_d in 0..6 {
         tae_s = shot_at(out(tae_d, TOWER_RANGE_HEXES), 5);
@@ -176,6 +179,7 @@ fn test_an_enemy_at_the_limit_is_killed() {
 
 // ⚠ **The negative control, and the phase turns on it.**  One hex
 // further and the tower cannot touch it — not "kills it slower".
+#test
 fn test_and_one_hex_past_it_is_never_touched() {
     for tao_d in 0..6 {
         tao_s = shot_at(out(tao_d, TOWER_RANGE_HEXES + 1), 20);
@@ -190,6 +194,7 @@ fn test_and_one_hex_past_it_is_never_touched() {
 // The cadence: two shots every three ticks
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_cold_tower_does_not_fire_on_its_first_tick() {
     tac_s = shot_at(out(0, 3), 1);
 
@@ -198,6 +203,7 @@ fn test_a_cold_tower_does_not_fire_on_its_first_tick() {
     assert(tower_charge(tac_s.towers, 0, 0) > 0.0, "but it IS banking: {tower_charge(tac_s.towers, 0, 0)}");
 }
 
+#test
 fn test_and_fires_on_the_second() {
     taf_s = shot_at(out(0, 3), 2);
     assert(taf_s.enemies[0] != null && first(taf_s).taken == TOWER_DAMAGE_PER_SHOT,
@@ -219,6 +225,7 @@ fn test_and_fires_on_the_second() {
 // tick 4 the damage stops growing and a cadence measured that way
 // reads low for a reason that has nothing to do with the cadence.
 // The first version of this test did exactly that.
+#test
 fn test_the_cadence_is_two_shots_every_three_ticks() {
     for ttc_n in [3, 6, 9, 12] {
         ttc_mw = one_tower(core());
@@ -250,6 +257,7 @@ fn test_the_cadence_is_two_shots_every_three_ticks() {
 // arithmetic says, which is sharper — it pins the THIRTIETH shot to
 // tick 45, and an accumulating debt moves it to 46.  What is left here
 // is the shape of the arithmetic over the first three ticks.
+#test
 fn test_the_cadence_does_not_drift_inside_the_first_burst() {
     // Twelve ticks is eight shots, comfortably inside a 30-shot budget,
     // so this measures the cadence and nothing else.
@@ -277,6 +285,7 @@ fn test_the_cadence_does_not_drift_inside_the_first_burst() {
 // line — *a shot is spent only when it is FIRED* — and keeps the
 // anti-burst property with a CAP instead: a tower holds exactly one
 // interval, which is a capacitor and not a magazine.
+#test
 fn test_a_tower_with_nothing_in_range_holds_one_shot_and_no_more() {
     tan_pw = island(out(0, 3), core());
     tan_mw = one_tower(core());
@@ -291,6 +300,7 @@ fn test_a_tower_with_nothing_in_range_holds_one_shot_and_no_more() {
            "and cost it nothing out of its budget");
 }
 
+#test
 fn test_no_tower_no_shots() {
     tnt_pw = island(out(0, 3), core());
     tnt_s  = wave_state_empty();
@@ -314,12 +324,14 @@ fn wave_at(hexes: vector<Hex>) -> WaveState {
     wa_s
 }
 
+#test
 fn test_a_tower_shoots_the_nearest_enemy() {
     tas_s = wave_at([out(0, 9), out(0, 4), out(0, 12)]);
     assert(tower_pick(tas_s, pal(), nothing_in_the_way(), core()) == 1,
            "index 1 is four hexes out, the closest");
 }
 
+#test
 fn test_nothing_in_range_is_minus_one() {
     tni_s = wave_at([out(0, TOWER_RANGE_HEXES + 1)]);
     assert(tower_pick(tni_s, pal(), nothing_in_the_way(), core()) == -1,
@@ -329,6 +341,7 @@ fn test_nothing_in_range_is_minus_one() {
            "and an empty roster is not one either");
 }
 
+#test
 fn test_a_dead_enemy_is_not_a_target() {
     tad_s = wave_at([out(0, 2), out(0, 5)]);
     (tad_s.enemies[0] ?? Enemy {}).alive = false;
@@ -343,6 +356,7 @@ fn test_a_dead_enemy_is_not_a_target() {
 // changed, and a written-down run would stop being replayable.  The
 // tie-break is on the WORLD (q, then r), so a reversed roster picks
 // the same hex.
+#test
 fn test_equidistant_enemies_are_broken_by_hex_and_not_by_roster_order() {
     tee_a = wave_at([out(1, 5), out(4, 5), out(0, 5)]);
     tee_b = wave_at([out(0, 5), out(4, 5), out(1, 5)]);
@@ -364,6 +378,7 @@ fn test_equidistant_enemies_are_broken_by_hex_and_not_by_roster_order() {
 // ⚠ B4 built `wave_deaths` and B5a must not grow a second one: a
 // tower kill and a scripted `hit` have to leave the same body in the
 // same place, or the two ways of dying drift apart.
+#test
 fn test_a_tower_kill_leaves_a_body_like_any_other_death() {
     tak_at = out(0, 4);
     tak_s  = shot_at(tak_at, 5);
@@ -379,6 +394,7 @@ fn test_a_tower_kill_leaves_a_body_like_any_other_death() {
 // its step** — `wave_fire` runs before the move loop, beside
 // `wave_damage`.  So a fatal shot is followed by one last step, which
 // is the consequence B4 wrote down arriving with its first real cause.
+#test
 fn test_a_fatal_shot_is_followed_by_one_last_step() {
     tfs_pw = painted_empty();
     for tfs_q in 0..=6 { paint(tfs_pw, tfs_q, 0, as_u8(GRASS)); }
@@ -399,6 +415,7 @@ fn test_a_fatal_shot_is_followed_by_one_last_step() {
 // A tower is a MARKER — plan 12 open question 3, decided
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_editor_places_a_tower_through_the_same_seam() {
     tep_s = editor_state_new(PALETTE);
     tep = script_run(tep_s,
@@ -412,6 +429,7 @@ fn test_the_editor_places_a_tower_through_the_same_seam() {
 // ⚠ A tower has no authored facing, so a direction over one is a claim
 // about a number the player cannot set — the same rule a target
 // follows.
+#test
 fn test_a_tower_has_no_direction() {
     tad2 = script_run(editor_state_new(PALETTE),
         "do toggle_mode\ndo cycle_kind\ndo cycle_kind\nclick 3 0\nmarker 3 0 tower 2", SHOTS);
@@ -419,6 +437,7 @@ fn test_a_tower_has_no_direction() {
     assert(!tad2.ok && tad2.message.contains("no direction"), "{tad2.message}");
 }
 
+#test
 fn test_an_unknown_marker_kind_names_the_ones_there_are() {
     tau = script_run(editor_state_new(PALETTE),
         "do toggle_mode\nclick 3 0\nmarker 3 0 turret", SHOTS);
@@ -430,6 +449,7 @@ fn test_an_unknown_marker_kind_names_the_ones_there_are() {
 // ⚠ **The bug the one-dispatch fixed, as a test.**  Undo used to
 // restore every kind it did not recognise as a SPAWN, so undoing over
 // a tower would have put a wave source where the player had a gun.
+#test
 fn test_undo_restores_a_tower_as_a_tower() {
     tur_s = editor_state_new(PALETTE);
     tur = script_run(tur_s,
@@ -441,6 +461,7 @@ fn test_undo_restores_a_tower_as_a_tower() {
 
 // And it survives the sidecar, which is the other site that used to
 // fall through to spawn.
+#test
 fn test_a_tower_round_trips_through_the_marker_file() {
     tar_mw = marker_empty();
     place_tower(tar_mw, 4, -2);
@@ -459,6 +480,7 @@ fn test_a_tower_round_trips_through_the_marker_file() {
 // A kind no version of dryopea has heard of is SKIPPED rather than
 // placed as a spawn — the forward-compat policy, and the one that
 // stops a later map's content becoming a wave from nowhere.
+#test
 fn test_a_kind_from_the_future_is_skipped_not_guessed() {
     tak_mw = marker_empty();
     assert(!place_marker(tak_mw, 2, 2, 99, 0 as u8), "kind 99 is not placeable");

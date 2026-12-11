@@ -173,6 +173,9 @@ defined_tags() {
             }
             /^[[:space:]]*\/\// { next }
             /^[[:space:]]*$/ { pend = ""; next }
+            # `#test` marks the function below it as a test (loft C23-R10): it
+            # belongs to that function, so a tag above it still names the function.
+            /^[[:space:]]*#test[[:space:]]*$/ { next }
             /^[[:space:]]*(pub )?fn / {
                 if (pend != "") {
                     name = $0

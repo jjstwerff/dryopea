@@ -52,6 +52,7 @@ fn put(dir: text, name: text, body: text) {
 
 // ─── The sweep reports what it swept ────────────────────────────
 
+#test
 fn test_a_green_sweep_counts_every_script_and_every_check() {
     tgs_dir = "tests/actual/v4_green";
     put(tgs_dir, "one", GOOD);
@@ -68,6 +69,7 @@ fn test_a_green_sweep_counts_every_script_and_every_check() {
 
 // ─── One bad reading makes the sweep red ────────────────────────
 
+#test
 fn test_one_out_of_band_reading_fails_the_sweep() {
     tob_dir = "tests/actual/v4_band";
     put(tob_dir, "a-good", GOOD);
@@ -84,6 +86,7 @@ fn test_one_out_of_band_reading_fails_the_sweep() {
 // The gate's whole job is to print the number that moved — a
 // verdict of "something is wrong" sends the reader back to the run
 // they were trying to avoid re-running.
+#test
 fn test_the_verdict_names_the_number_that_moved() {
     tvn_dir = "tests/actual/v4_names";
     put(tvn_dir, "bad", BAD);
@@ -100,6 +103,7 @@ fn test_the_verdict_names_the_number_that_moved() {
 
 // A red sweep still says how much it got through — the counts are a
 // record of what was checked, not a reward for passing.
+#test
 fn test_the_verdict_reports_counts_either_way() {
     tvc_dir = "tests/actual/v4_counts";
     put(tvc_dir, "good", GOOD);
@@ -118,6 +122,7 @@ fn test_the_verdict_reports_counts_either_way() {
 // report success, which is the confident meaningless number this
 // plan is named after.
 
+#test
 fn test_a_missing_scripts_directory_is_a_failure() {
     tms = validate_all("tests/actual/v4_no_such_dir", SHOTS, PALETTE);
 
@@ -130,6 +135,7 @@ fn test_a_missing_scripts_directory_is_a_failure() {
 // empty one.  Both fail, and they must not fail with the same
 // sentence — "the directory is not there" and "the directory is
 // there and empty" send someone to different places.
+#test
 fn test_a_directory_with_no_scripts_is_a_different_failure() {
     tdn_dir = "tests/actual/v4_empty";
     mkdir_all(tdn_dir);
@@ -151,6 +157,7 @@ fn test_a_directory_with_no_scripts_is_a_different_failure() {
 // `kind` and `frame` in every scenario would then be measuring
 // against an empty table.  A gate that cannot load its palette has
 // nothing to say.
+#test
 fn test_a_palette_that_did_not_load_stops_the_gate() {
     tpl_dir = "tests/actual/v4_palette";
     put(tpl_dir, "one", GOOD);
@@ -162,6 +169,7 @@ fn test_a_palette_that_did_not_load_stops_the_gate() {
     assert(tpl.scripts == 0, "and not one script ran against it");
 }
 
+#test
 fn test_a_sweep_that_measures_nothing_is_a_failure() {
     tmn_dir = "tests/actual/v4_mute";
     put(tmn_dir, "mute", MUTE);
@@ -176,6 +184,7 @@ fn test_a_sweep_that_measures_nothing_is_a_failure() {
 
 // ─── Playing one script ─────────────────────────────────────────
 
+#test
 fn test_only_plays_the_one_named() {
     top_dir = "tests/actual/v4_only";
     put(top_dir, "one", GOOD);
@@ -190,6 +199,7 @@ fn test_only_plays_the_one_named() {
 // A name nobody has must not quietly sweep zero scripts and call
 // that green — the same shape as an empty directory, one typo
 // closer.
+#test
 fn test_only_with_an_unknown_name_is_a_failure() {
     tou_dir = "tests/actual/v4_only_bad";
     put(tou_dir, "one", GOOD);
@@ -202,6 +212,7 @@ fn test_only_with_an_unknown_name_is_a_failure() {
 
 // ─── The directory the real gate sweeps ─────────────────────────
 
+#test
 fn test_script_names_are_sorted_and_lose_the_extension() {
     tsn_dir = "tests/actual/v4_names_sorted";
     put(tsn_dir, "zebra",  GOOD);
@@ -220,6 +231,7 @@ fn test_script_names_are_sorted_and_lose_the_extension() {
 // scenarios are the point of the exercise; a rename that dropped
 // one out of the directory would leave every test above passing
 // over fixtures and the real gate quietly measuring less.
+#test
 fn test_the_real_directory_holds_the_five_scenarios() {
     trd = validate_script_names(VALIDATE_SCRIPTS_DIR);
 

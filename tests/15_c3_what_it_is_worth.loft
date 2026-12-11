@@ -81,6 +81,7 @@ fn play(source: text) -> ScriptRun {
 // division of labour plan 12 B7 set up, because a band cannot say "six
 // ticks apart" and two bands that happen to be six apart do not say it
 // either.
+#test
 fn test_the_two_clocks_are_six_ticks_apart() {
     ttc_left = play(source_of(LEFT));
     ttc_go   = play(source_of(FETCHED));
@@ -104,6 +105,7 @@ fn test_the_two_clocks_are_six_ticks_apart() {
 // ⚠ This is the control that stops the pair above being read as "the
 // carry costs six ticks", which is what the two files alone would
 // suggest and which is false.
+#test
 fn test_the_carry_itself_changes_nothing() {
     tcc_src = source_of(FETCHED);
     assert(tcc_src.contains("take player\ncargo 1 1\n"), "the file still fetches");
@@ -129,6 +131,7 @@ fn test_the_carry_itself_changes_nothing() {
 // ⚠ That assertion is the one to DELETE when the wave system lands: a
 // longer base is exactly what would make it fail, and it failing is the
 // mechanic starting to pay.
+#test
 fn test_recovery_outlives_the_base() {
     tro_go = play(source_of(FETCHED));
     assert(tro_go.ok, "the retrieval run is green: {script_describe(tro_go)}");

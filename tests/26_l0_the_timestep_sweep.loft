@@ -335,6 +335,7 @@ fn robot_walked(dt: integer) -> integer {
 // the same axis in the same file.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_slow_enemy_holds_its_rate_at_every_timestep() {
     // A miner is SLOWER than one hex a tick at every timestep in the
     // sweep, so every hex it covers is one the carry paid for.
@@ -344,6 +345,7 @@ fn test_a_slow_enemy_holds_its_rate_at_every_timestep() {
            + "667 / 500 / 333 / 200 / 100 / 50 / 33 ms — got {aeh_got}");
 }
 
+#test
 fn test_a_regular_enemy_holds_its_rate_at_every_timestep() {
     // ⚠ 1.5 hex/s is the speed the tick was DERIVED from, so this row
     // is the one that would be exact even with no carry at all — it is
@@ -354,6 +356,7 @@ fn test_a_regular_enemy_holds_its_rate_at_every_timestep() {
            + "667 / 500 / 333 / 200 / 100 / 50 / 33 ms — got {are_got}");
 }
 
+#test
 fn test_a_fast_enemy_holds_its_rate_at_every_timestep() {
     // A scout is faster than one hex a tick at 667 ms and slower at
     // every shorter one, so it crosses the boundary the truncation
@@ -364,6 +367,7 @@ fn test_a_fast_enemy_holds_its_rate_at_every_timestep() {
            + "667 / 500 / 333 / 200 / 100 / 50 / 33 ms — got {afe_got}");
 }
 
+#test
 fn test_the_helper_holds_its_rate_at_every_timestep() {
     // ⚠ The crew is the case that PROVES the invariant is reachable
     // rather than merely true of enemies: `helper_bank` reads its speed
@@ -375,6 +379,7 @@ fn test_the_helper_holds_its_rate_at_every_timestep() {
            + "667 / 500 / 333 / 200 / 100 / 50 / 33 ms — got {thh_got}");
 }
 
+#test
 fn test_the_sweep_is_not_degenerate() {
     // ⚠ The generic control, and it earned its place while this file
     // was being written: the first run of the probe reported EVERY
@@ -413,6 +418,7 @@ fn test_the_sweep_is_not_degenerate() {
 // prose.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_vehicle_loses_ground_as_the_tick_shortens() {
     // ⚠ It does not any more.  Was `180 / 120 / 180 / 0 / 0 / 0 / 0`.
     // 500 ms was the insidious reading — the player still moved, at two
@@ -426,6 +432,7 @@ fn test_the_vehicle_loses_ground_as_the_tick_shortens() {
            + "before plan 26 L2 (@D003).  Got {tvl_got}");
 }
 
+#test
 fn test_a_boosting_vehicle_loses_it_too() {
     // ⚠ Nor does this.  Was `360 / 360 / 360 / 300 / 0 / 0 / 0` — twice
     // the speed bought one more tick length and no more, because a
@@ -438,6 +445,7 @@ fn test_a_boosting_vehicle_loses_it_too() {
            + "0 / 0 / 0 before plan 26 L2 (@D003).  Got {abv_got}");
 }
 
+#test
 fn test_boost_outruns_cruise_by_an_infinite_factor() {
     // ⚠ It outruns it by TWO, which is what a boost is worth.  The
     // reading this function was written for is the sharpest thing L0
@@ -453,6 +461,7 @@ fn test_boost_outruns_cruise_by_an_infinite_factor() {
            + "so the ratio is exactly 2x.  Was 0 and 300 before plan 26 L2");
 }
 
+#test
 fn test_the_player_does_not_move_at_all_below_a_quarter_second() {
     // The same defect through the real mover rather than the
     // arithmetic — `vehicle_tick` over painted ground, pointed at the
@@ -479,6 +488,7 @@ fn test_the_player_does_not_move_at_all_below_a_quarter_second() {
            + "Got {tpd_out}");
 }
 
+#test
 fn test_and_the_robot_beside_it_arrives_every_time() {
     // ⚠ The control that makes the reading above the VEHICLE's.  Same
     // corridor, same ticks, same minute, a mover that banks — it
@@ -503,6 +513,7 @@ fn test_and_the_robot_beside_it_arrives_every_time() {
 // concluding the existing sweeps were careless.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_both_shipped_vehicle_speeds_are_exact_at_the_shipped_tick() {
     // ⚠ `@M014` in a second place.  1.5 hex/s hides `enemy_bank`'s
     // epsilon; 3.0 and 6.0 hex/s hide the vehicle's missing carry — and
@@ -514,6 +525,7 @@ fn test_both_shipped_vehicle_speeds_are_exact_at_the_shipped_tick() {
     assert(bss_boost  == 4.0, "6.0 hex/s over today's tick is exactly 4 hexes, got {bss_boost}");
 }
 
+#test
 fn test_the_half_tick_the_corpus_already_sweeps_is_exact_too() {
     // ⚠ `tests/23_k2a::test_the_mover_agrees_at_half_the_timestep` is
     // the one gate in the repo whose axis is the tick length, and half
@@ -526,6 +538,7 @@ fn test_the_half_tick_the_corpus_already_sweeps_is_exact_too() {
            "3.0 hex/s over half today's tick is exactly 1 hex, got {thk_half}");
 }
 
+#test
 fn test_the_tenth_tick_would_have_seen_it_and_drives_the_wrong_mover() {
     // ⚠ `23_k2a`'s other shortened timestep DID break the vehicle —
     // `3.0 * 0.0667` is 0.2 and truncates to nothing — and that test

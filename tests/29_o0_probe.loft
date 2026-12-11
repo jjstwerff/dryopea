@@ -100,6 +100,7 @@ fn run_ticks(s: WaveState, p: vector<GroundType>, pw: PaintedWorld,
 // decision now exists and four hexes is one past what an untrained crew
 // member notices.  ⚠ Move the order one hex nearer and this goes red,
 // which is `tests/29_o1_the_default.loft` § test_one_hex_further_out.
+#test
 fn test_an_unattended_crew_member_never_goes_to_the_work() {
     tau_p  = pal_at(PALETTE);
     tau_pw = plain(10);
@@ -121,6 +122,7 @@ fn test_an_unattended_crew_member_never_goes_to_the_work() {
 // rather than a broken fixture**: the identical base with the crew
 // member standing ON the site finishes the wall.  Everything works —
 // nothing chooses.
+#test
 fn test_but_a_crew_member_standing_on_it_builds_it() {
     tbs_p  = pal_at(PALETTE);
     tbs_pw = plain(10);
@@ -146,6 +148,7 @@ fn test_but_a_crew_member_standing_on_it_builds_it() {
 // pointed nowhere — `job_pick` answers `job_none()` and `wave_assign`
 // leaves the destination alone rather than writing the hex they are
 // already standing on.
+#test
 fn test_nothing_in_the_simulation_points_a_crew_member_anywhere() {
     tns_p  = pal_at(PALETTE);
     tns_pw = plain(10);
@@ -168,6 +171,7 @@ fn test_nothing_in_the_simulation_points_a_crew_member_anywhere() {
 // what makes the missing decision expensive rather than cosmetic: it is
 // not that an idle helper is slightly slower, it is that a helper more
 // than one hex from a job contributes NOTHING to it, for ever.
+#test
 fn test_all_four_jobs_reach_exactly_one_hex() {
     assert(BUILD_REACH_HEXES == 1, "building: {BUILD_REACH_HEXES}");
     assert(VEHICLE_SALVAGE_REACH_HEXES == 1,
@@ -184,6 +188,7 @@ fn test_all_four_jobs_reach_exactly_one_hex() {
 // design's scarce thing is the player's ATTENTION** (`@X252`), never the
 // crew's legs — and this is that stated as arithmetic, so a later phase
 // cannot quietly price the default by travel time instead.
+#test
 fn test_a_crew_member_walks_to_any_of_it_in_seconds() {
     taw_hexes = 4.0;
     taw_secs  = taw_hexes / HELPER_SPEED_HEX_PER_SECOND;

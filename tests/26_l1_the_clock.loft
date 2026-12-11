@@ -100,6 +100,7 @@ fn integer_ticks_for(clk: TickClock, n: integer) -> integer {
 // The identity
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_integer_clock_is_exact_over_a_hundred_thousand_counts() {
     // ⚠ ONE clock for the whole sweep, not a fresh one per `n` — a
     // hundred thousand discarded structs is how a loft process
@@ -122,6 +123,7 @@ fn test_the_integer_clock_is_exact_over_a_hundred_thousand_counts() {
            + "got {clock_banked(tic_clk)}");
 }
 
+#test
 fn test_and_the_float_path_is_not_at_the_same_counts() {
     // ⚠⚠ **The control, and the whole gate rests on it.**  Same `n`,
     // both paths, one function — so the file cannot be green by both
@@ -150,6 +152,7 @@ fn test_and_the_float_path_is_not_at_the_same_counts() {
 // ⚠⚠ The step is a CHOICE, and this is the one that was made
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_derived_second_is_the_one_it_replaced() {
     // `TICK_SECONDS` used to be `1.0 / ENEMY_SPEED_HEX_PER_SECOND` and
     // is now derived from the chosen step.  ⚠ **Bit-identical, not
@@ -168,6 +171,7 @@ fn test_the_derived_second_is_the_one_it_replaced() {
            "the step is exactly two thirds of a second");
 }
 
+#test
 fn test_a_microsecond_step_would_have_moved_it() {
     // ⚠⚠ `@M031`, kept as an assertion rather than a note, because the
     // plan RECOMMENDED this step and the recommendation is the thing a
@@ -192,6 +196,7 @@ fn test_a_microsecond_step_would_have_moved_it() {
            "the player still covers exactly 2 hexes a tick");
 }
 
+#test
 fn test_the_wall_clocks_microseconds_convert_exactly() {
     // ⚠ A multiplication, so there is nothing to round.  This is the
     // boundary `plans/26` § 1 found dryopea dividing the exactness
@@ -215,6 +220,7 @@ fn test_the_wall_clocks_microseconds_convert_exactly() {
 // The bank, and the two doors
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_short_frame_takes_nothing_and_banks_all_of_it() {
     tsf_clk = clock_new(TICK_STEP_UNITS);
     tsf_got = clock_advance(tsf_clk, TICK_STEP_UNITS / 2);
@@ -227,6 +233,7 @@ fn test_a_short_frame_takes_nothing_and_banks_all_of_it() {
     assert(clock_banked(tsf_clk) == 0, "and banks nothing after it");
 }
 
+#test
 fn test_the_frame_rate_makes_no_difference_at_all() {
     // ⚠ P0's finding, now EXACT rather than exact-to-1.5e-13.  1200
     // frames of a sixtieth and one frame of twenty seconds are the same
@@ -245,6 +252,7 @@ fn test_the_frame_rate_makes_no_difference_at_all() {
            "with the same remainder: {clock_banked(tfr_fast)} vs {clock_banked(tfr_slow)}");
 }
 
+#test
 fn test_the_count_door_does_not_touch_the_bank() {
     // ⚠ The two-door split, one level below `play.loft`'s.  A script
     // asking for thirty ticks must not spend a live session's
@@ -262,6 +270,7 @@ fn test_the_count_door_does_not_touch_the_bank() {
 // The refusals
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_time_going_backwards_is_dropped() {
     // ⚠ Not banked.  A negative elapsed is a caller subtracting in the
     // wrong order or a clock that was reset; owing the simulation
@@ -276,6 +285,7 @@ fn test_time_going_backwards_is_dropped() {
            "so the next real half-step still completes the tick");
 }
 
+#test
 fn test_a_zero_step_cannot_divide_by_zero() {
     // ⚠ Clamped rather than refused: a nullable clock at every call
     // site would be a mode for a case no caller has.  "Pause" is a rate
@@ -287,6 +297,7 @@ fn test_a_zero_step_cannot_divide_by_zero() {
     assert(clock_step_units(tzs_neg) == 1, "a negative step is clamped too");
 }
 
+#test
 fn test_a_clock_can_be_put_back_where_it_was() {
     // ⚠ The whole of what a rollback consumer needs from the timing
     // half (`plans/26` § What this plan does NOT build): restore the
@@ -316,6 +327,7 @@ fn test_a_clock_can_be_put_back_where_it_was() {
 // And the game's own door still means what it meant
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_seconds_door_rounds_rather_than_truncates() {
     // ⚠⚠ **Truncating here would put `19_p1`'s 602 back one layer
     // out.**  A float second's worth of units is a hair over or under
@@ -332,6 +344,7 @@ fn test_the_seconds_door_rounds_rather_than_truncates() {
     assert(play_units_from_seconds(0.0) == 0, "as is none at all");
 }
 
+#test
 fn test_units_and_seconds_round_trip() {
     for tus_ms in [1, 16, 33, 100, 500, 1000] {
         tus_units = clock_units_from_micros(tus_ms * 1000);

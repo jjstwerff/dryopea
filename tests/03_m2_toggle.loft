@@ -21,6 +21,7 @@ use editor_mode::*;
 
 // ─── Mode constants ─────────────────────────────────────────────
 
+#test
 fn test_mode_constants_distinct() {
     assert(MODE_GROUND != MODE_MARKER, "GROUND and MARKER must be distinct");
     assert(MODE_GROUND == 0, "GROUND is index 0 (zero = default)");
@@ -29,16 +30,19 @@ fn test_mode_constants_distinct() {
 
 // ─── toggle_mode behaviour ──────────────────────────────────────
 
+#test
 fn test_toggle_ground_to_marker() {
     ttg_m = toggle_mode(MODE_GROUND);
     assert(ttg_m == MODE_MARKER, "GROUND → MARKER");
 }
 
+#test
 fn test_toggle_marker_to_ground() {
     ttm_m = toggle_mode(MODE_MARKER);
     assert(ttm_m == MODE_GROUND, "MARKER → GROUND");
 }
 
+#test
 fn test_toggle_double_is_identity() {
     // Two presses must return to the starting mode.
     tdi_g = toggle_mode(toggle_mode(MODE_GROUND));
@@ -47,6 +51,7 @@ fn test_toggle_double_is_identity() {
     assert(tdi_m == MODE_MARKER, "double-toggle from MARKER lands on MARKER");
 }
 
+#test
 fn test_toggle_unknown_mode_falls_back_to_ground() {
     // An out-of-range mode value (e.g. from a corrupt session)
     // should resolve to a sane state rather than getting stuck
@@ -57,16 +62,19 @@ fn test_toggle_unknown_mode_falls_back_to_ground() {
 
 // ─── mode_name (debug / logging only) ───────────────────────────
 
+#test
 fn test_mode_name_ground() {
     assert(mode_name(MODE_GROUND) == "GROUND", "ground name");
 }
 
+#test
 fn test_mode_name_marker() {
     assert(mode_name(MODE_MARKER) == "MARKER", "marker name");
 }
 
 // ─── HUD badge render ───────────────────────────────────────────
 
+#test
 fn test_badge_renders_some_pixels_ground() {
     // Blank canvas, paint badge, assert at least one pixel changed
     // — that's enough to confirm the call path is wired; the
@@ -77,6 +85,7 @@ fn test_badge_renders_some_pixels_ground() {
     assert(tbr_centre != 0x000000, "ground badge wrote a non-black pixel at centre");
 }
 
+#test
 fn test_badge_renders_some_pixels_marker() {
     tbm_cv = canvas(64, 64, 0x000000);
     render_mode_indicator(tbm_cv, MODE_MARKER, 10, 10);
@@ -84,6 +93,7 @@ fn test_badge_renders_some_pixels_marker() {
     assert(tbm_centre != 0x000000, "marker badge wrote a non-black pixel at centre");
 }
 
+#test
 fn test_badge_colour_differs_between_modes() {
     // Same canvas position, different mode → different pixel colour.
     // Confirms the mode-discriminator path inside render_mode_indicator

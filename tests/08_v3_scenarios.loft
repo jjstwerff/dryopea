@@ -45,6 +45,7 @@ fn play(name: text) -> ScriptRun {
 
 // ─── The five ───────────────────────────────────────────────────
 
+#test
 fn test_cold_start() {
     tcs = play("cold-start");
     assert(tcs.ok, "cold-start: {script_describe(tcs)}");
@@ -52,6 +53,7 @@ fn test_cold_start() {
     assert(tcs.snaps == 1, "and took its picture");
 }
 
+#test
 fn test_paint_a_base() {
     tpb = play("paint-a-base");
     assert(tpb.ok, "paint-a-base: {script_describe(tpb)}");
@@ -59,18 +61,21 @@ fn test_paint_a_base() {
     assert(tpb.snaps == 1, "and took its picture");
 }
 
+#test
 fn test_round_trip() {
     trt = play("round-trip");
     assert(trt.ok, "round-trip: {script_describe(trt)}");
     assert(trt.checks == 17, "round-trip made {trt.checks} measurements, expected 17");
 }
 
+#test
 fn test_markers_and_rotation() {
     tmr = play("markers-and-rotation");
     assert(tmr.ok, "markers-and-rotation: {script_describe(tmr)}");
     assert(tmr.checks == 12, "markers-and-rotation made {tmr.checks} measurements, expected 12");
 }
 
+#test
 fn test_a_wave_approaches() {
     twa = play("a-wave-approaches");
     assert(twa.ok, "a-wave-approaches: {script_describe(twa)}");
@@ -115,6 +120,7 @@ const CORE_AND_SPAWN: text = `
 // leave the spawn one per tick and five ticks later they are at 7, 8
 // and 9.  Both halves are the instrument working — it is `range`, not
 // `distance`, precisely so it can say a wave is strung out.
+#test
 fn test_range_reports_the_span_and_it_shrinks() {
     trs = script_run(editor_state_new(PALETTE),
         "{CORE_AND_SPAWN}\nwave 3\nrange 12 12\ntick 13\nrange 7 9", SHOTS);
@@ -125,6 +131,7 @@ fn test_range_reports_the_span_and_it_shrinks() {
 
 // A band over an empty roster passes for the wrong reason — which
 // is the failure this whole plan is about.
+#test
 fn test_range_over_no_enemies_is_an_error() {
     trn = script_run(editor_state_new(PALETTE),
         "{CORE_AND_SPAWN}\nrange 0 100", SHOTS);
@@ -133,6 +140,7 @@ fn test_range_over_no_enemies_is_an_error() {
     assert(trn.message.contains("no live enemies"), "{trn.message}");
 }
 
+#test
 fn test_range_needs_a_core_to_measure_from() {
     trc = script_run(editor_state_new(PALETTE),
         "do toggle_mode\nclick 12 0\nrange 0 100", SHOTS);
@@ -140,6 +148,7 @@ fn test_range_needs_a_core_to_measure_from() {
     assert(!trc.ok, "without a target there is no 'from' in the distance");
 }
 
+#test
 fn test_range_out_of_band_names_the_span() {
     tro = script_run(editor_state_new(PALETTE),
         "{CORE_AND_SPAWN}\nwave 3\nrange 0 4", SHOTS);
@@ -155,6 +164,7 @@ fn test_range_out_of_band_names_the_span() {
 // file, and a missing one fails rather than reporting a run of
 // nothing.
 
+#test
 fn test_every_scenario_file_exists_and_runs_commands() {
     tes_names: vector<text> = [
         "cold-start",

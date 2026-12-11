@@ -202,6 +202,7 @@ fn swept_keys() -> vector<integer> {
 
 // One key at a time, against both modifier states and both rate-
 // limit states.  This is the phase's load-bearing check.
+#test
 fn test_every_key_resolves_the_same_as_the_old_poll() {
     tek_src = input_source_new();
     tek_checked = 0;
@@ -232,6 +233,7 @@ fn test_every_key_resolves_the_same_as_the_old_poll() {
 
 // The combos are where a one-table refactor actually goes wrong:
 // two actions share a key and only the modifier tells them apart.
+#test
 fn test_the_five_ctrl_combos_resolve() {
     tfc_src = input_source_new();
 
@@ -265,6 +267,7 @@ fn test_the_five_ctrl_combos_resolve() {
 
 // The wheel is the one input with no table row, because it is not a
 // key.  It still has to come out of the same resolver.
+#test
 fn test_the_wheel_drives_zoom() {
     twz_src = input_source_new();
     twz_kb  = keyboard_empty();
@@ -286,6 +289,7 @@ fn test_the_wheel_drives_zoom() {
 // The mouse: held state, because the seam is what finds the edge.
 // If this ever reports an edge instead, plan 08's V0 decision has
 // been undone by accident.
+#test
 fn test_the_mouse_is_held_state_not_an_edge() {
     tmh_src = input_source_new();
     tmh_kb  = keyboard_empty();
@@ -302,6 +306,7 @@ fn test_the_mouse_is_held_state_not_an_edge() {
 
 // A held key reads pressed every frame, for the same reason: the
 // seam edge-detects, so the resolver must not.
+#test
 fn test_a_held_key_reads_pressed_every_frame() {
     thk_src = input_source_new();
     thk_kb  = keyboard_empty();
@@ -323,6 +328,7 @@ fn test_a_held_key_reads_pressed_every_frame() {
 // distinguishable from one bound to nothing, because the runner
 // turns the first into an error.  `input` cannot tell them apart —
 // an unknown action just reads false forever (probe P7).
+#test
 fn test_an_unknown_action_is_reportable() {
     tua_actions = editor_actions();
 
@@ -341,6 +347,7 @@ fn test_an_unknown_action_is_reportable() {
 // Every action in the table is reachable: a row bound to no key, or
 // to a code past the keyboard, would sit there reading false and
 // nobody would notice.
+#test
 fn test_every_action_is_bound_to_a_real_key() {
     tea_actions = editor_actions();
     tea_n = 0;
@@ -368,6 +375,7 @@ fn test_every_action_is_bound_to_a_real_key() {
 // indirection is real rather than decorative.  This is the unit
 // half; the scripted half rides on the `.keys` gate.
 
+#test
 fn test_rebinding_moves_the_key_and_the_old_one_goes_dead() {
     trb_src = input_source_new();
 
@@ -406,6 +414,7 @@ fn test_rebinding_moves_the_key_and_the_old_one_goes_dead() {
 
 // A rebind must carry the modifier rule with it, or Ctrl+Z stops
 // being undo the moment somebody remaps Z.
+#test
 fn test_rebinding_keeps_the_modifier_rule() {
     trk_src = input_source_new();
 
@@ -474,6 +483,7 @@ fn state_summary(s: const EditorState) -> text {
     "{painted_count(s.pw)}/{marker_count(s.mw)}/{s.mode}/{s.picker.active}/({s.cam.pos.q},{s.cam.pos.r})z{s.cam.zoom}/{s.history.cursor}"
 }
 
+#test
 fn test_a_scenario_plays_the_same_on_a_remapped_keyboard() {
     tas_src = file("tests/scripts/paint-a-base.keys").content() ?? "";
     assert(tas_src != "", "the scenario is on disk");
@@ -500,6 +510,7 @@ fn test_a_scenario_plays_the_same_on_a_remapped_keyboard() {
 // The negative control for the test above.  A remap that DROPS an
 // action's key must break the script — otherwise "it still passes"
 // proves only that the script never pressed anything.
+#test
 fn test_a_broken_remap_breaks_the_scenario() {
     tbr_src = file("tests/scripts/paint-a-base.keys").content() ?? "";
 
@@ -534,6 +545,7 @@ fn test_a_broken_remap_breaks_the_scenario() {
 // was built — the one thing I1 must not do.  08_v1a pins `do Tab`;
 // this pins the two names the TABLE now contains but the vocabulary
 // still must not.
+#test
 fn test_the_vocabulary_did_not_widen() {
     tvw_s = editor_state_new(PALETTE);
 
@@ -555,6 +567,7 @@ fn test_the_vocabulary_did_not_widen() {
 // a `.keys` script can paint it.  An authored rubble hex would be a
 // second representation of a pile, and `height_clear` could not take
 // it away.
+#test
 fn test_a_palette_entry_with_no_hotkey_is_an_error() {
     tpe_s = editor_state_new(PALETTE);
 

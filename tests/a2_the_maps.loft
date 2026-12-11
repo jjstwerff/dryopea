@@ -138,6 +138,7 @@ fn a2_play_until_broke(name: text, pq: integer, pr: integer) -> (integer, intege
 
 // ─── The fault fires ────────────────────────────────────────────
 
+#test
 fn test_a_working_map_has_no_fault() {
     twm = a2_ok_world(14);
     assert(map_fault(load_palette(PAL), twm.0, twm.1) == "",
@@ -145,6 +146,7 @@ fn test_a_working_map_has_no_fault() {
 }
 
 // @DRY-086 — why a map cannot be played, named
+#test
 fn test_every_way_a_map_can_be_unplayable_is_named() {
     tew_pal = load_palette(PAL);
 
@@ -213,6 +215,7 @@ fn test_every_way_a_map_can_be_unplayable_is_named() {
 // ─── The shipped maps ───────────────────────────────────────────
 
 // @DRY-085 — where a map is stored, and which maps there are
+#test
 fn test_the_repo_ships_maps_at_all() {
     trs_pal = load_palette(PAL);
     assert(len(map_names(MAPS_DIR)) >= 4,
@@ -226,6 +229,7 @@ fn test_the_repo_ships_maps_at_all() {
     }
 }
 
+#test
 fn test_every_shipped_map_is_playable() {
     tes_pal = load_palette(PAL);
     for tes_n in a2_shipped(0) {
@@ -236,6 +240,7 @@ fn test_every_shipped_map_is_playable() {
 }
 
 // @DRY-087 — the shipped artefact is what its source says
+#test
 fn test_the_shipped_pair_is_what_its_source_says() {
     for tsp_n in a2_bases(0) {
         // Replay the source into a session of its own…
@@ -260,6 +265,7 @@ fn test_the_shipped_pair_is_what_its_source_says() {
 // paints a world and puts every spawn next door is the shape that
 // would otherwise get committed and only be found by playing it.
 // @DRY-088 — the builder refuses a map nobody could play
+#test
 fn test_the_builder_refuses_an_unplayable_source() {
     tbr_dir = "{SHOTS}/a2_build";
     mkdir_all(tbr_dir);
@@ -300,6 +306,7 @@ fn test_the_builder_refuses_an_unplayable_source() {
 }
 
 // @DRY-089 — a build sweep, and its three ways of finding nothing
+#test
 fn test_a_build_sweep_refuses_to_be_green_over_nothing() {
     tab_empty = "{SHOTS}/a2_empty";
     mkdir_all(tab_empty);
@@ -321,6 +328,7 @@ fn test_a_build_sweep_refuses_to_be_green_over_nothing() {
 // Without it, `a-base-that-plays-its-list` would be saved as the world
 // 500 ticks of siege left behind: rubble on the ground, walls broken,
 // and a base that reads as already fought over.
+#test
 fn test_a_map_is_built_from_the_position_not_the_end_state() {
     tam_dir = "{SHOTS}/a2_pos";
     mkdir_all(tam_dir);
@@ -414,6 +422,7 @@ fn a2_extent(pw: const PaintedWorld) -> (integer, integer) {
 // `count painted 4225` and nine `kind` lines; those run at BUILD time,
 // against the world the source painted.  These run against the pair
 // that SHIPPED — the same claims, one artefact later.
+#test
 fn test_the_flats_is_room_and_it_is_closed() {
     ttf_pal   = load_palette(PAL);
     ttf_s     = a2_load("the_flats_04");
@@ -511,6 +520,7 @@ fn test_the_flats_is_room_and_it_is_closed() {
 // ⚠ **BOTH is the assertion.**  `crossroads_02` is 49 columns wide and
 // would pass a width test on its own while being 13 rows tall, which is
 // exactly the shape that cannot hold a curve.
+#test
 fn test_the_flats_is_bigger_than_every_base_in_both_dimensions() {
     ttb_flats = a2_extent(a2_load("the_flats_04").pw);
     for ttb_n in a2_bases(0) {
@@ -532,6 +542,7 @@ fn test_the_flats_is_bigger_than_every_base_in_both_dimensions() {
 
 // ─── It is a game, not two layers ───────────────────────────────
 
+#test
 fn test_a_run_starts_on_every_base() {
     for tar_n in a2_bases(0) {
         tar_s  = a2_load(tar_n);
@@ -579,6 +590,7 @@ fn test_a_run_starts_on_every_base() {
 // ⚠ One map, not three: the other two readings are in `@M045` and
 // pinning all six would put three more full runs in the fast suite for
 // no new claim.
+#test
 fn test_what_holding_the_line_is_worth() {
     twh_held = a2_play_until_broke("starter_01", 4, 0);
     twh_core = a2_play_until_broke("starter_01", 0, 0);

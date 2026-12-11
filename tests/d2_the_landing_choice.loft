@@ -70,6 +70,7 @@ fn landed(mw: MarkerWorld) -> WaveState {
 // **The opening 200 buys exactly two of the 100-point things.**  ⚠ It
 // is arithmetic rather than a rule, which is the answer D2 was looking
 // for: nothing had to be decided to make *two* the ceiling.
+#test
 fn test_the_opening_budget_is_exactly_two_towers() {
     assert(TOWER_ORDER_COST_POINTS == 100.0,
            "a beacon is a hundred: {TOWER_ORDER_COST_POINTS}");
@@ -93,6 +94,7 @@ fn test_the_opening_budget_is_exactly_two_towers() {
 //
 // ⚠ `wave_take` answers the object's INDEX, not its kind, so success is
 // `>= 0` and refusal is `CARGO_NONE` (−1).
+#test
 fn test_the_third_beacon_is_refused_for_want_of_points() {
     ttb_mw = marker_empty();
     ttb_s  = landed(ttb_mw);
@@ -121,6 +123,7 @@ fn test_the_third_beacon_is_refused_for_want_of_points() {
 
 // ⚠ And the refusal is about the POINTS rather than about the press —
 // the control that says the door works when it can be afforded.
+#test
 fn test_a_funded_wallet_buys_again() {
     tfw_mw = marker_empty();
     tfw_s  = landed(tfw_mw);
@@ -143,6 +146,7 @@ fn test_a_funded_wallet_buys_again() {
 // ⚠ `jammer_new()` returning `off: false` is the whole of *the base
 // lands jamming*: the player does not activate the scrambler, they
 // inherit it.
+#test
 fn test_the_scrambler_is_on_at_landing_and_costs_nothing() {
     tsc_mw = marker_empty();
     tsc_s  = landed(tsc_mw);
@@ -167,6 +171,7 @@ fn test_the_scrambler_is_on_at_landing_and_costs_nothing() {
 // every point on towers and the scrambler is still on; switch the
 // scrambler off and the wallet has not moved.  An `or` requires a
 // shared scarce thing, and these two share none.
+#test
 fn test_the_two_halves_share_no_scarce_thing() {
     tth_mw = marker_empty();
     tth_s  = landed(tth_mw);
@@ -194,6 +199,7 @@ fn test_the_two_halves_share_no_scarce_thing() {
 // document says *1 tower + 1 helper*: the second thing cannot be
 // bought yet.  A ruling on D2 that assumed the documented landing would
 // be ruling about a game that does not exist.
+#test
 fn test_the_wallet_is_sized_for_a_purchase_that_is_not_built() {
     twn_mw = marker_empty();
     twn_s  = landed(twn_mw);

@@ -96,6 +96,7 @@ fn roster_of(state: const WaveState, kind: integer) -> integer {
 // ⚠ It is counted OFF THE ROSTER and not off the schedule — the whole
 // claim is that what the list says reaches the ground, so reading the
 // list back would be the self-test that proves nothing.
+#test
 fn test_a_composed_wave_arrives_as_what_it_says() {
     tac = played(band()
         + "schedule 8\ncompose 0 8 miner\n"
@@ -113,6 +114,7 @@ fn test_a_composed_wave_arrives_as_what_it_says() {
 
 // The mixed case, which is what makes a wave a COMPOSITION rather than
 // a class per wave.
+#test
 fn test_a_mixed_wave_arrives_in_its_stated_proportions() {
     tam = played(band()
         + "schedule 12\ncompose 0 4 miner 8 scout\n"
@@ -132,6 +134,7 @@ fn test_a_mixed_wave_arrives_in_its_stated_proportions() {
 // miners is a different wave from the miners in front of the scouts,
 // because the breach clock saturates past a handful of attackers.  So
 // the roster has to come out in the order the parts were written.
+#test
 fn test_the_groups_arrive_in_the_order_they_were_written() {
     tgo = played(band()
         + "schedule 4\ncompose 0 2 scout 2 miner\n"
@@ -153,6 +156,7 @@ fn test_the_groups_arrive_in_the_order_they_were_written() {
 //
 // ⚠ Without this a mix could be a property of the LIST — which reads
 // the same in a one-wave scenario and is a different mechanic.
+#test
 fn test_composing_one_wave_leaves_the_others_alone() {
     tco = wave_schedule_of([5, 8], INTER_WAVE_DELAY_SECONDS);
     assert(wave_schedule_compose(tco, 1,
@@ -176,6 +180,7 @@ fn test_composing_one_wave_leaves_the_others_alone() {
 // with a different total CHANGES the wave's size rather than failing a
 // consistency check, because there is no second number to check
 // against.
+#test
 fn test_the_size_is_the_sum_and_never_a_stored_total() {
     tss = wave_schedule_of([12], INTER_WAVE_DELAY_SECONDS);
     assert(wave_schedule_size(tss, 0) == 12, "twelve to start with");
@@ -192,6 +197,7 @@ fn test_the_size_is_the_sum_and_never_a_stored_total() {
 
 // And the sum reaches the ground, which is the half a data-structure
 // assertion cannot see.
+#test
 fn test_the_summed_size_is_what_spawns() {
     tsu = played(band()
         + "schedule 12\ncompose 0 3 miner 2 scout\n"
@@ -217,6 +223,7 @@ fn test_the_summed_size_is_what_spawns() {
 // authored `schedule` line means did not, and THAT is the claim this
 // test was really protecting — every scenario in the corpus authors its
 // own list, and all of them must go on meaning what they meant.
+#test
 fn test_an_authored_list_is_untouched() {
     tdl = wave_schedule_of(wave_list_default(), INTER_WAVE_DELAY_SECONDS);
 
@@ -239,6 +246,7 @@ fn test_an_authored_list_is_untouched() {
 // ⚠ **The SIZES are identical to the authored list** — a composition
 // changes the mix and never the count — which is what keeps this
 // comparable with every clock taken before it (`@M089`).
+#test
 fn test_the_default_now_carries_the_design_composition() {
     tdn = wave_schedule_new();
 
@@ -260,6 +268,7 @@ fn test_the_default_now_carries_the_design_composition() {
 // The scheduled path still emits regulars when nobody composed
 // anything — read off the ROSTER, because that is where a class that
 // quietly defaulted would show up.
+#test
 fn test_an_uncomposed_list_still_sends_regulars() {
     tau = played(band() + "schedule 6\npark 14 0\ntick 20\n");
     assert(tau.ok, "the run plays: {script_describe(tau)}");
@@ -274,6 +283,7 @@ fn test_an_uncomposed_list_still_sends_regulars() {
 // ⚠ Each of these would otherwise turn a composition measurement into a
 // restatement of the baseline: a wave that quietly stayed regulars
 // measures the regular's clock and reports it as the miner's.
+#test
 fn test_an_unknown_class_is_refused() {
     tuc = played(band() + "schedule 8\ncompose 0 8 hauler\n");
     assert(!tuc.ok, "'hauler' is refused");
@@ -281,11 +291,13 @@ fn test_an_unknown_class_is_refused() {
            "and it says so: {script_describe(tuc)}");
 }
 
+#test
 fn test_the_vehicle_is_not_a_class_a_wave_can_be_made_of() {
     tvn = played(band() + "schedule 8\ncompose 0 8 vehicle\n");
     assert(!tvn.ok, "'vehicle' names no enemy class");
 }
 
+#test
 fn test_a_wave_the_list_does_not_have_is_refused() {
     twl = played(band() + "schedule 4 4\ncompose 5 2 miner\n");
     assert(!twl.ok, "there is no wave 5 in a list of two");
@@ -299,6 +311,7 @@ fn test_a_wave_the_list_does_not_have_is_refused() {
 // error (there is always a list — `wave_state_empty` hands out the
 // design's seven), so nothing would report it; this is what says the
 // emitter's order is a requirement rather than a preference.
+#test
 fn test_a_schedule_line_wipes_a_compose_before_it() {
     tsw = played(band() + "compose 0 2 miner\nschedule 5\n"
                  + "park 14 0\ntick 20\n");
@@ -314,6 +327,7 @@ fn test_a_schedule_line_wipes_a_compose_before_it() {
 // `compose` needs no `schedule` in front of it — it edits the design's
 // seven.  ⚠ Pinned because the test above only makes sense if this is
 // true, and a reader would otherwise expect an "arm first" error.
+#test
 fn test_compose_edits_the_default_list_with_no_schedule_line() {
     tce = played(band() + "compose 0 3 miner\npark 14 0\ntick 20\n");
     assert(tce.ok, "the run plays: {script_describe(tce)}");
@@ -322,6 +336,7 @@ fn test_compose_edits_the_default_list_with_no_schedule_line() {
            + "{roster_of(tce.play.wave, ENEMY_KIND_MINER)}");
 }
 
+#test
 fn test_an_odd_number_of_tokens_is_refused() {
     ton = played(band() + "schedule 8\ncompose 0 8\n");
     assert(!ton.ok, "a count with no class is refused");
@@ -329,6 +344,7 @@ fn test_an_odd_number_of_tokens_is_refused() {
     assert(!tob.ok, "and so is a trailing count");
 }
 
+#test
 fn test_a_non_integer_count_is_refused() {
     tni = played(band() + "schedule 8\ncompose 0 many miner\n");
     assert(!tni.ok, "'many' is not a count");
@@ -338,6 +354,7 @@ fn test_a_non_integer_count_is_refused() {
 // part*, which is what makes `wave_schedule_size` total and
 // `emit.loft`'s `compose` line writable.  A wave of nothing is spelled
 // `compose 0 0 robot`, which says so.
+#test
 fn test_an_empty_composition_is_refused_but_a_zero_one_is_not() {
     tec = wave_schedule_of([5], INTER_WAVE_DELAY_SECONDS);
     tec_none: vector<WavePart> = [];
@@ -358,6 +375,7 @@ fn test_an_empty_composition_is_refused_but_a_zero_one_is_not() {
 // (`plans/18` S0's rule).  A composed schedule that emitted only its
 // SIZES would replay as a wave of regulars, and every assertion about
 // the size would still pass.
+#test
 fn test_a_composed_list_survives_capture_and_replay() {
     tcs_es = editor_state_new(PALETTE);
     tcs = played_on(tcs_es, band() + "schedule 4 12\ncompose 1 4 miner 8 scout\n");
@@ -378,6 +396,7 @@ fn test_a_composed_list_survives_capture_and_replay() {
 // ⚠ **A pure list emits NO `compose` line**, which is what keeps every
 // fixture written before this phase byte-identical.  Asserted rather
 // than assumed: the round-trip gate above would be green either way.
+#test
 fn test_a_pure_list_emits_no_compose_line() {
     tpl_es = editor_state_new(PALETTE);
     tpl = played_on(tpl_es, band() + "schedule 4 6\n");
@@ -394,6 +413,7 @@ fn test_a_pure_list_emits_no_compose_line() {
 // sum would — and still emit a `compose` line, because a capture that
 // merged them would replay into a state `state_diff` calls different.
 // `waves.loft::wave_schedule_pure` § The question is about the SHAPE.
+#test
 fn test_two_groups_of_one_class_still_round_trip() {
     ttg_es = editor_state_new(PALETTE);
     ttg = played_on(ttg_es, band() + "schedule 12\ncompose 0 4 robot 8 robot\n");
@@ -418,6 +438,7 @@ fn test_two_groups_of_one_class_still_round_trip() {
 // a state struct needs a row that discriminates it, and `WavePart.kind`
 // is one.  ⚠ The two lists here are the SAME SIZE, so a comparer that
 // summed the parts per wave would be green over the whole difference.
+#test
 fn test_two_lists_of_equal_size_and_different_composition_differ() {
     tel_a = wave_state_empty();
     tel_a.schedule = wave_schedule_of([12], INTER_WAVE_DELAY_SECONDS);
@@ -450,6 +471,7 @@ fn test_two_lists_of_equal_size_and_different_composition_differ() {
 // WALL axis alone*; now that it reads `<`, a composed wave differs in
 // when it arrives as well as in what it does when it gets there, and
 // the two axes are not separable in a clock.
+#test
 fn test_a_scout_now_outruns_a_miner() {
     tsp_a = played(band() + "schedule 1\ncompose 0 1 scout\npark 14 0\ntick 10\n");
     tsp_b = played(band() + "schedule 1\ncompose 0 1 miner\npark 14 0\ntick 10\n");

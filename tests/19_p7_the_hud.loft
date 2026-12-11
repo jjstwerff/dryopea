@@ -112,6 +112,7 @@ fn digit_shape(d: integer) -> integer {
 // 3 7 6, which is a property of the shapes and not of this code.  A
 // table with two rows swapped keeps the same MULTISET and would slip
 // past a total, so the count is asserted PER DIGIT.
+#test
 fn test_every_digit_lights_the_segments_it_should() {
     te_want = [6, 2, 5, 5, 4, 5, 6, 3, 7, 6];
     for te_d in 0..10 {
@@ -141,6 +142,7 @@ fn test_every_digit_lights_the_segments_it_should() {
 // ⚠ The segment COUNT above cannot tell a `2` from a `3` or a `5` from
 // a `6` — each pair lights the same number.  This is what can: the
 // drawn pixels, folded position-sensitively.
+#test
 fn test_no_two_digits_draw_the_same_picture() {
     tn_seen: vector<integer> = [];
     for tn_d in 0..10 { tn_seen += [digit_shape(tn_d)]; }
@@ -172,6 +174,7 @@ fn test_no_two_digits_draw_the_same_picture() {
 //
 // ⚠ `HUD_DIGIT_H` must be `3 * THICK + 2 * half`, or an `8` stops a
 // pixel short of its box and every count above still passes.
+#test
 fn test_a_digit_fills_its_box() {
     tb_cv = canvas(HUD_DIGIT_W, HUD_DIGIT_H, 0);
     render_digit(tb_cv, 8, 0, 0, rgb(0xff, 0xff, 0xff));
@@ -192,6 +195,7 @@ fn test_a_digit_fills_its_box() {
 // ─────────────────────────────────────────────────────────────────────
 
 // @DRY-071 — the number is the wallet's, right-aligned, and 0 is a digit
+#test
 fn test_the_number_is_the_wallets() {
     tw_w = wallet_new();
     assert(hud_wallet_points(tw_w) == 200,
@@ -218,6 +222,7 @@ fn test_the_number_is_the_wallets() {
 // COMPARING PICTURES rather than by counting ink: the corner showing
 // `200` must draw a `2`, a `0` and a `0` in that order, at the places
 // right-alignment puts them.
+#test
 fn test_the_digits_drawn_are_the_digits_of_the_number() {
     tdd_cv = canvas(PLAY_HUD_W, PLAY_HUD_H, 0);
     tdd_n  = render_number(tdd_cv, 200, PLAY_HUD_W, 0, rgb(0xff, 0xff, 0xff));
@@ -269,6 +274,7 @@ fn test_the_digits_drawn_are_the_digits_of_the_number() {
 // distinction that cost `gl_gate.loft` a false failure (`@M041`).  A
 // fill with alpha 255 would put an opaque black slab over the world's
 // corner, which looks deliberate and is not.
+#test
 fn test_the_overlay_is_transparent_where_the_digits_are_not() {
     to_ps = play_state_new();
     to_cv = play_hud_canvas(to_ps);
@@ -303,6 +309,7 @@ fn test_the_overlay_is_transparent_where_the_digits_are_not() {
 // robot's colour at one value of the wallet, and the GL gate would have
 // counted those pixels as a robot: *shares slightly off*, which is the
 // failure a frame gate cannot see.
+#test
 fn test_every_colour_the_ramp_reaches_is_nobody_elses() {
     tr_pal  = load_palette(PALETTE);
     tr_full = hud_wallet_points(wallet_new());
@@ -356,6 +363,7 @@ fn test_every_colour_the_ramp_reaches_is_nobody_elses() {
 // ⚠ Emit BOTH states and assert they DIFFER, which is `plans/20`
 // § Invariant gate's rule: *it rendered* cannot see a number read out
 // of the wrong field.
+#test
 fn test_the_overlay_follows_the_wallet() {
     tf_a = play_state_new();
     tf_ca = play_hud_canvas(tf_a);
@@ -383,6 +391,7 @@ fn test_the_overlay_follows_the_wallet() {
 // owns, so the ramp invents no number.  ⚠ Clamped BOTH ways:
 // `wallet_earn` exists, so a run really can hold more than it started
 // with, and a wallet above full is amber rather than a colour past it.
+#test
 fn test_the_ramp_runs_from_full_to_broke() {
     tp_full = hud_wallet_points(wallet_new());
     assert((hud_ink_for(tp_full, tp_full) & 0xffffff) == HUD_INK_FULL,
@@ -427,6 +436,7 @@ fn test_the_ramp_runs_from_full_to_broke() {
 // off `wallet_left` instead and the colour and the digits are two
 // readings of one wallet that can disagree by a rounding — and the
 // disagreement is invisible, because both look plausible.
+#test
 fn test_the_colour_and_the_digits_read_one_number() {
     tc_w = wallet_new();
     wallet_drain(tc_w, 60.7);

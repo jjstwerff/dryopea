@@ -72,6 +72,7 @@ fn grass_share(pw: PaintedWorld, zoom: integer) -> float {
 // @DRY-136 — ⚠⚠ **The scale is the base divided by the zoom**, which is
 // the law `camera.loft`'s own field comment already claimed: *1 =
 // closest; higher = more world visible*.
+#test
 fn test_the_scale_is_the_base_over_the_zoom() {
     ttb_one = view_ppm(camera_at(0, 0, 1));
     assert(ttb_one == 24.0,
@@ -93,6 +94,7 @@ fn test_the_scale_is_the_base_over_the_zoom() {
 // `EditorCamera { }` literal takes `zoom: 0`, and 24.0 / 0 is not a
 // scale — the clamp is what makes such a camera draw what it always
 // drew rather than divide by zero.
+#test
 fn test_a_camera_with_no_zoom_draws_the_closest_view() {
     tcn_partial = EditorCamera { pos: Hex { q: 0, r: 0 } };
     assert(tcn_partial.zoom == 0, "a partial literal really does take 0");
@@ -109,6 +111,7 @@ fn test_a_camera_with_no_zoom_draws_the_closest_view() {
 // ⚠ Its control is the pair that says the instrument can read the same
 // thing twice — without it, "these two differ" is satisfied by any
 // unstable classifier.
+#test
 fn test_two_zooms_of_one_map_are_two_pictures() {
     ttz_pw = patch(6);
     ttz_1  = grass_share(ttz_pw, 1);
@@ -127,6 +130,7 @@ fn test_two_zooms_of_one_map_are_two_pictures() {
 // MULTIPLIED by the zoom would differ just as loudly and would zoom the
 // wrong way: a patch has to cover LESS of the frame the further out you
 // go, because further out is more world in the same window.
+#test
 fn test_zooming_out_shows_more_world() {
     tzo_pw = patch(6);
     tzo_1 = grass_share(tzo_pw, 1);
@@ -147,6 +151,7 @@ fn test_zooming_out_shows_more_world() {
 // ⚠ A patch small enough to fit the window at z1 still fits at z4, so
 // the whole of it is on screen and only its SIZE moved — which is what
 // says this is a scale and not a crop.
+#test
 fn test_it_is_a_scale_and_not_a_crop() {
     tsc_pw = patch(2);
     tsc_1 = grass_share(tsc_pw, 1);
@@ -163,6 +168,7 @@ fn test_it_is_a_scale_and_not_a_crop() {
 // inverts a pointer position back to a hex, and if it kept the base
 // scale while the frame moved, every click at any zoom but 1 would land
 // on the wrong hex.
+#test
 fn test_the_pointer_agrees_with_the_picture() {
     for tpa_z in [1, 2, 4, ZOOM_MAX] {
         tpa_cam = camera_at(3, -2, tpa_z);
@@ -181,6 +187,7 @@ fn test_the_pointer_agrees_with_the_picture() {
 // camera pulls back — which is the whole of what zooming does to a
 // click.  A `screen_to_hex` left on the base scale would answer the
 // same hex at every zoom and this goes red.
+#test
 fn test_a_pixel_off_centre_names_a_further_hex_further_out() {
     tpo_near = screen_to_hex(camera_at(0, 0, 1), VIEW_W - 1, VIEW_H / 2,
                              VIEW_W, VIEW_H, view_ppm(camera_at(0, 0, 1)));
@@ -199,6 +206,7 @@ fn test_a_pixel_off_centre_names_a_further_hex_further_out() {
 // rebaselines every golden taken at a zoom other than the default*
 // turned out to name an empty set, and this is the reading that says
 // so.  A golden added at another zoom has to re-read this note.
+#test
 fn test_the_frame_at_zoom_one_is_the_frame_it_always_was() {
     tfz_s = editor_state_new(PALETTE);
     tfz_s.pw = patch(3);

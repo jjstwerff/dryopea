@@ -112,6 +112,7 @@ fn nibblers(state: const WaveState) -> integer {
 // The offering: equal distance, and never anything else
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_sidestep_is_exactly_as_far_from_the_core() {
     tas_f = flow_build(pal(), band(3, -3, 12), height_layer_empty(), robot(), core());
     tas_d = flow_distance(tas_f, 6, 0);
@@ -130,6 +131,7 @@ fn test_a_sidestep_is_exactly_as_far_from_the_core() {
 // `d - 1`*; `flow_step` returns its head and `enemy_target` reads it to
 // name the hex under attack.  Folding equal hexes into it would have
 // quietly changed all three.
+#test
 fn test_the_two_offerings_never_overlap() {
     ttt_f = flow_build(pal(), band(3, -3, 12), height_layer_empty(), robot(), core());
 
@@ -148,6 +150,7 @@ fn test_the_two_offerings_never_overlap() {
 // ⚠ Unreachable is a LARGE sentinel, not a distance, so two routeless
 // cells read as "equal" to a careless comparison — and a stranded
 // enemy would wander the map at constant infinity.
+#test
 fn test_a_routeless_hex_is_offered_nothing() {
     trh_f = flow_build(pal(), band(3, -3, 12), height_layer_empty(), robot(), core());
 
@@ -177,6 +180,7 @@ fn test_a_routeless_hex_is_offered_nothing() {
 // nothing is blocked.  Rows 0..4 over q 0..8 make the distance exactly
 // `q + r`, which is what makes an on-axis hex offer exactly one closer
 // neighbour (`tests/11_f5c_spread.loft` § The open field derives it).
+#test
 fn test_the_one_behind_moves_beside_rather_than_waiting() {
     tob_pw = quadrant();
     tob_s  = wave_state_empty();
@@ -200,6 +204,7 @@ fn test_the_one_behind_moves_beside_rather_than_waiting() {
 // away_from_the_core` asserts every enemy ends a tick one closer or
 // exactly where it was.  A sidestep is the second case.  Restated here
 // over a jam big enough to force many of them.
+#test
 fn test_no_enemy_is_ever_further_from_the_core_than_it_was() {
     tne_pw = band(3, -3, 12);
     tne_s  = wave_state_empty();
@@ -230,6 +235,7 @@ fn test_no_enemy_is_ever_further_from_the_core_than_it_was() {
 // nibblers whatever its length; it now fills the core's footprint —
 // centre plus six neighbours, which is `numbers.json` §
 // core.footprint_layout and the ceiling by construction.
+#test
 fn test_a_column_now_fills_the_core_rather_than_queueing_behind_it() {
     tac_pw = band(3, -3, 16);
 
@@ -271,6 +277,7 @@ fn sealed_band() -> PaintedWorld {
 //
 // Measured as *the same enemy attacks the same hex on consecutive
 // ticks*, which is what a jitter cannot do.
+#test
 fn test_a_lone_besieger_holds_its_hex_and_keeps_chewing() {
     tal_pw = sealed_band();
     tal_s  = wave_state_empty();
@@ -305,6 +312,7 @@ fn test_a_lone_besieger_holds_its_hex_and_keeps_chewing() {
 // `enemy_target` following its own desire gradient, and two enemies
 // standing apart can still want the same hex.  The spread is wider
 // than it was and it is not a comb.
+#test
 fn test_a_queued_wave_chews_several_hexes_of_the_face() {
     taq_pw = sealed_band();
     taq_s  = wave_state_empty();
@@ -352,6 +360,7 @@ fn test_a_queued_wave_chews_several_hexes_of_the_face() {
 // can cover is still safer, but the mechanism changed with W1: it is
 // DILUTION now rather than hiding the ends outside a fan — the same
 // wave spread over more hexes takes each of them down more slowly.
+#test
 fn test_a_spread_siege_breaks_the_wall_at_its_weakest_hex() {
     tsw_pw = narrow_sealed_band();
     tsw_s  = wave_state_empty();

@@ -41,6 +41,7 @@ const SCRIPTS: text = "tests/scripts";
 // Every real script, there and back.  This is "C2's check applied to
 // real data" in its most direct form: the converter is a bijection
 // on the actual files, not just on a swept window.
+#test
 fn test_every_real_script_round_trips() {
     tes_n = 0;
     for tes_f in validate_script_names(SCRIPTS) {
@@ -62,6 +63,7 @@ fn test_every_real_script_round_trips() {
 
 // A conversion that changed nothing would round-trip perfectly too.
 // This is the control that says the converter DOES something.
+#test
 fn test_the_conversion_actually_changes_the_scripts() {
     tca_changed = 0;
     for tca_f in validate_script_names(SCRIPTS) {
@@ -85,6 +87,7 @@ fn unchanged(line: text) {
     assert(u_r.0 == line, "'{line}' must pass through untouched, got '{u_r.0}'");
 }
 
+#test
 fn test_measurement_bands_are_never_coordinates() {
     unchanged("count painted 19 19");
     unchanged("count markers 2 2");
@@ -94,6 +97,7 @@ fn test_measurement_bands_are_never_coordinates() {
     unchanged("frame wall 12 18");
 }
 
+#test
 fn test_counts_and_indices_are_never_coordinates() {
     unchanged("palette 9");
     unchanged("wave 6");
@@ -106,6 +110,7 @@ fn test_counts_and_indices_are_never_coordinates() {
     unchanged("enemies passable");
 }
 
+#test
 fn test_prose_is_never_touched() {
     unchanged("# a comment with numbers 3 -2 in it");
     unchanged("");
@@ -122,6 +127,7 @@ fn converts(line: text, want: text) {
 }
 
 // Worked by hand from `relabel_hex`: offset col = q + (r - (r&1))/2.
+#test
 fn test_every_coordinate_command_converts() {
     // (2, -2) → col = 2 + (-2 - 0)/2 = 1
     converts("click 2 -2",   "click 1 -2");
@@ -141,6 +147,7 @@ fn test_every_coordinate_command_converts() {
 
 // The marker command carries a coordinate AND a direction, and the
 // direction has its own permutation (C2: new = (old + 5) % 6).
+#test
 fn test_a_marker_converts_its_direction_too() {
     converts("marker 2 -2 spawn 4", "marker 1 -2 spawn 3");
     converts("marker 12 0 spawn 0", "marker 12 0 spawn 5");
@@ -150,6 +157,7 @@ fn test_a_marker_converts_its_direction_too() {
 
 // ⚠ An odd row is where the parity term bites, so a coordinate on
 // one must move by the extra half-column.
+#test
 fn test_odd_rows_move_and_even_rows_may_not() {
     // r = 0 (even): col = q + 0, unchanged.
     converts("click 5 0", "click 5 0");
@@ -166,6 +174,7 @@ fn test_odd_rows_move_and_even_rows_may_not() {
 // A coordinate command whose arguments do not parse must FAIL.
 // Passing it through unconverted is how half a file ends up in the
 // old lattice with nothing to show for it.
+#test
 fn test_a_malformed_coordinate_is_a_failure() {
     tmc_r = convert_keys_line("click here now", true);
     assert(!tmc_r.1, "a click with non-numeric arguments is not understood");
@@ -189,6 +198,7 @@ fn axial_distance(a: const Hex, b: const Hex) -> integer {
 // The plan's own C5 Verify: C2's adjacency check applied to every
 // real script.  Every coordinate the scripts mention, taken
 // as a set, must keep its pairwise distances through the conversion.
+#test
 fn test_real_script_coordinates_keep_their_distances() {
     trs_old: vector<Hex> = [];
     for trs_f in validate_script_names(SCRIPTS) {
@@ -229,6 +239,7 @@ fn test_real_script_coordinates_keep_their_distances() {
 // separate from the round-trip tests on purpose: the rule cannot be
 // undone, and pretending otherwise would make the round trip lie.
 
+#test
 fn test_one_rotation_is_dropped_and_only_one() {
     tor_src = "do toggle_mode\ndo rotate\ndo rotate\ndo rotate\ndo rotate\nclick 12 0";
     tor_out = convert_keys_rotations(tor_src);
@@ -236,6 +247,7 @@ fn test_one_rotation_is_dropped_and_only_one() {
            "four rotations become three, got:\n{tor_out}");
 }
 
+#test
 fn test_a_single_rotation_disappears() {
     tsr_out = convert_keys_rotations("do rotate\nclick -2 -3");
     assert(tsr_out == "click -2 -3", "one rotation becomes none, got '{tsr_out}'");
@@ -245,6 +257,7 @@ fn test_a_single_rotation_disappears() {
 // the running total once at the start moves every later placement
 // with it.  Dropping one per run would shift the second placement by
 // two.
+#test
 fn test_later_rotation_runs_are_untouched() {
     tlr_src = "do rotate\nclick 0 0\ndo rotate\ndo rotate\nclick 1 0";
     tlr_out = convert_keys_rotations(tlr_src);
@@ -252,6 +265,7 @@ fn test_later_rotation_runs_are_untouched() {
            "only the FIRST run loses a line, got:\n{tlr_out}");
 }
 
+#test
 fn test_a_script_with_no_rotation_is_untouched() {
     tnr_src = "palette 9\nclick 0 0\ncount painted 1 1";
     assert(convert_keys_rotations(tnr_src) == tnr_src, "nothing to drop, nothing dropped");
@@ -269,6 +283,7 @@ fn test_a_script_with_no_rotation_is_untouched() {
 // that had precisely one now has none, correctly.  `round-trip.keys`
 // is that script, and asserting the precondition post-conversion
 // reads its correctness as a failure.
+#test
 fn test_the_real_scripts_meet_the_rules_preconditions() {
     trm_ccw = 0;
     trm_with_spawn = 0;
@@ -300,6 +315,7 @@ fn test_the_real_scripts_meet_the_rules_preconditions() {
 // deliberately not.  Written out so that adding a coordinate command
 // to `script.loft` without adding it here fails HERE rather than by
 // leaving a script half-converted.
+#test
 fn test_the_schema_covers_the_vocabulary() {
     tsc_coords: vector<text> = [
         "at", "hover", "click", "drag", "raise", "clear", "damage",

@@ -183,6 +183,7 @@ fn m2_crc_at(mc_cks: vector<integer>, mc_crcs: vector<integer>,
 // vertex-only checksum is blind to exactly the defect M0 exists for, and
 // that defect draws NOTHING under `GL_CULL_FACE` while every other valve
 // reads healthy.
+#test
 pub fn test_the_checksum_sees_a_reversed_winding() {
     tr_up = vec3(0.0, 0.0, 1.0);
     tr_uv = vec2(0.0, 0.0);
@@ -233,6 +234,7 @@ pub fn test_the_checksum_sees_a_reversed_winding() {
 // requirement rather than as superstition: the fold starts at all-ones
 // and ends by inverting, so an empty mesh is 0 and a mesher stubbed to
 // emit nothing makes every equality in this file hold.
+#test
 pub fn test_an_empty_mesh_checksums_to_zero() {
     te_m = mesh("nothing");
     assert(mesh_crc(te_m) == 0,
@@ -274,6 +276,7 @@ pub fn test_an_empty_mesh_checksums_to_zero() {
 // ⚠ 3.0 is the value to test at, not an arbitrary one — it is `wall`'s
 // height, `3.0 · 1e6` is exact, and truncation puts its discontinuity
 // exactly there.  With truncation the first pair below DISAGREES.
+#test
 pub fn test_the_scale_is_the_tolerance() {
     tl_up = vec3(0.0, 0.0, 1.0);
     tl_uv = vec2(0.0, 0.0);
@@ -312,6 +315,7 @@ pub fn test_the_scale_is_the_tolerance() {
 // ⚠ The counts are exact rather than `> 0`: sea is 0 m and its only
 // raised neighbour is the wall, which owns that face itself (`@X046`), so
 // nine top faces is 63 vertices and 54 triangles and nothing else.
+#test
 pub fn test_the_walk_visits_hexes_the_painted_set_does_not() {
     tv_pal = load_palette(PALETTE_PATH);
     tv_hl  = height_layer_empty();
@@ -365,6 +369,7 @@ pub fn test_the_walk_visits_hexes_the_painted_set_does_not() {
 // function of the WORLD and of the tile, and of nothing accumulated on
 // the way there — so the whole-world pass below walks the tile list in
 // the hash's own order and the single-tile build does not.
+#test
 pub fn test_one_tile_alone_equals_that_tile_out_of_a_rebuild_of_everything() {
     ta_pal = load_palette(PALETTE_PATH);
     ta_hl  = height_layer_empty();
@@ -404,6 +409,7 @@ pub fn test_one_tile_alone_equals_that_tile_out_of_a_rebuild_of_everything() {
 // are mesh-local, so a tile appended after another is wired differently —
 // the same geometry with a different checksum, which is the whole reason
 // the invariant above is stated per tile.
+#test
 pub fn test_a_shared_mesh_makes_a_tile_uncomparable() {
     ts_pal = load_palette(PALETTE_PATH);
     ts_hl  = height_layer_empty();
@@ -445,6 +451,7 @@ pub fn test_a_shared_mesh_makes_a_tile_uncomparable() {
 // ⚠ An edit ONE hex outside the tile moves its mesh, because the wall on
 // the tile's first column reads that hex's height for its west face.
 // This is the half that catches a halo too narrow.
+#test
 pub fn test_an_edit_one_hex_outside_moves_the_tile() {
     to_pal = load_palette(PALETTE_PATH);
     to_hl  = height_layer_empty();
@@ -462,6 +469,7 @@ pub fn test_an_edit_one_hex_outside_moves_the_tile() {
 
 // ⚠ And two hexes out does NOT, which is the half that catches a halo too
 // wide — and the tripwire for plan 02's blend, which would make it move.
+#test
 pub fn test_an_edit_two_hexes_outside_does_not() {
     tt_pal = load_palette(PALETTE_PATH);
     tt_hl  = height_layer_empty();
@@ -481,6 +489,7 @@ pub fn test_an_edit_two_hexes_outside_does_not() {
 // sweep the edit outward and report the furthest distance that can still
 // move the tile.  Fails if the declared halo is too narrow OR too wide,
 // and goes red the day a corner-height mean makes the reach two rings.
+#test
 pub fn test_the_measured_reach_is_the_declared_halo() {
     tm_pal = load_palette(PALETTE_PATH);
     tm_hl  = height_layer_empty();
@@ -510,6 +519,7 @@ pub fn test_the_measured_reach_is_the_declared_halo() {
 // miss one.  ⚠ Its edit is in the tile's INTERIOR on purpose — an edit
 // near the boundary touches both tiles of this two-tile world, and a
 // dirty set that happens to be everything is a superset of anything.
+#test
 pub fn test_every_tile_that_moved_is_named_dirty() {
     td_pal = load_palette(PALETTE_PATH);
     td_hl  = height_layer_empty();
@@ -567,6 +577,7 @@ pub fn test_every_tile_that_moved_is_named_dirty() {
 // ⚠ The island in the fixture is what keeps this non-trivial: with only
 // two tiles, "names every tile that moved" and "names every tile" are the
 // same sentence.
+#test
 pub fn test_a_boundary_edit_names_the_tile_across_the_edge() {
     tb_pal = load_palette(PALETTE_PATH);
     tb_hl  = height_layer_empty();
@@ -611,6 +622,7 @@ pub fn test_a_boundary_edit_names_the_tile_across_the_edge() {
 // palette kind), so it has to be a function of the map alone.  Ascending
 // is the cheapest such order and `ground_chunk_kinds` promises it —
 // promised in a comment is not promised.
+#test
 pub fn test_the_kind_list_is_ascending() {
     tk_pal = load_palette(PALETTE_PATH);
     tk_hl  = height_layer_empty();
@@ -638,6 +650,7 @@ pub fn test_the_kind_list_is_ascending() {
 // hex (`@X075`).  A lone wall's six neighbours are drawn as sea, which is
 // the coastline — and the count is exact, so a ring that grew or vanished
 // names itself.
+#test
 pub fn test_the_ring_around_what_stands_is_drawn() {
     tg_pal = load_palette(PALETTE_PATH);
     tg_hl  = height_layer_empty();
@@ -668,6 +681,7 @@ pub fn test_the_ring_around_what_stands_is_drawn() {
 
 // ⚠ The interim's good half: a single erased hex surrounded by land is
 // still DRAWN, so an eraser stroke does not punch a hole in the ground.
+#test
 pub fn test_a_one_hex_gap_in_the_land_is_drawn() {
     tp_pal = load_palette(PALETTE_PATH);
     tp_hl  = height_layer_empty();
@@ -691,6 +705,7 @@ pub fn test_a_one_hex_gap_in_the_land_is_drawn() {
 // the three candidates and says the real answer — give water the DROP the
 // palette already stores — is a decision about the SIMULATION and belongs
 // with plan 02.  When this test goes red, that decision has been taken.
+#test
 pub fn test_a_gap_wider_than_the_ring_still_holes() {
     th_pal = load_palette(PALETTE_PATH);
     th_hl  = height_layer_empty();
@@ -728,6 +743,7 @@ pub fn test_a_gap_wider_than_the_ring_still_holes() {
 // ⚠ R1's generic control.  Every count above is a number that a broken
 // fixture could produce for reasons that have nothing to do with the
 // mesher, so the fixture states what it is.
+#test
 pub fn test_the_fixture_is_not_degenerate() {
     tf_pal = load_palette(PALETTE_PATH);
     tf_hl  = height_layer_empty();

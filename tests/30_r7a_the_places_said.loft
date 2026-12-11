@@ -84,6 +84,7 @@ fn r7_places(extra: text) -> text {
 // the state is DAMAGED and the `since` is not zero.  A default on both
 // sides compares equal and proves nothing, which is
 // `tests/18_s1b`'s lesson with a new subject.
+#test
 fn test_a_place_is_said_in_a_file() {
     tap_r = r7_play("poi face 12 4 damaged 3.0\n");
     assert(tap_r.ok, "the script runs: {script_describe(tap_r)}");
@@ -103,6 +104,7 @@ fn test_a_place_is_said_in_a_file() {
 // in it would space its mobs unevenly round the round and nothing would
 // say so.
 // @DRY-208 — a route says how many, and `poi_enlist` seats them
+#test
 fn test_a_route_enlists_its_own_population() {
     tar_r = r7_play(r7_places(""));
     assert(tar_r.ok, "the script runs: {script_describe(tar_r)}");
@@ -138,6 +140,7 @@ fn test_a_route_enlists_its_own_population() {
 // early (`@FR-E-Slip`).  ⚠ And the line is written only for a record a
 // played tick has changed, which is the *what is not neutral* rule
 // every emitter in this repo follows.
+#test
 fn test_a_mob_line_says_what_a_tick_changed() {
     tam_fresh = r7_play(r7_places(""));
     assert(tam_fresh.ok, "the fresh script runs: {script_describe(tam_fresh)}");
@@ -176,6 +179,7 @@ fn test_a_mob_line_says_what_a_tick_changed() {
 // (`CLAUDE.md` § a gate that reads PERFECT is as suspect as one that
 // reads wrong).
 // @DRY-209 — a place and a body's routine, written down and read back
+#test
 fn test_a_place_and_a_routine_survive_the_round_trip() {
     tap2_a = editor_state_new(PALETTE);
     tap2_run = r7_session(
@@ -221,6 +225,7 @@ fn test_a_place_and_a_routine_survive_the_round_trip() {
 //
 // ⚠ It is not hypothetical: `compare.loft`'s new `errand` row went red
 // on `a-road-that-passes-by` the first time the suite ran with it.
+#test
 fn test_the_flag_survives_without_a_routine() {
     ttf_run = r7_play("place 6 4 robot 0\n"
                       + "routine 0 none empty 0.0 0 0 0 0 0 0 0 on\n");
@@ -277,6 +282,7 @@ fn test_the_flag_survives_without_a_routine() {
 // ⚠ Each of these is a way a typo becomes a green lie: a population
 // attached to a place its role never visits would not be bounded by that
 // place, and the bound is the whole point of a POI (`@X342`).
+#test
 fn test_the_refusals_name_themselves() {
     trn_cases: vector<text> = [
         "poi hut 3 3\n",                          // no such kind
@@ -319,6 +325,7 @@ fn test_the_refusals_name_themselves() {
 // ⚠ So the assertion is against `relabel_hex` itself rather than against
 // *something changed*: a superset of the right answer is not the right
 // answer.
+#test
 fn test_the_converter_moves_all_three_anchors() {
     tcm_a = relabel_hex(Hex { q: 1, r: 1 });
     tcm_b = relabel_hex(Hex { q: 3, r: 3 });
@@ -347,6 +354,7 @@ fn test_the_converter_moves_all_three_anchors() {
 // and the reader cannot drift — and the two tables are held to their
 // constants, because a row moved without its constant would rename two
 // values at once and nothing would throw.
+#test
 fn test_the_name_tables_agree_with_their_constants() {
     assert(poi_state_fault() == "", "the states: '{poi_state_fault()}'");
     assert(errand_table_fault() == "",
@@ -418,6 +426,7 @@ fn test_the_name_tables_agree_with_their_constants() {
 // ⚠ `slip_units` / `slip_seconds` are the pair, and they live beside
 // the field they convert.
 // @DRY-210 — the one duration that may be negative
+#test
 fn test_a_negative_slip_survives_the_door() {
     tns_back = slip_units(slip_seconds(0 - 24000000));
     assert(tns_back == 0 - 24000000,

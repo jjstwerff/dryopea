@@ -204,6 +204,7 @@ fn r6b_diff(a: vector<Hex>, b: vector<Hex>) -> (integer, text) {
 // ─── ⚠⚠ THE PAIR — the clean half ───────────────────────────────
 
 // @DRY-201 — at R and at 2R, one mob walks the same round
+#test
 fn test_r6b_two_windows_agree_where_nothing_can_push_a_body() {
     tw_kind = as_u8(ENEMY_KIND_SCOUT);
     tw_pw   = r6b_world();
@@ -245,6 +246,7 @@ fn test_r6b_two_windows_agree_where_nothing_can_push_a_body() {
 // ─── ⚠⚠ THE PAIR — the crowded half ─────────────────────────────
 
 // @DRY-202 — and where something CAN push a body, they differ by slip
+#test
 fn test_r6b_two_windows_differ_by_slip_where_bodies_can_meet() {
     tc_kind = as_u8(ENEMY_KIND_SCOUT);
     tc_pw   = r6b_world();
@@ -283,6 +285,7 @@ fn test_r6b_two_windows_differ_by_slip_where_bodies_can_meet() {
 // ─── ⚠⚠ WHAT THE TICK COSTS ─────────────────────────────────────
 
 // @DRY-203 — a distant POI costs one subtraction, in the tick
+#test
 fn test_r6b_a_distant_poi_makes_no_body_at_all() {
     td_kind = as_u8(ENEMY_KIND_REGULAR);
     td_pw   = r6b_world();
@@ -322,6 +325,7 @@ fn test_r6b_a_distant_poi_makes_no_body_at_all() {
 // ─── ⚠⚠ THE ONE-WAY DOOR, AND NO RESURRECTION ───────────────────
 
 // @DRY-204 — a mob the bubble took never gets a second body
+#test
 fn test_r6b_the_bubble_takes_a_mob_and_it_does_not_come_back() {
     tb_kind = as_u8(ENEMY_KIND_REGULAR);
     tb_pw   = r6b_world();
@@ -362,6 +366,7 @@ fn test_r6b_the_bubble_takes_a_mob_and_it_does_not_come_back() {
 }
 
 // @DRY-200 — the reach is a DISTANCE plus a radius, never a radius
+#test
 fn test_r6b_the_reach_is_measured_from_the_place() {
     // ⚠⚠ **A DIRECT CLAIM, because the geometry of a two-anchor round
     // hides it.**  On a straight out-and-back the furthest a mob gets
@@ -396,6 +401,7 @@ fn test_r6b_the_reach_is_measured_from_the_place() {
 }
 
 // @DRY-207 — a body that is killed is not made again
+#test
 fn test_r6b_a_killed_mob_is_not_made_again() {
     tk_kind = as_u8(ENEMY_KIND_REGULAR);
     tk_pw   = r6b_world();
@@ -446,6 +452,7 @@ fn test_r6b_a_killed_mob_is_not_made_again() {
 // ─── ⚠ THE WIRING, AND THE ROUND TRIP ───────────────────────────
 
 // @DRY-205 — the game's own door runs the materialiser
+#test
 fn test_r6b_the_session_materialises_without_being_asked() {
     tp_kind = as_u8(ENEMY_KIND_REGULAR);
     tp_ps = play_state_new();
@@ -477,6 +484,7 @@ fn test_r6b_the_session_materialises_without_being_asked() {
 }
 
 // @DRY-206 — the diff can see a place, and the smallest thing in one
+#test
 fn test_r6b_the_diff_can_see_a_mobs_slip() {
     tq_kind = as_u8(ENEMY_KIND_REGULAR);
     tq_a = wave_state_empty();

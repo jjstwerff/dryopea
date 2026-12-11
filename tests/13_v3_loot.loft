@@ -92,6 +92,7 @@ fn purse(state: WaveState) -> Wallet {
 // The rate, derived from two numbers that already existed
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_metre_of_wreckage_is_a_body_is_ten_points() {
     tam_per_body = LOOT_POINTS_PER_METRE * BODY_HEIGHT_METRES;
 
@@ -101,6 +102,7 @@ fn test_a_metre_of_wreckage_is_a_body_is_ten_points() {
 
 // ⚠ **The source's first reader.**  Both directions, because a rule
 // that paid for everything passes the first assertion on its own.
+#test
 fn test_wreckage_pays_and_masonry_does_not() {
     assert(loot_rate(RUBBLE_WRECKAGE) == LOOT_POINTS_PER_METRE,
            "a dead machine is salvage: {loot_rate(RUBBLE_WRECKAGE)}");
@@ -114,6 +116,7 @@ fn test_wreckage_pays_and_masonry_does_not() {
 // The ledger can now go UP
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_earning_puts_points_back() {
     tep = wallet_new();
     wallet_drain(tep, 50.0);
@@ -127,6 +130,7 @@ fn test_earning_puts_points_back() {
 // § Currency says wave 1's loot plus the starting 200 buys a tower AND
 // a helper — 250 — so a ledger clamped at the top would make the
 // design's own worked example impossible.
+#test
 fn test_a_wallet_can_hold_more_than_it_started_with() {
     taw = wallet_new();
     wallet_earn(taw, 50.0);
@@ -141,6 +145,7 @@ fn test_a_wallet_can_hold_more_than_it_started_with() {
 // ⚠ The mirror of `wallet_drain` refusing a negative drain: draining
 // and earning are different verbs on purpose, so a sign error must not
 // turn one into the other.
+#test
 fn test_earning_backwards_is_not_a_drain() {
     teb = wallet_new();
     wallet_earn(teb, -500.0);
@@ -153,6 +158,7 @@ fn test_earning_backwards_is_not_a_drain() {
 // Through the tick: clearing is what pays
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_clearing_wreckage_credits_the_wallet() {
     tcw_pw = band();
     tcw_s  = wave_state_empty();
@@ -166,6 +172,7 @@ fn test_clearing_wreckage_credits_the_wallet() {
            "two bodies' worth is twenty points: {wallet_left(purse(tcw_s))}");
 }
 
+#test
 fn test_clearing_masonry_credits_nothing() {
     tcm_pw = band();
     tcm_s  = wave_state_empty();
@@ -184,6 +191,7 @@ fn test_clearing_masonry_credits_nothing() {
 // A run with nobody in it earns nothing — not because the verb is
 // missing, but because the only caller needs a vehicle.  This is the
 // negative control the phase exists to keep.
+#test
 fn test_an_unattended_run_still_cannot_earn_a_point() {
     tau_pw = band();
     tau_s  = wave_state_empty();
@@ -201,6 +209,7 @@ fn test_an_unattended_run_still_cannot_earn_a_point() {
 // A crew that clears while the base is being drained is being PAID to
 // stand there — the two halves of the wallet meeting for the first
 // time.
+#test
 fn test_a_crew_can_out_earn_the_nibblers_it_is_standing_among() {
     tac_pw = band();
     tac_s  = wave_state_empty();
@@ -227,6 +236,7 @@ fn test_a_crew_can_out_earn_the_nibblers_it_is_standing_among() {
 // sixth of that base's life is bought by the loot rather than by the
 // terrain, and the two effects are separable because V2 shipped
 // without the second.
+#test
 fn test_the_crew_scenario_is_funded_as_well_as_swept() {
     tcs_s = editor_state_new(PALETTE);
     tcs   = script_run_file(tcs_s, "tests/scripts/a-crew-that-clears-up.keys", SHOTS);

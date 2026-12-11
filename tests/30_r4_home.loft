@@ -188,6 +188,7 @@ fn r4_at(h: const Hex, want: const Hex) -> boolean {
 // ─── ⚠⚠ THE GATE ───────────────────────────────────────────────
 
 // @DRY-172 — a robot that finishes its round is gone AT HOME
+#test
 fn test_a_finished_round_leaves_the_roster_at_home() {
     // ⚠⚠ **TWO CLASSES, and the SCOUT is not decoration.**  A regular
     // robot releases exactly one hex a tick, so it cannot help but be
@@ -230,6 +231,7 @@ fn test_a_finished_round_leaves_the_roster_at_home() {
 }
 
 // @DRY-173 — a role ONE COLUMN away never ends, and it is the same walk
+#test
 fn test_a_role_with_no_shift_walks_on_for_ever() {
     // ⚠⚠ **The control that makes the test above a reading rather than
     // a description.**  Same two hexes, same class, same session length
@@ -247,6 +249,7 @@ fn test_a_role_with_no_shift_walks_on_for_ever() {
 }
 
 // @DRY-174 — a PLACE, and not where it happened to stop
+#test
 fn test_an_ambient_robot_still_goes_at_the_edge() {
     // ⚠⚠ **THE CONTRAST THE PHASE IS FOR.**  A robot on no routine is
     // going the way its spawn marker pointed and is done when it can go
@@ -272,6 +275,7 @@ fn test_an_ambient_robot_still_goes_at_the_edge() {
 }
 
 // @DRY-175 — departing is still not dying, and the reading can move
+#test
 fn test_leaving_at_home_pays_nothing() {
     // ⚠ The half `errand_depart` already protected, re-asserted because
     // R4 gave it a second way in: a robot that walked home was never the
@@ -293,6 +297,7 @@ fn test_leaving_at_home_pays_nothing() {
 }
 
 // @DRY-176 — the clock is the MOB's, so a mob that stood leaves later
+#test
 fn test_a_mob_that_stood_leaves_exactly_that_much_later() {
     // ⚠⚠ **`now − slip` and never `now`** (`@FR-E-Slip`).  The pre-walk
     // window is time the mob did not spend walking, so every moment of
@@ -315,6 +320,7 @@ fn test_a_mob_that_stood_leaves_exactly_that_much_later() {
 }
 
 // @DRY-177 — a shift is a promise, and R4b moved where it is kept
+#test
 fn test_a_shift_a_round_cannot_reach_is_refused() {
     // ⚠⚠ **R4 REFUSED A SHIFT ON A ROUND THAT DOES NOT TOUCH HOME, AND
     // R4b GRANTS IT ONE** (`@X339`): a round that runs `work ↔ alt`

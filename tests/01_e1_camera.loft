@@ -18,6 +18,7 @@ use painted::*;
 // World math
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_lat_to_metres_origin() {
     th_xy = lat_to_metres(Hex { q: 0, r: 0 });
     assert(th_xy.0 == 0.0, "origin x = 0");
@@ -28,6 +29,7 @@ fn test_lat_to_metres_origin() {
 // now, and a column step is due EAST: one flat-to-flat across, no
 // northing at all.  The old flat-top numbers (1.125, 0.6495) were
 // the axial shear this conversion removed.
+#test
 fn test_a_column_step_is_one_flat_to_flat_east() {
     tw_xy = lat_to_metres(Hex { q: 1, r: 0 });
     assert(abs(tw_xy.0 - HEX_FLAT_TO_FLAT) < 0.0001,
@@ -35,6 +37,7 @@ fn test_a_column_step_is_one_flat_to_flat_east() {
     assert(abs(tw_xy.1) < 0.0001, "and y unchanged — due east, got {tw_xy.1}");
 }
 
+#test
 fn test_hex_distance_origin() {
     assert(lat_distance(Hex { q: 0, r: 0 }, Hex { q: 0, r: 0 }) == 0,
            "distance to self = 0");
@@ -48,6 +51,7 @@ fn test_hex_distance_origin() {
 // two.  This is the shear the conversion existed to remove, kept as
 // a worked example: offset (2, -1) is axial (3, -1), so the cube
 // distance is (3 + 1 + 2) / 2 = 3.
+#test
 fn test_an_off_axis_distance() {
     td_d = lat_distance(Hex { q: 0, r: 0 }, Hex { q: 2, r: -1 });
     assert(td_d == 3, "off-axis distance is 3, got {td_d}");
@@ -58,6 +62,7 @@ fn test_an_off_axis_distance() {
 
 // Hex disc count for radius N is 1 + 3*N*(N+1):
 //   N=0 → 1, N=1 → 7, N=2 → 19, N=3 → 37
+#test
 fn test_lat_disc_size() {
     tv_origin = Hex { q: 0, r: 0 };
     assert(len(lat_disc(tv_origin, 0)) == 1,  "haze=0 → 1 hex");
@@ -70,6 +75,7 @@ fn test_lat_disc_size() {
 // Camera
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_camera_default() {
     tc_d = camera_default();
     assert(tc_d.pos.q == 0, "default camera q = 0");
@@ -77,6 +83,7 @@ fn test_camera_default() {
     assert(tc_d.zoom  == 1, "default camera zoom = 1");
 }
 
+#test
 fn test_camera_pan_north() {
     tc_n = camera_default();
     tc_ni = input_empty();
@@ -86,6 +93,7 @@ fn test_camera_pan_north() {
     assert(tc_n.pos.q ==  0, "pan-north leaves q alone");
 }
 
+#test
 fn test_camera_pan_south() {
     tc_s = camera_default();
     tc_si = input_empty();
@@ -94,6 +102,7 @@ fn test_camera_pan_south() {
     assert(tc_s.pos.r == -1, "pan-south decreases r");
 }
 
+#test
 fn test_camera_pan_east_west() {
     tc_e = camera_default();
     tc_ei = input_empty();
@@ -108,6 +117,7 @@ fn test_camera_pan_east_west() {
     assert(tc_w.pos.q == -1, "pan-west decreases q");
 }
 
+#test
 fn test_camera_multi_pan() {
     // Multiple directions in one tick all apply.
     tc_m = camera_default();
@@ -119,6 +129,7 @@ fn test_camera_multi_pan() {
     assert(tc_m.pos.r ==  1, "diagonal east+north → r=1");
 }
 
+#test
 fn test_camera_zoom() {
     tc_z = camera_default();
     tc_zi = input_empty();
@@ -139,6 +150,7 @@ fn test_camera_zoom() {
     assert(tc_z.zoom == 1, "zoom-in clamps at ZOOM_MIN");
 }
 
+#test
 fn test_camera_no_input_noop() {
     tc_q = camera_default();
     tc_qi = input_empty();
@@ -148,6 +160,7 @@ fn test_camera_no_input_noop() {
     assert(tc_q.zoom  == 1, "empty input → zoom unchanged");
 }
 
+#test
 fn test_camera_at_specific() {
     tc_a = camera_at(5, -3, 2);
     assert(tc_a.pos.q ==  5, "camera_at q");
@@ -159,12 +172,14 @@ fn test_camera_at_specific() {
 // World-to-hex (inverse of hex_to_world) — round-trips
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_lat_from_metres_origin() {
     tw_h = lat_from_metres(0.0, 0.0);
     assert(tw_h.q == 0, "origin → q=0");
     assert(tw_h.r == 0, "origin → r=0");
 }
 
+#test
 fn test_lat_metres_roundtrip_axes() {
     // Forward then inverse should land on the same hex.
     tw_xy1 = lat_to_metres(Hex { q: 1, r: 0 });
@@ -183,6 +198,7 @@ fn test_lat_metres_roundtrip_axes() {
     assert(tw_h3.r == -1, "round-trip (2,-1) → r=-1");
 }
 
+#test
 fn test_lat_from_metres_near_centre() {
     // Points very close to a hex centre map to that hex.
     tw_c = lat_to_metres(Hex { q: 3, r: 2 });
@@ -195,6 +211,7 @@ fn test_lat_from_metres_near_centre() {
 // Painted layer — sparse storage
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_painted_default_is_sea() {
     tp_w = painted_empty();
     assert(painted_count(tp_w) == 0, "fresh world has 0 painted hexes");
@@ -202,6 +219,7 @@ fn test_painted_default_is_sea() {
     assert(lookup_painted(tp_w, 99, 99) == 0 as u8, "any unpainted returns sea");
 }
 
+#test
 fn test_painted_paint_and_lookup() {
     tp_p = painted_empty();
     paint(tp_p, 0, 0, 5 as u8);   // grass at origin
@@ -212,6 +230,7 @@ fn test_painted_paint_and_lookup() {
     assert(lookup_painted(tp_p, 0, 1) == 0 as u8, "unpainted neighbour = sea");
 }
 
+#test
 fn test_painted_repaint_overwrites() {
     tp_o = painted_empty();
     paint(tp_o, 0, 0, 5 as u8);
@@ -220,6 +239,7 @@ fn test_painted_repaint_overwrites() {
     assert(lookup_painted(tp_o, 0, 0) == 7 as u8, "now rock");
 }
 
+#test
 fn test_painted_paint_sea_erases() {
     tp_e = painted_empty();
     paint(tp_e, 0, 0, 5 as u8);

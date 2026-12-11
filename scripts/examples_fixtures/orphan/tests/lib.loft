@@ -1,2 +1,3 @@
 // @TST-004 — tagged, but nobody cites it
+#test
 fn test_nobody_points_here() { assert(true, ""); }

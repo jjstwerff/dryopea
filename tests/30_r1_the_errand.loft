@@ -108,6 +108,7 @@ fn r1_hauler(d: integer) -> Errand {
 // ─── ⚠⚠ THE BAG STEERS — the round trip closes at any distance ──
 
 // @DRY-145 — a round trip longer than any period a clock could use
+#test
 fn test_the_round_trip_closes_at_four_forty_and_four_hundred_hexes() {
     ttr_row = errand_role_of(ROLE_HAUL);
     ttr_say = "";
@@ -129,6 +130,7 @@ fn test_the_round_trip_closes_at_four_forty_and_four_hundred_hexes() {
 
 // @DRY-146 — ⚠⚠ the CONTROL: a clock steers the same cycle into
 // crawler's oscillation
+#test
 fn test_a_clock_steered_round_trip_never_reaches_the_face() {
     // ⚠ crawler's own numbers: the face is far out, and one leg of the
     // clock carries thirteen hexes.  The row differs from the shipped
@@ -151,6 +153,7 @@ fn test_a_clock_steered_round_trip_never_reaches_the_face() {
 }
 
 // @DRY-150 — the bag, and only the bag, decides where a carrier goes
+#test
 fn test_a_bag_steered_destination_ignores_the_clock() {
     // ⚠⚠ **The sweep is what makes this more than a restatement**, and
     // its own control is the second half: a reading that could not move
@@ -178,6 +181,7 @@ fn test_a_bag_steered_destination_ignores_the_clock() {
 // ─── ⚠⚠ A ROLE IS A ROW — and no branch outside it ──────────────
 
 // @DRY-144 — the shipped table is a table
+#test
 fn test_the_role_table_is_a_table() {
     ttt_rows = errand_roles();
     ttt_bad  = "";
@@ -205,6 +209,7 @@ fn test_the_role_table_is_a_table() {
 }
 
 // @DRY-148 — every way a row can fail to be a role
+#test
 fn test_a_bad_row_is_refused_and_a_good_one_is_not() {
     tab2_bad: vector<Role> = [];
     tab2_bad += [errand_row("",       ANCHOR_WORK, ANCHOR_ALT,  0, 0, LURE_NONE)];
@@ -237,6 +242,7 @@ fn test_a_bad_row_is_refused_and_a_good_one_is_not() {
 }
 
 // @DRY-152 — each shipped row goes where its name says
+#test
 fn test_each_row_goes_where_its_name_says() {
     // ⚠⚠ **The table being WELL-FORMED is not the table being RIGHT**,
     // and `errand_table_fault` can only see the first.  What separates
@@ -290,6 +296,7 @@ fn r1_compares_a_role(line: text) -> boolean {
 }
 
 // @DRY-149 — ⚠⚠ crawler's actual defect, made impossible to reproduce
+#test
 fn test_no_role_is_ever_compared_anywhere_in_src() {
     // ⚠⚠ **This is the one gate in the phase aimed at a defect somebody
     // has already had.**  `../crawler` compares `role == 7` in EIGHT
@@ -340,6 +347,7 @@ fn test_no_role_is_ever_compared_anywhere_in_src() {
 // ─── ⚠⚠ It lands INERT, and the bubble is the one door ──────────
 
 // @DRY-147 — every robot in every scenario today reads as no routine
+#test
 fn test_an_enemy_written_before_this_phase_has_no_routine() {
     // ⚠⚠ **[loft#914] used deliberately**: this literal omits `route`,
     // which is every `Enemy { … }` in the suite, and the zero it takes
@@ -355,6 +363,7 @@ fn test_an_enemy_written_before_this_phase_has_no_routine() {
 }
 
 // @DRY-151 — ⚠⚠ the bubble is the ONE exit, enforced in the READER
+#test
 fn test_a_cut_off_hauler_reads_as_no_routine() {
     // ⚠⚠ **`wave_cutoff` clears `errand` and nothing else** — site 5 of
     // `plans/30` § Count the RE-ASSERTION SITES — and this is why it

@@ -28,6 +28,7 @@ use save::*;
 
 // ─── place_target inserts a TARGET kind ─────────────────────────
 
+#test
 fn test_place_target_inserts_target_kind() {
     tpt_w = marker_empty();
     place_target(tpt_w, 3, -1);
@@ -37,6 +38,7 @@ fn test_place_target_inserts_target_kind() {
            "kind is TARGET");
 }
 
+#test
 fn test_place_target_overwrites_existing_spawn() {
     tpto_w = marker_empty();
     place_spawn(tpto_w, 5, 5, 3 as u8);
@@ -47,6 +49,7 @@ fn test_place_target_overwrites_existing_spawn() {
            "kind switched to TARGET");
 }
 
+#test
 fn test_remove_target_clears() {
     trt_w = marker_empty();
     place_target(trt_w, 2, 2);
@@ -56,6 +59,7 @@ fn test_remove_target_clears() {
 
 // ─── Mixed-kind world round-trip ────────────────────────────────
 
+#test
 fn test_mixed_kind_world_round_trip() {
     tmk_path = "tests/actual/03_qol_target_mixed.json";
     tmk_w = marker_empty();
@@ -78,6 +82,7 @@ fn test_mixed_kind_world_round_trip() {
 
 // ─── Render — target paints distinct pixels from spawn ──────────
 
+#test
 fn test_target_render_paints_pixels() {
     trp_cv  = canvas(128, 128, 0x000000);
     trp_cam = camera_default();
@@ -90,6 +95,7 @@ fn test_target_render_paints_pixels() {
            "target centre paints inner-colour pixel");
 }
 
+#test
 fn test_target_render_has_outer_ring() {
     tro_cv  = canvas(128, 128, 0x000000);
     tro_cam = camera_default();
@@ -103,6 +109,7 @@ fn test_target_render_has_outer_ring() {
            "target ring paints outer-colour pixel");
 }
 
+#test
 fn test_target_render_differs_from_spawn() {
     // Same hex, different kind, different canvases — confirms
     // render_markers's per-kind dispatch picks distinct visuals.
@@ -121,6 +128,7 @@ fn test_target_render_differs_from_spawn() {
            "spawn vs target paint different centre pixels");
 }
 
+#test
 fn test_target_ghost_outline_only() {
     tgo_cv  = canvas(128, 128, 0x000000);
     tgo_cam = camera_default();
@@ -134,6 +142,7 @@ fn test_target_ghost_outline_only() {
 
 // ─── History — undo / redo preserves kind ───────────────────────
 
+#test
 fn test_place_target_and_record_inserts_entry() {
     tptr_h  = history_empty();
     tptr_mw = marker_empty();
@@ -142,6 +151,7 @@ fn test_place_target_and_record_inserts_entry() {
     assert(history_can_undo(tptr_h),    "history entry recorded");
 }
 
+#test
 fn test_undo_place_target_removes_marker() {
     tupt_h  = history_empty();
     tupt_pw = painted_empty();
@@ -152,6 +162,7 @@ fn test_undo_place_target_removes_marker() {
            "undo of place_target leaves an empty world");
 }
 
+#test
 fn test_redo_place_target_restores_target() {
     trpt_h  = history_empty();
     trpt_pw = painted_empty();
@@ -164,6 +175,7 @@ fn test_redo_place_target_restores_target() {
            "redo restored TARGET kind specifically");
 }
 
+#test
 fn test_undo_remove_restores_target_kind() {
     // Place target, remove it, undo — the undo MUST restore a
     // TARGET (not a default spawn).  Validates old_kind tracking
@@ -179,6 +191,7 @@ fn test_undo_remove_restores_target_kind() {
            "undo restored TARGET kind (not the default spawn)");
 }
 
+#test
 fn test_clear_records_kind_per_marker() {
     // Mixed-kind world cleared and recorded → undo should
     // restore each marker with its original kind.
@@ -201,6 +214,7 @@ fn test_clear_records_kind_per_marker() {
 
 // ─── Forward-compat: unknown kinds skip on load ─────────────────
 
+#test
 fn test_unknown_kind_still_skipped_on_load() {
     // Regression for the @P366 lenient-cast forward-compat: a
     // sidecar with a future kind (99) still loads spawns + targets

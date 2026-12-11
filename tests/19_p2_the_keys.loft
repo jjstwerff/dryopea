@@ -109,6 +109,7 @@ fn edit_frame(src: EditorInputSource, names: const vector<text>) -> EditorInput 
 // ⚠ On the keys `DESIGN.md` § The handful of keys names, checked
 // against the design's letters rather than against whatever the table
 // happens to say — a table asked what it contains agrees with itself.
+#test
 fn test_the_play_actions_are_on_the_designs_keys() {
     tpa_src = input_source_new();
     tpa_a   = tpa_src.eis_actions;
@@ -143,6 +144,7 @@ fn test_the_play_actions_are_on_the_designs_keys() {
 // ⚠ **The drive keys ARE the pan keys.**  Asserted rather than
 // tolerated: if someone "fixes" the collision by moving driving onto
 // spare letters, the design's WASD is gone and this says so.
+#test
 fn test_driving_and_panning_share_the_same_four_keys() {
     tdp_a = input_source_new().eis_actions;
     tdp_rows: vector<NamePair> = [
@@ -164,6 +166,7 @@ fn test_driving_and_panning_share_the_same_four_keys() {
 // ⚠⚠ One key, one meaning per frame
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_play_frame_drives_and_does_not_pan() {
     tpf_n: vector<text> = ["drive_north"];
     tpf_i = play_frame(input_source_new(), tpf_n);
@@ -175,6 +178,7 @@ fn test_a_play_frame_drives_and_does_not_pan() {
 // ⚠⚠ **The one that protects the gate.**  Every `at` is a camera walk
 // made of pan frames; if a pan frame also drove, 28 scenarios would
 // move their vehicles under themselves.
+#test
 fn test_a_camera_frame_pans_and_does_not_drive() {
     tcf_n: vector<text> = ["pan_north"];
     tcf_i = edit_frame(input_source_new(), tcf_n);
@@ -186,6 +190,7 @@ fn test_a_camera_frame_pans_and_does_not_drive() {
 // And the same for the other two, which have no editor counterpart at
 // all — an edit frame must still leave them alone, or a player holding
 // Shift to rotate anticlockwise would boost.
+#test
 fn test_an_edit_frame_neither_boosts_nor_carries() {
     tef_src = input_source_new();
     tef_n: vector<text> = ["boost", "carry"];
@@ -202,6 +207,7 @@ fn test_an_edit_frame_neither_boosts_nor_carries() {
 // `play.loft`'s job, and an `editor_step` that grew a vehicle branch
 // would be the roster leaking into the seam that plan 08 V0 keeps
 // clean.
+#test
 fn test_the_editor_seam_is_blind_to_the_play_fields() {
     tes_s  = field();
     tes_in = editor_input_empty();
@@ -233,6 +239,7 @@ fn state_world_fingerprint(s: const EditorState) -> text {
 // ⚠ **W really goes north**, which is the assertion the metres
 // resolution exists for: a (key -> lattice direction) table would have
 // had to send W to NE, and this would read the drift.
+#test
 fn test_a_held_w_goes_north_and_stays_north() {
     thw_s  = field();
     thw_ps = game_at(0, 0);
@@ -258,6 +265,7 @@ fn test_a_held_w_goes_north_and_stays_north() {
 
 // The other three axes, each ending on its own side of the origin and
 // nowhere near the others'.
+#test
 fn test_the_four_keys_go_four_ways() {
     tfk_ways: vector<Way> = [
         Way { name: "drive_north", dq: 0, dr:  1 },
@@ -285,6 +293,7 @@ fn test_the_four_keys_go_four_ways() {
 
 // ⚠ Two keys are a DIAGONAL, which is how four keys reach the six
 // directions a hex lattice actually has.
+#test
 fn test_two_keys_are_a_diagonal() {
     ttk_s   = field();
     ttk_ps  = game_at(0, 0);
@@ -300,6 +309,7 @@ fn test_two_keys_are_a_diagonal() {
 // ⚠ **Releasing STOPS it.**  Without this the vehicle coasts to a
 // destination the player stopped asking for — and the coast is short,
 // so a test that only drove would never see it.
+#test
 fn test_releasing_the_key_stops_the_vehicle() {
     trk_s   = field();
     trk_ps  = game_at(0, 0);
@@ -323,6 +333,7 @@ fn test_releasing_the_key_stops_the_vehicle() {
 // ⚠⚠ **An EDIT frame must not stop a vehicle a script pointed
 // somewhere.**  This is the failure mode that would have taken the
 // whole gate down: `drive 5 0` followed by any camera pan.
+#test
 fn test_an_edit_frame_leaves_a_scripted_destination_alone() {
     tel_s   = field();
     tel_ps  = game_at(0, 0);
@@ -344,6 +355,7 @@ fn test_an_edit_frame_leaves_a_scripted_destination_alone() {
 // `play.loft` § Boost.  Held is how the 2 s lift feels; re-arming a
 // second boost the moment the cooldown lapsed is a spend the player
 // did not decide to make.
+#test
 fn test_a_held_shift_boosts_once() {
     tbs_s   = field();
     tbs_ps  = game_at(0, 0);
@@ -364,6 +376,7 @@ fn test_a_held_shift_boosts_once() {
 }
 
 // Release and press again, and it does.
+#test
 fn test_a_second_press_boosts_again() {
     tsp_s   = field();
     tsp_ps  = game_at(0, 0);
@@ -383,6 +396,7 @@ fn test_a_second_press_boosts_again() {
 // keys is explicit — *empty hands = pickup, carrying = deposit* — and
 // the script keeps `take` / `drop` as two verbs so a scenario cannot
 // assert a pickup and have got a deposit.
+#test
 fn test_e_picks_up_and_e_puts_down() {
     tep_s   = field();
     tep_ps  = game_at(3, 0);
@@ -420,6 +434,7 @@ fn test_e_picks_up_and_e_puts_down() {
 // The phase's headline: `do carry` goes name → key code → `input` →
 // the resolver → the seam.  A wrong E binding fails HERE, which is the
 // whole reason the round trip exists (plan 09 I1).
+#test
 fn test_a_script_can_press_the_play_keys() {
     tsk_s = editor_state_new(PALETTE);
     tsk_r = script_run(tsk_s,
@@ -440,6 +455,7 @@ fn test_a_script_can_press_the_play_keys() {
 
 // ⚠ **`hold` works too**, which is what a held key IS to a script —
 // and the drive keys are held rather than tapped.
+#test
 fn test_a_script_can_hold_a_drive_key() {
     thd_s = editor_state_new(PALETTE);
     thd_r = script_run(thd_s,
@@ -457,6 +473,7 @@ fn test_a_script_can_hold_a_drive_key() {
 // ⚠ And the SAME key name, pressed as a camera action, moves the
 // camera and not the vehicle — the two readings, side by side, in the
 // language a scenario is written in.
+#test
 fn test_the_same_key_pans_when_the_script_says_pan() {
     tsw_s = editor_state_new(PALETTE);
     tsw_r = script_run(tsw_s,

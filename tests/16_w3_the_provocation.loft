@@ -117,6 +117,7 @@ fn armed() -> WaveState {
 // The numbers
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_distance_is_the_designs_twelve() {
     assert(WAVE_1_PROVOCATION_HEXES == 12,
            "numbers.json § wave_system.wave_1_provocation_distance: "
@@ -127,6 +128,7 @@ fn test_the_distance_is_the_designs_twelve() {
 // phase would be untestable: every provocative marker would be exactly
 // the set of active ones, and a trigger with no distance test of its
 // own would pass every assertion in this file.
+#test
 fn test_the_two_thresholds_leave_a_band_between_them() {
     assert(WAVE_1_PROVOCATION_HEXES > SPAWN_DISABLE_RADIUS,
            "provocation ({WAVE_1_PROVOCATION_HEXES}) is further out than "
@@ -139,6 +141,7 @@ fn test_the_two_thresholds_leave_a_band_between_them() {
 // The control marker really is a LIVE spawn source, which is what makes
 // § A near marker a statement about the distance test rather than about
 // the marker being silenced.
+#test
 fn test_the_near_marker_is_an_active_spawn_source() {
     ttn_mw = spawn_at(NEAR);
     ttn_a  = active_spawn_markers(ttn_mw, 0, 0, SPAWN_DISABLE_RADIUS);
@@ -150,6 +153,7 @@ fn test_the_near_marker_is_an_active_spawn_source() {
 // ⚠⚠ The phase: a far marker starts the list, a near one does not
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_far_marker_starts_wave_one() {
     taf_s  = armed();
     taf_mw = spawn_at(FAR);
@@ -171,6 +175,7 @@ fn test_a_far_marker_starts_wave_one() {
 // those enemies if something else had started the list.
 //
 // This is the assertion a trigger with no distance test fails.
+#test
 fn test_a_near_marker_starts_nothing_ever() {
     tan_s  = armed();
     tan_mw = spawn_at(NEAR);
@@ -192,6 +197,7 @@ fn test_a_near_marker_starts_nothing_ever() {
 // The design's own case: a marker beside the core is a safe landing, and
 // a map author placing one is offering the player a rest rather than a
 // trap.
+#test
 fn test_a_marker_beside_the_core_is_silent() {
     tam_s  = armed();
     tam_mw = spawn_at(4);
@@ -207,6 +213,7 @@ fn test_a_marker_beside_the_core_is_silent() {
 // ⚠ **A SPAWN marker and no other kind.**  Towers are markers too (plan
 // 12 B5a) and a run's own tower can easily sit twelve hexes out; a
 // player driving to one to work on it would start the list.
+#test
 fn test_only_a_spawn_marker_provokes() {
     tos_s  = armed();
     tos_mw = marker_empty();
@@ -224,6 +231,7 @@ fn test_only_a_spawn_marker_provokes() {
 // roster of VEHICLES buys.  A wave spawns on its marker and stands
 // there for eight ticks (W2), so a trigger that asked "is anybody on
 // this hex" would let a scripted wave start the authored list under it.
+#test
 fn test_an_enemy_on_the_marker_provokes_nothing() {
     tae_s  = armed();
     tae_mw = spawn_at(FAR);
@@ -253,6 +261,7 @@ fn test_an_enemy_on_the_marker_provokes_nothing() {
 // re-arm the schedule every tick, and `wave_schedule_begin` zeroes the
 // lull — so the fifteen seconds W1 counted would exist only for a
 // player who drove away.
+#test
 fn test_it_fires_once_and_leaves_the_lull_alone() {
     tif_s  = armed();
     tif_mw = spawn_at(FAR);
@@ -286,6 +295,7 @@ fn test_it_fires_once_and_leaves_the_lull_alone() {
 //
 // The assertion is the RELATION between the two events rather than
 // either tick number, so it survives any change to the vehicle's speed.
+#test
 fn test_driving_there_starts_it_the_tick_after_arrival() {
     tdt_s  = armed();
     tdt_mw = spawn_at(FAR);
@@ -324,6 +334,7 @@ fn test_driving_there_starts_it_the_tick_after_arrival() {
 // one implementation for both).  Exempting helpers would make the safe
 // way to scout a far marker "send somebody else" — a free look at
 // exactly the information W2's window charges eight ticks for.
+#test
 fn test_a_helper_provokes_too() {
     tah_s  = armed();
     tah_mw = spawn_at(FAR);
@@ -340,6 +351,7 @@ fn test_a_helper_provokes_too() {
 // ⚠ **A wreck pokes nothing** — `alive` IS the wreck (plan 14 H3), the
 // same filter `wave_blockers` applies.  A crew member lying on a marker
 // is debris, and one at the core in recovery is not standing anywhere.
+#test
 fn test_a_wrecked_helper_provokes_nothing() {
     taw_s  = armed();
     taw_mw = spawn_at(FAR);
@@ -365,6 +377,7 @@ fn test_a_wrecked_helper_provokes_nothing() {
 // spawn marker with a vehicle, and the trigger has to be invisible to
 // all of them — which it is, because it asks a POSITION nobody in them
 // occupies.
+#test
 fn test_a_run_with_nobody_on_a_marker_is_untouched() {
     tar_s  = armed();
     tar_mw = spawn_at(FAR);
@@ -382,6 +395,7 @@ fn test_a_run_with_nobody_on_a_marker_is_untouched() {
 // ⚠ **`wave_provoked` ASKS and never starts**, the same split
 // `enemy_standing` keeps against `wave_stand`: one writer, at one place
 // in the tick, however many readers there are.
+#test
 fn test_the_predicate_starts_nothing_by_itself() {
     tps_s  = armed();
     tps_mw = spawn_at(FAR);

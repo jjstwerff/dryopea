@@ -82,6 +82,7 @@ fn walkable() -> PaintedWorld {
 
 // ─── active_spawn_markers (close-disable filter) ────────────────
 
+#test
 fn test_active_filters_close_markers() {
     tafc_mw = marker_empty();
     place_spawn(tafc_mw, 12, 0, 0 as u8);    // far
@@ -91,6 +92,7 @@ fn test_active_filters_close_markers() {
     assert(len(tafc_active) == 2, "2 far markers active, 1 close filtered");
 }
 
+#test
 fn test_active_radius_inclusive_at_boundary() {
     // distance == radius: ACTIVE (>=, not >).
     tarb_mw = marker_empty();
@@ -99,11 +101,13 @@ fn test_active_radius_inclusive_at_boundary() {
     assert(len(tarb_active) == 1, "boundary marker is active (>= radius)");
 }
 
+#test
 fn test_active_empty_world() {
     tae_active = active_spawn_markers(marker_empty(), 0, 0, 5);
     assert(len(tae_active) == 0, "empty marker world → no active markers");
 }
 
+#test
 fn test_active_all_close_returns_empty() {
     tacre_mw = marker_empty();
     place_spawn(tacre_mw, 1, 0, 0 as u8);
@@ -114,6 +118,7 @@ fn test_active_all_close_returns_empty() {
 
 // ─── spawn_wave (count + heading + round-robin) ─────────────────
 
+#test
 fn test_spawn_wave_emits_count_enemies() {
     tswe_state = wave_state_empty();
     tswe_mw = marker_empty();
@@ -124,6 +129,7 @@ fn test_spawn_wave_emits_count_enemies() {
     assert(len(tswe_state.enemies) == 5, "5 enemies emitted");
 }
 
+#test
 fn test_spawn_wave_enemy_at_active_marker_hex() {
     tsea_state = wave_state_empty();
     tsea_mw = marker_empty();
@@ -138,6 +144,7 @@ fn test_spawn_wave_enemy_at_active_marker_hex() {
     }
 }
 
+#test
 fn test_spawn_wave_heading_from_marker() {
     tswh_state = wave_state_empty();
     tswh_mw = marker_empty();
@@ -147,6 +154,7 @@ fn test_spawn_wave_heading_from_marker() {
            "first enemy inherits marker's direction (2)");
 }
 
+#test
 fn test_spawn_wave_round_robin_distributes() {
     // 3 active markers + 6 enemies = exactly 2 per marker via
     // round-robin (cursor 0..5 mod 3).
@@ -174,6 +182,7 @@ fn test_spawn_wave_round_robin_distributes() {
     assert(tsrr_at_c == 2, "marker C got 2 enemies");
 }
 
+#test
 fn test_spawn_wave_no_active_emits_nothing() {
     tsna_state = wave_state_empty();
     tsna_mw = marker_empty();
@@ -185,6 +194,7 @@ fn test_spawn_wave_no_active_emits_nothing() {
            "cursor unchanged when no active markers");
 }
 
+#test
 fn test_spawn_wave_appends_to_existing() {
     // A second spawn_wave call on the same state should APPEND,
     // not replace.  Cursor continues from where it left off.
@@ -204,6 +214,7 @@ fn test_spawn_wave_appends_to_existing() {
 // the axial one where it was south.  The step is `(q + 1, r)` on
 // every row parity, which is what makes east and west the two
 // headings that never change `r`.
+#test
 fn test_enemy_tick_walks_one_hex_east() {
     tet_e = Enemy { q: 5, r: 5,
                     kind: ENEMY_KIND_REGULAR as u8,
@@ -215,6 +226,7 @@ fn test_enemy_tick_walks_one_hex_east() {
 
 // Heading 3 is WEST — the opposite of 0, and the other heading that
 // leaves `r` alone.
+#test
 fn test_enemy_tick_walks_one_hex_west() {
     teh_e = Enemy { q: 5, r: 5,
                     kind: ENEMY_KIND_REGULAR as u8,
@@ -224,6 +236,7 @@ fn test_enemy_tick_walks_one_hex_west() {
     assert(teh_e.q == 4, "west: q decreased by 1");
 }
 
+#test
 fn test_enemy_tick_dead_doesnt_move() {
     tedd_e = Enemy { q: 5, r: 5,
                      kind: ENEMY_KIND_REGULAR as u8,
@@ -233,6 +246,7 @@ fn test_enemy_tick_dead_doesnt_move() {
     assert(tedd_e.r == 5, "dead: r frozen");
 }
 
+#test
 fn test_wave_tick_advances_every_enemy() {
     twt_state = wave_state_empty();
     twt_state.enemies += [Enemy { q: 0, r: 0,
@@ -249,6 +263,7 @@ fn test_wave_tick_advances_every_enemy() {
 
 // ─── alive_count (wave-clear sentinel) ──────────────────────────
 
+#test
 fn test_alive_count_all_alive() {
     tac_state = wave_state_empty();
     for _ in 0..3 {
@@ -259,6 +274,7 @@ fn test_alive_count_all_alive() {
     assert(alive_count(tac_state) == 3, "3 of 3 alive");
 }
 
+#test
 fn test_alive_count_mixed() {
     tacm_state = wave_state_empty();
     tacm_state.enemies += [Enemy { q: 0, r: 0,
@@ -273,6 +289,7 @@ fn test_alive_count_mixed() {
     assert(alive_count(tacm_state) == 2, "2 alive of 3");
 }
 
+#test
 fn test_alive_count_empty_state() {
     assert(alive_count(wave_state_empty()) == 0,
            "fresh state has 0 alive");
@@ -280,6 +297,7 @@ fn test_alive_count_empty_state() {
 
 // ─── Integration — full spawn → tick → arrival sketch ───────────
 
+#test
 fn test_integration_spawn_and_walk_one_tick() {
     // One marker far north of (0,0), heading SOUTH (towards core).
     //

@@ -74,6 +74,7 @@ fn played(src: text) -> ScriptRun {
 // The whole claim of S1a, and S0's comparison is what can state it: a
 // state authored by a `.keys` line and one built by hand differ in
 // NOTHING.
+#test
 fn test_a_placed_enemy_equals_one_built_by_hand() {
     tap_run = played("place 8 0 robot 3\n");
     assert(tap_run.ok, "the script runs: {script_describe(tap_run)}");
@@ -89,6 +90,7 @@ fn test_a_placed_enemy_equals_one_built_by_hand() {
 
 // ⚠⚠ **A bare `place` is HEALTHY and WALKING**, which is the
 // zero-neutral rule holding at the script's edge.
+#test
 fn test_a_bare_placement_is_whole_and_free_to_move() {
     tbp_run = played("place 8 0 robot 3\n");
     tbp_e = &tbp_run.play.wave.enemies[0];
@@ -103,6 +105,7 @@ fn test_a_bare_placement_is_whole_and_free_to_move() {
 // And it really does walk, which is the end-to-end form of the above:
 // a fixture whose enemies cannot move is a fixture that reproduces
 // nothing.
+#test
 fn test_a_placed_enemy_walks() {
     tpw_run = played("place 8 0 robot 3\ntick 1\nenemy 0 7 0\n");
     assert(tpw_run.ok, "it stepped towards the core: {script_describe(tpw_run)}");
@@ -111,6 +114,7 @@ fn test_a_placed_enemy_walks() {
 // ⚠ The class is NAMED, and an unknown one is an ERROR — `wave`'s rule.
 // A typo that quietly placed a robot would make a test about insects
 // assert the opposite of what it says.
+#test
 fn test_the_class_is_named_and_a_typo_is_refused() {
     tcn_ok = played("place 8 0 insect\n");
     assert(tcn_ok.ok, "an insect is placed: {script_describe(tcn_ok)}");
@@ -124,6 +128,7 @@ fn test_the_class_is_named_and_a_typo_is_refused() {
 }
 
 // A heading out of range is refused rather than wrapped.
+#test
 fn test_a_heading_is_checked() {
     thc_ok = played("place 8 0 robot 5\n");
     assert(thc_ok.ok, "five is a direction");
@@ -133,6 +138,7 @@ fn test_a_heading_is_checked() {
 
 // The heading is optional, and its default is the zero — which for a
 // direction is a real direction (east), not a sentinel.
+#test
 fn test_the_heading_defaults_to_zero() {
     thd_run = played("place 8 0 robot\n");
     assert(thd_run.ok, "it runs: {script_describe(thd_run)}");
@@ -146,6 +152,7 @@ fn test_the_heading_defaults_to_zero() {
 
 // `hit` already existed and is what reaches `taken` — reused rather
 // than duplicated, so there is one way to hurt an enemy from a script.
+#test
 fn test_damage_taken_is_reachable_and_it_is_the_verb_that_existed() {
     tdt_run = played("place 8 0 robot 3\nhit 0 10\n");
     assert(tdt_run.ok, "it runs: {script_describe(tdt_run)}");
@@ -159,6 +166,7 @@ fn test_damage_taken_is_reachable_and_it_is_the_verb_that_existed() {
 }
 
 // `stand` reaches the pre-walk window.
+#test
 fn test_the_pre_walk_window_is_reachable() {
     tpw2_run = played("place 8 0 robot 3\nstand 0 2.5\n");
     assert(tpw2_run.ok, "it runs: {script_describe(tpw2_run)}");
@@ -178,6 +186,7 @@ fn test_the_pre_walk_window_is_reachable() {
 }
 
 // `dead` reaches `alive`.
+#test
 fn test_an_enemy_can_be_authored_down() {
     tae_run = played("place 8 0 robot 3\ndead 0\n");
     assert(tae_run.ok, "it runs: {script_describe(tae_run)}");
@@ -196,6 +205,7 @@ fn test_an_enemy_can_be_authored_down() {
 //
 // A captured state carries the body as its own `raise` line, so replay
 // reproduces both without a second path that could drift from the tick.
+#test
 fn test_authoring_a_death_deposits_no_body() {
     tad_run = played("place 8 0 robot 3\ndead 0\npile 8 0 0.0 0.0\n");
     assert(tad_run.ok,
@@ -211,6 +221,7 @@ fn test_authoring_a_death_deposits_no_body() {
 // ⚠ **Every field of `Enemy` at a non-neutral value at once** — the
 // state S2 will have to emit and replay.  If a field had no verb this
 // would be the test that could not be written.
+#test
 fn test_every_field_of_an_enemy_is_expressible() {
     tef_run = played("place 9 1 insect 4\nhit 0 7.5\nstand 0 1.25\ndead 0\n");
     assert(tef_run.ok, "it runs: {script_describe(tef_run)}");
@@ -225,6 +236,7 @@ fn test_every_field_of_an_enemy_is_expressible() {
 
 // Two placements are two enemies, in the order written — because an
 // index is an identity to every other verb (`hit 1`, `enemy 1 …`).
+#test
 fn test_placements_keep_their_order() {
     tpo_run = played("place 8 0 robot 3\nplace 9 0 insect 1\n"
                      + "enemy 0 8 0\nenemy 1 9 0\n");
@@ -240,6 +252,7 @@ fn test_placements_keep_their_order() {
 // ⚠ An index past the roster is an ERROR, never a no-op — `hit`'s rule,
 // and the reason is the same: a script that conditioned nobody and then
 // asserted the state would be green for the wrong reason.
+#test
 fn test_an_index_past_the_roster_is_refused() {
     tai_s = played("place 8 0 robot\nstand 3 1.0\n");
     assert(!tai_s.ok, "stand refuses: '{tai_s.message}'");
@@ -249,6 +262,7 @@ fn test_an_index_past_the_roster_is_refused() {
 
 // Arity is checked, so a half-written line fails at the line rather
 // than by producing something odd later.
+#test
 fn test_arity_is_checked() {
     tac_1 = played("place 8 0\n");
     assert(!tac_1.ok, "place needs a class: '{tac_1.message}'");
@@ -261,6 +275,7 @@ fn test_arity_is_checked() {
 // ⚠ **`enemy` is still an ASSERTION**, and that is why `place` is a
 // separate verb.  Plan 12 B4's rule: a line whose meaning depends on
 // knowing which reading applies cannot be checked by looking at it.
+#test
 fn test_enemy_is_still_an_assertion() {
     tei_ok = played("place 8 0 robot\nenemy 0 8 0\n");
     assert(tei_ok.ok, "it asserts where enemy 0 is");

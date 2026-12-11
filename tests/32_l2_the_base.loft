@@ -69,6 +69,7 @@ fn towers_in(mw: const MarkerWorld) -> integer {
 
 // ─── ⚠⚠ The core MOVES ─────────────────────────────────────────
 
+#test
 fn test_the_core_moves_and_there_is_still_exactly_one() {
     tc_pal = pal_at(PALETTE);
     tc_pw  = field(22);
@@ -99,6 +100,7 @@ fn test_the_core_moves_and_there_is_still_exactly_one() {
 
 // @DRY-224 — the free starter tower comes down 5-10 hexes out, in a
 // direction the hash chose, on ground it can stand on.
+#test
 fn test_the_starter_tower_lands_in_range() {
     ts_pal = pal_at(PALETTE);
     ts_pw  = field(22);
@@ -119,6 +121,7 @@ fn test_the_starter_tower_lands_in_range() {
 }
 
 // @DRY-225 — two helpers step out of the core, onto its own ring.
+#test
 fn test_two_helpers_emerge() {
     th_pal = pal_at(PALETTE);
     th_pw  = field(22);
@@ -141,6 +144,7 @@ fn test_two_helpers_emerge() {
 
 // @DRY-226 — a landing is REPLAYABLE: the same pick and seed put the
 // core, the tower and the crew back in the same places.
+#test
 fn test_a_landing_replays_exactly() {
     tr_pal = pal_at(PALETTE);
 
@@ -172,6 +176,7 @@ fn test_a_landing_replays_exactly() {
 
 // The half a caller cannot check afterwards: a half-landed base looks
 // exactly like a landed one.
+#test
 fn test_a_refused_landing_leaves_the_map_alone() {
     tf_pal = pal_at(PALETTE);
     tf_pw  = field(22);
@@ -201,6 +206,7 @@ fn test_a_refused_landing_leaves_the_map_alone() {
 // ⚠ The negative control for the test above: the SAME map with the
 // spawn moved out lands and really does change things — otherwise
 // "nothing was placed" is true of a function that never places anything.
+#test
 fn test_the_same_map_with_a_far_spawn_really_lands() {
     tn_pal = pal_at(PALETTE);
     tn_mw  = authored(0, 0);
@@ -220,6 +226,7 @@ fn test_the_same_map_with_a_far_spawn_really_lands() {
 // L0 measured that 210 of `starter_01`'s 348 footprint-holding hexes
 // leave a live spawn.  ⚠ This lands on the real thing and asks the
 // question `map_fault` asks: **is what came down still a playable map?**
+#test
 fn test_a_landing_on_an_authored_map_is_still_a_map() {
     tam_pal = pal_at(PALETTE);
     tam_s   = editor_state_new(PALETTE);

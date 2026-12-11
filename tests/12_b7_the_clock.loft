@@ -114,6 +114,7 @@ fn as_u8(n: integer) -> u8 {
     n as u8? ?? 0
 }
 
+#test
 fn test_the_three_scenarios_are_on_disk() {
     for ttt_p in [BARE, WALL, TOWER] {
         assert(file(ttt_p).exists(),
@@ -125,6 +126,7 @@ fn test_the_three_scenarios_are_on_disk() {
 // The phase's gate: three runs, and what separates them
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_clock_separates_and_a_tower_gives_it_back() {
     // ⚠ A session each.  Two scenarios sharing an `EditorState` would
     // share a painted world, and the second one's clock would be
@@ -229,6 +231,7 @@ fn test_the_clock_separates_and_a_tower_gives_it_back() {
 // makes `a-defended-base.keys`'s seal the interesting artefact rather
 // than an arbitrary choice, and it is a rule a player can learn: an
 // entrance is a decision about their own convenience, never a defence.
+#test
 fn test_a_wall_with_a_gate_in_it_buys_nothing() {
     taw = script_run(editor_state_new(PALETTE), gated_base(), SHOTS);
 
@@ -260,6 +263,7 @@ fn gated_base() -> text {
 // scenario whose premise had collapsed rather than as one that
 // measured something.  The band would still be a band, and it might
 // even pass.
+#test
 fn test_the_new_verbs_refuse_to_fail_quietly() {
     ttn_short = script_run(editor_state_new(PALETTE), standing_base(), SHOTS);
     assert(!ttn_short.ok && ttn_short.message.contains("still standing"),
@@ -301,6 +305,7 @@ fn standing_base() -> text {
 // questions: that file asks how many enemies REACH the core, this one
 // asks what they cost the player, and it is the second that sets every
 // clock above.
+#test
 fn test_the_drain_now_scales_with_the_wave() {
     tds_pw = painted_empty();
     for tds_r in -3..=3 {

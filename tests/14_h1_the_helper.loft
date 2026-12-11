@@ -83,11 +83,13 @@ fn play(state: WaveState, pw: PaintedWorld, n: integer) {
 // The roster
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_fresh_run_has_no_crew() {
     taf = wave_state_empty();
     assert(len(taf.crew) == 0, "nobody has been hired: {len(taf.crew)}");
 }
 
+#test
 fn test_a_new_helper_is_alive_whole_and_standing_still() {
     tan = helper_new(4, 1);
 
@@ -101,6 +103,7 @@ fn test_a_new_helper_is_alive_whole_and_standing_still() {
 // `numbers.json` § helper.roster_start / roster_cap — the numbers an
 // eventual ordering mechanic has to respect, stated where they can be
 // read.
+#test
 fn test_the_roster_numbers_are_the_documented_ones() {
     assert(HELPER_ROSTER_START == 2, "two land with the core: {HELPER_ROSTER_START}");
     assert(HELPER_ROSTER_CAP == 6, "and six is the cap: {HELPER_ROSTER_CAP}");
@@ -115,6 +118,7 @@ fn test_the_roster_numbers_are_the_documented_ones() {
 // 2.5 hex/s exactly.  Truncation gives three, and a missing epsilon
 // gives five sometimes and four others — so the ratio over a long run
 // is the only reading that separates all three.
+#test
 fn test_a_helper_covers_five_hexes_every_three_ticks() {
     tah_pw = corridor();
     tah_s  = wave_state_empty();
@@ -132,6 +136,7 @@ fn test_a_helper_covers_five_hexes_every_three_ticks() {
 
 // The same statement as a RATE, against the tick's own duration — so
 // it stays true if the timestep ever changes.
+#test
 fn test_and_that_is_two_and_a_half_hexes_a_second() {
     tat_pw = corridor();
     tat_s  = wave_state_empty();
@@ -152,6 +157,7 @@ fn test_and_that_is_two_and_a_half_hexes_a_second() {
 // ⚠ **The pattern itself**, which is what a bare `floor` gets wrong.
 // 1, 2, 2 repeating; the epsilon-less version goes 1, 2, 1, 2, 2, 1 and
 // arrives at the same place several ticks later.
+#test
 fn test_the_step_pattern_is_one_two_two_repeating() {
     tsp_pw = corridor();
     tsp_s  = wave_state_empty();
@@ -175,6 +181,7 @@ fn test_the_step_pattern_is_one_two_two_repeating() {
 // ⚠ The remainder is KEPT, not discarded — which is what makes the
 // average exact rather than merely close.  Between ticks it is always
 // a fraction of a hex.
+#test
 fn test_the_remainder_is_banked_and_never_exceeds_a_hex() {
     trb_pw = corridor();
     trb_s  = wave_state_empty();
@@ -194,6 +201,7 @@ fn test_the_remainder_is_banked_and_never_exceeds_a_hex() {
 // The chassis it shares with the player
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_helper_stops_at_what_it_cannot_climb() {
     tah_pw = corridor();
     paint(tah_pw, 5, 0, as_u8(WALL));
@@ -211,6 +219,7 @@ fn test_a_helper_stops_at_what_it_cannot_climb() {
 // ⚠ It banks even while blocked, so being stopped costs it distance
 // and not RATE — the tick it is finally pointed somewhere reachable it
 // leaves with whatever it had.
+#test
 fn test_a_blocked_helper_still_banks() {
     tab_pw = corridor();
     paint(tab_pw, 5, 0, as_u8(WALL));
@@ -229,6 +238,7 @@ fn test_a_blocked_helper_still_banks() {
     assert(tab_h2.q > 6, "and it leaves the moment it is pointed away: q = {tab_h2.q}");
 }
 
+#test
 fn test_a_helper_that_arrives_stays_put() {
     tas_pw = corridor();
     tas_s  = wave_state_empty();
@@ -241,6 +251,7 @@ fn test_a_helper_that_arrives_stays_put() {
     assert(helper_arrived(tas_h), "and knows it");
 }
 
+#test
 fn test_a_whole_crew_moves_independently() {
     twc_pw = corridor();
     twc_s  = wave_state_empty();
@@ -259,6 +270,7 @@ fn test_a_whole_crew_moves_independently() {
 // The verbs
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_crew_verbs_drive_a_helper() {
     ttc_src =
         "do toggle_mode\ndo cycle_kind\nclick 0 0\ndo toggle_mode\n"
@@ -275,6 +287,7 @@ fn test_the_crew_verbs_drive_a_helper() {
 
 // ⚠ `numbers.json` § helper.roster_cap is 6, and the runner refuses a
 // seventh rather than quietly holding a crew no base could have.
+#test
 fn test_the_roster_cap_is_enforced() {
     ttr_src = "";
     for ttr_i in 0..HELPER_ROSTER_CAP { ttr_src = ttr_src + "crew {ttr_i} 0\n"; }
@@ -286,6 +299,7 @@ fn test_the_roster_cap_is_enforced() {
            "a seventh is refused: {ttr_over.message}");
 }
 
+#test
 fn test_the_crew_verbs_check_their_arguments() {
     ttv_a = script_run(editor_state_new(PALETTE), "send 0 0 0", SHOTS);
     assert(!ttv_a.ok && ttv_a.message.contains("no helper 0"), "{ttv_a.message}");

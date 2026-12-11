@@ -115,6 +115,7 @@ fn crew_of(state: WaveState, i: integer) -> Helper {
 // ⚠ **The rule is the MAP's, not the player's** — an enemy with room
 // to pass ignores an NPC exactly as it ignores the player (plan 13 V5's
 // negative control, asked of a helper).
+#test
 fn test_in_the_open_a_helper_is_ignored() {
     tio_pw = band();
     tio_s  = wave_state_empty();
@@ -136,6 +137,7 @@ fn test_in_the_open_a_helper_is_ignored() {
 // `vehicle_on(player, …)` and nothing else, so an enemy walked straight
 // over an NPC — which would have made every helper in a corridor safe
 // for the wrong reason.
+#test
 fn test_an_enemy_never_walks_through_a_helper() {
     tan_pw = band();
     tan_s  = wave_state_empty();
@@ -152,6 +154,7 @@ fn test_an_enemy_never_walks_through_a_helper() {
 }
 
 // In a chokepoint an NPC is the same liability the player is.
+#test
 fn test_in_a_corridor_a_helper_pays() {
     tic_pw = corridor();
     tic_s  = wave_state_empty();
@@ -169,6 +172,7 @@ fn test_in_a_corridor_a_helper_pays() {
 // ⚠ The rate is the blocker rate and it is per ATTACKER — one number
 // for the whole player's side, because it is a property of the ENEMY
 // (`numbers.json` § enemy_regular.damage_to_blocker).
+#test
 fn test_the_rate_is_the_same_five_hp_a_second() {
     ttr_pw = corridor();
     ttr_s  = wave_state_empty();
@@ -188,6 +192,7 @@ fn test_the_rate_is_the_same_five_hp_a_second() {
 // each: both take exactly one attacker's worth, and the damage does not
 // pool.  This is what a roster made possible to get wrong — one tally
 // for the whole crew reads identically with one helper in the world.
+#test
 fn test_each_blocker_is_charged_for_its_own_attackers() {
     teb_pw = corridor();
     teb_s  = wave_state_empty();
@@ -208,6 +213,7 @@ fn test_each_blocker_is_charged_for_its_own_attackers() {
 
 // ⚠ And the PLAYER is one of them: a crew member behind the player in
 // the same corridor is not charged for what the player is blocking.
+#test
 fn test_the_player_and_the_crew_are_charged_apart() {
     tpc_pw = corridor();
     tpc_s  = wave_state_empty();
@@ -230,6 +236,7 @@ fn test_the_player_and_the_crew_are_charged_apart() {
 // `numbers.json` § helper.hp is 50 and the blocker rate is 5 HP/s, so a
 // helper alone in a corridor lasts ten seconds — half the player's
 // twenty, which is the same ratio their HP figures are in.
+#test
 fn test_a_blocking_helper_wrecks_on_a_ten_second_clock() {
     tab_pw = corridor();
     tab_s  = wave_state_empty();
@@ -253,6 +260,7 @@ fn test_a_blocking_helper_wrecks_on_a_ten_second_clock() {
 // ⚠⚠ **The phase.**  The wreck stays where it stood, keeps its roster
 // slot, and nothing brings it back — ticked twenty times past its
 // death, it is still down and still there.
+#test
 fn test_a_wrecked_helper_stays_down_where_it_stood() {
     taw_pw = corridor();
     taw_s  = wave_state_empty();
@@ -275,6 +283,7 @@ fn test_a_wrecked_helper_stays_down_where_it_stood() {
 // CORE, whole, because `DESIGN.md` § 8 says vehicle death is never a
 // game-loss.  A helper given that rule would pass every other assertion
 // in this file.
+#test
 fn test_the_player_in_the_same_corridor_comes_back()  {
     tpi_pw = corridor();
     tpi_s  = wave_state_empty();
@@ -296,6 +305,7 @@ fn test_the_player_in_the_same_corridor_comes_back()  {
 
 // It stops working: `helper_salvage` already asked, and this is the
 // assertion that says the tick agrees.
+#test
 fn test_a_wreck_clears_nothing() {
     twc_pw = band();
     twc_s  = wave_state_empty();
@@ -316,6 +326,7 @@ fn test_a_wreck_clears_nothing() {
 }
 
 // It stops driving, even when it was pointed somewhere.
+#test
 fn test_a_wreck_does_not_drive() {
     twd_pw = corridor();
     twd_s  = wave_state_empty();
@@ -336,6 +347,7 @@ fn test_a_wreck_does_not_drive() {
 // ⚠ **And it stops BLOCKING** — the decision § What a wreck is names.
 // An enemy walks over the hex a wreck lies on, so a dead crew member
 // cannot be farmed into a free wall.
+#test
 fn test_a_wreck_is_not_a_wall() {
     twn_pw = corridor();
     twn_s  = wave_state_empty();
@@ -356,6 +368,7 @@ fn test_a_wreck_is_not_a_wall() {
 // The map the rule is built on
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_blocker_map_names_who_is_standing_there() {
     tbm_s = wave_state_empty();
     vehicle_place(tbm_s.player, 4, 0);
@@ -374,12 +387,14 @@ fn test_the_blocker_map_names_who_is_standing_there() {
 // ⚠ A run with no vehicles has an EMPTY map rather than one holding a
 // parked-nowhere player at (0, 0) — the same trap `Vehicle.parked`
 // exists for, arriving one layer up.
+#test
 fn test_a_run_with_nobody_in_it_has_no_blockers() {
     tar_s = wave_state_empty();
     assert(blocker_count(wave_blockers(tar_s)) == 0,
            "nobody is blocking: {blocker_count(wave_blockers(tar_s))}");
 }
 
+#test
 fn test_a_wreck_is_off_the_map() {
     twm_s = wave_state_empty();
     twm_s.crew += [helper_new(5, 0)];

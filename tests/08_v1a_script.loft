@@ -265,6 +265,7 @@ fn twin_state() -> EditorState {
     tw_s
 }
 
+#test
 fn test_a_script_reproduces_the_direct_calls() {
     tas_s = editor_state_new(PALETTE);
     tas_run = script_run(tas_s, GATE_SCRIPT);
@@ -277,6 +278,7 @@ fn test_a_script_reproduces_the_direct_calls() {
 
 // The run the gate compares is not a trivial one — if it were, the
 // comparison above would pass on two empty worlds.
+#test
 fn test_the_gate_run_actually_did_something() {
     tgr_s = editor_state_new(PALETTE);
     tgr_run = script_run(tgr_s, GATE_SCRIPT);
@@ -299,6 +301,7 @@ fn test_the_gate_run_actually_did_something() {
 // The camera is walked through the seam, never assigned — so `at`
 // has to be exact rather than approximately right, and running it
 // twice must not move anything the second time.
+#test
 fn test_at_is_exact_and_repeatable() {
     tae_s = editor_state_new(PALETTE);
 
@@ -316,6 +319,7 @@ fn test_at_is_exact_and_repeatable() {
 // Without the zoom argument the camera moves and the zoom does not
 // — a script that only wants to look somewhere else should not
 // have to restate the zoom it is already on.
+#test
 fn test_at_leaves_the_zoom_alone_when_it_is_not_given() {
     taz_s = editor_state_new(PALETTE);
     tazm_run = script_run(taz_s, "at 0 0 6\nat -4 1");
@@ -325,6 +329,7 @@ fn test_at_leaves_the_zoom_alone_when_it_is_not_given() {
     assert(taz_s.cam.zoom == 6, "zoom untouched");
 }
 
+#test
 fn test_at_refuses_a_zoom_outside_the_range() {
     tar_s = editor_state_new(PALETTE);
     tar_run = script_run(tar_s, "at 0 0 99");
@@ -337,6 +342,7 @@ fn test_at_refuses_a_zoom_outside_the_range() {
 
 // The seam edge-detects, so the runner does nothing special to make
 // this work — which is the point of naming actions rather than keys.
+#test
 fn test_hold_fires_an_edge_action_once() {
     thf_s = editor_state_new(PALETTE);
     thf_run = script_run(thf_s, "hold toggle_mode 5");
@@ -348,6 +354,7 @@ fn test_hold_fires_an_edge_action_once() {
 
 // …and a level-triggered action repeats under the same command,
 // exactly as it does for a player leaning on the key.
+#test
 fn test_hold_repeats_a_level_action() {
     thr_s = editor_state_new(PALETTE);
     thr_run = script_run(thr_s, "hold pan_south 4");
@@ -357,6 +364,7 @@ fn test_hold_repeats_a_level_action() {
 }
 
 // `do` is a TAP: it releases, so the next `do` is a fresh edge.
+#test
 fn test_two_taps_are_two_actions() {
     ttt_s = editor_state_new(PALETTE);
     ttt_run = script_run(ttt_s, "do toggle_mode\ndo toggle_mode");
@@ -367,6 +375,7 @@ fn test_two_taps_are_two_actions() {
 
 // ─── Comments, blanks, whitespace ───────────────────────────────
 
+#test
 fn test_comments_and_blank_lines_are_not_commands() {
     tcb_s = editor_state_new(PALETTE);
     tcb_run = script_run(tcb_s, "# a comment\n\n   \n\t\n  # indented comment\ndo toggle_mode\n");
@@ -376,6 +385,7 @@ fn test_comments_and_blank_lines_are_not_commands() {
     assert(tcb_s.mode == MODE_MARKER, "and it ran");
 }
 
+#test
 fn test_extra_whitespace_is_not_an_error() {
     tew_s = editor_state_new(PALETTE);
     tew_run = script_run(tew_s, "   palette   7   \n\tdo\ttoggle_mode\t");
@@ -390,6 +400,7 @@ fn test_extra_whitespace_is_not_an_error() {
 // not understand reports a green run for a script that did half of
 // what it says.
 
+#test
 fn test_an_unknown_command_is_an_error() {
     tuc_s = editor_state_new(PALETTE);
     tuc_run = script_run(tuc_s, "do toggle_mode\nteleport 4 4\ndo toggle_mode");
@@ -399,6 +410,7 @@ fn test_an_unknown_command_is_an_error() {
     assert(tuc_run.message.contains("teleport"), "and quoting the word: {tuc_run.message}");
 }
 
+#test
 fn test_an_unknown_action_is_an_error() {
     tua_s = editor_state_new(PALETTE);
     tua_run = script_run(tua_s, "do levitate");
@@ -410,6 +422,7 @@ fn test_an_unknown_action_is_an_error() {
 // The key names the GL poll uses must NOT work: naming a key would
 // mean a second table beside `editor_step`'s, and the two would
 // drift.  A script says what the player did.
+#test
 fn test_a_key_name_is_not_an_action() {
     tkn_s = editor_state_new(PALETTE);
     tkn_run = script_run(tkn_s, "do Tab");
@@ -418,6 +431,7 @@ fn test_a_key_name_is_not_an_action() {
     assert(tkn_s.mode == MODE_GROUND, "and nothing happened");
 }
 
+#test
 fn test_a_bad_number_is_an_error() {
     tbn_s = editor_state_new(PALETTE);
 
@@ -431,6 +445,7 @@ fn test_a_bad_number_is_an_error() {
     assert(!tbn_click.ok, "click with a fraction for a hex");
 }
 
+#test
 fn test_a_wrong_argument_count_is_an_error() {
     twa_s = editor_state_new(PALETTE);
 
@@ -443,6 +458,7 @@ fn test_a_wrong_argument_count_is_an_error() {
 
 // A runaway repeat is a typo, not a long run — it must fail rather
 // than wedge the harness.
+#test
 fn test_an_absurd_repeat_is_an_error() {
     tab_s = editor_state_new(PALETTE);
     tab_run = script_run(tab_s, "hold pan_east 100000000");
@@ -453,6 +469,7 @@ fn test_an_absurd_repeat_is_an_error() {
 
 // The run stops where it broke: everything before the bad line has
 // happened, nothing after it has.
+#test
 fn test_a_run_stops_at_the_first_error() {
     trs_s = editor_state_new(PALETTE);
     trs_run = script_run(trs_s, "palette 5\nclick 0 0\nbogus\nclick 4 0");
@@ -466,6 +483,7 @@ fn test_a_run_stops_at_the_first_error() {
 
 // ─── Running from a file ────────────────────────────────────────
 
+#test
 fn test_a_script_runs_from_a_file() {
     tsf_s = editor_state_new(PALETTE);
     tsf_run = script_run_file(tsf_s, "tests/scripts/v1a_smoke.keys");
@@ -483,6 +501,7 @@ fn test_a_script_runs_from_a_file() {
 // A gate that cannot find its script must FAIL, not pass quietly on
 // zero commands — that is the exact shape of green-but-untested
 // this plan exists to catch.
+#test
 fn test_a_missing_script_file_is_an_error() {
     tms_s = editor_state_new(PALETTE);
     tms_run = script_run_file(tms_s, "tests/scripts/does_not_exist.keys");
@@ -499,6 +518,7 @@ fn test_a_missing_script_file_is_an_error() {
 const SAVE_PATH:   text = "tests/actual/v1a_script.json";
 const MARKER_PATH: text = "tests/actual/v1a_script_markers.json";
 
+#test
 fn test_a_script_can_save_and_reload() {
     tsr_s = editor_state_new(PALETTE);
     editor_state_attach(tsr_s, SAVE_PATH, MARKER_PATH);

@@ -43,6 +43,7 @@ fn forget(planet: text, player: text) {
 // ─── It remembers ───────────────────────────────────────────────
 
 // @DRY-107 — a planet opened, changed, saved and opened again is the same
+#test
 fn test_a_planet_remembers_its_ground_and_markers() {
     forget("probe_a", PLANET_PLAYER_DEFAULT);
 
@@ -73,6 +74,7 @@ fn test_a_planet_remembers_its_ground_and_markers() {
 // ⚠⚠ The vacuity control this file needs most: a planet nobody has
 // touched opens EMPTY.  Without it every reading above is satisfied by
 // an implementation that quietly shares one world with everybody.
+#test
 fn test_an_untouched_planet_opens_empty() {
     forget("probe_empty", PLANET_PLAYER_DEFAULT);
     e = editor_state_new(PALETTE);
@@ -84,6 +86,7 @@ fn test_an_untouched_planet_opens_empty() {
 // ⚠ And an UNSAVED change is not remembered — which is the honest cost
 // of JSON over the mmap destination (`persist.loft` § Why this is JSON).
 // If this ever starts failing, the Store migration has landed.
+#test
 fn test_an_unsaved_change_is_not_remembered() {
     forget("probe_unsaved", PLANET_PLAYER_DEFAULT);
     a = editor_state_new(PALETTE);
@@ -103,6 +106,7 @@ fn test_an_unsaved_change_is_not_remembered() {
 // ⚠ This is what makes it PER-PLANET rather than *a save file*: the
 // path is the key, and a test that only ever used one name could not
 // tell the two apart.
+#test
 fn test_two_planets_do_not_see_each_other() {
     forget("probe_one", PLANET_PLAYER_DEFAULT);
     forget("probe_two", PLANET_PLAYER_DEFAULT);
@@ -123,6 +127,7 @@ fn test_two_planets_do_not_see_each_other() {
 // per-planet-per-player, and the player is in the path from the first
 // day precisely so a shared world never has to be retrofitted into a
 // path with no room for a name.
+#test
 fn test_two_players_do_not_see_each_others_planet() {
     forget("probe_shared", "ada");
     forget("probe_shared", "grace");
@@ -144,6 +149,7 @@ fn test_two_players_do_not_see_each_others_planet() {
 // ⚠ A planet's two files sit under its own directory, and the paths are
 // DERIVED — which is what makes a planet a KEY rather than a filename a
 // caller could point anywhere.
+#test
 fn test_the_paths_are_derived_from_the_key() {
     d = planet_dir("kepler", "ada");
     assert(d.starts_with(PLANET_ROOT) && d.contains("kepler") && d.contains("ada")
@@ -157,6 +163,7 @@ fn test_the_paths_are_derived_from_the_key() {
 // ⚠⚠ A name becomes a PATH.  `..` is a directory traversal and a slash
 // writes somewhere nobody will look — both refused BY NAME, and the
 // message says which of the two names was wrong.
+#test
 fn test_a_name_that_would_escape_the_root_is_refused() {
     s = editor_state_new(PALETTE);
     up    = planet_open(s, "../../etc", PLANET_PLAYER_DEFAULT);
@@ -180,6 +187,7 @@ fn test_a_name_that_would_escape_the_root_is_refused() {
 // ─── The command line ───────────────────────────────────────────
 
 // @DRY-109 — `planet=<name>`, and never `--planet`
+#test
 fn test_the_command_line_asks_with_planet_equals() {
     one   = planet_arg(["planet=dryopea"]);
     two   = planet_arg(["script=x", "planet=kepler"]);
@@ -197,6 +205,7 @@ fn test_the_command_line_asks_with_planet_equals() {
 // ground, so it survives; the order that produced it, the roster and
 // the wallet do not.  This is the assertion that goes red if somebody
 // starts persisting a session.
+#test
 fn test_a_planet_keeps_the_wall_and_forgets_the_run() {
     forget("probe_run", PLANET_PLAYER_DEFAULT);
     s = editor_state_new(PALETTE);

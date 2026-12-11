@@ -66,6 +66,7 @@ fn near(got: float, want: float) -> boolean {
 
 // ─── The budget is the baseline PLUS the carry ──────────────────
 
+#test
 fn test_a_first_base_opens_on_the_baseline_alone() {
     tfb = wallet_new();
 
@@ -78,6 +79,7 @@ fn test_a_first_base_opens_on_the_baseline_alone() {
     assert(!wallet_broke(tfb), "and it has not ended before it started");
 }
 
+#test
 fn test_a_carried_base_opens_on_the_baseline_plus_the_carry() {
     tcb = wallet_carrying(CARRY);
 
@@ -98,6 +100,7 @@ fn test_a_carried_base_opens_on_the_baseline_plus_the_carry() {
 // could carry backwards would put the opening budget behind a sign
 // error: `wallet_carrying(-50)` would open a base at 150 that every
 // arithmetic assertion above would still call consistent.
+#test
 fn test_a_negative_carry_is_refused_at_the_door() {
     tnc = wallet_carrying(0.0 - 50.0);
 
@@ -113,6 +116,7 @@ fn test_a_negative_carry_is_refused_at_the_door() {
 // carried 225.3 must leave 125.3 — the baseline-pinned clamp would have
 // stopped the ledger at 200 and left 225.3, which is a base that cannot
 // be made to fall.
+#test
 fn test_the_clamp_is_the_runs_budget_and_not_the_baseline() {
     tcr = wallet_carrying(CARRY);
     wallet_drain(tcr, 300.0);
@@ -130,6 +134,7 @@ fn test_the_clamp_is_the_runs_budget_and_not_the_baseline() {
            "and 300 spent of 425.3 is not broke");
 }
 
+#test
 fn test_the_ledger_still_floors_at_the_runs_budget() {
     tlf = wallet_carrying(CARRY);
     wallet_drain(tlf, 500.0);
@@ -145,6 +150,7 @@ fn test_the_ledger_still_floors_at_the_runs_budget() {
 // ⚠ The other silent site.  A run that carried 225.3 is NOT broke at
 // 200 spent — the baseline-pinned test would have said it was, and
 // `script.loft`'s `fall` verb would have stopped there.
+#test
 fn test_broke_is_the_runs_budget_and_not_the_baseline() {
     tbr = wallet_carrying(CARRY);
     wallet_drain(tbr, WALLET_STARTING_POINTS);
@@ -168,6 +174,7 @@ fn test_broke_is_the_runs_budget_and_not_the_baseline() {
 // zero, and — the assertion the old code fails — the colour at the
 // BASELINE is no longer the full one, because 200 of 425 is a wallet
 // most of the way down rather than a full one.
+#test
 fn test_the_ramp_spans_the_runs_budget_and_not_the_baseline() {
     trs   = wallet_carrying(CARRY);
     trs_b = floor(wallet_budget(trs)) as integer? ?? 0;
@@ -191,6 +198,7 @@ fn test_the_ramp_spans_the_runs_budget_and_not_the_baseline() {
 
 // ⚠ And it is still a ramp over the carried span rather than a switch:
 // one way, all the way down, over every reachable value.
+#test
 fn test_the_carried_ramp_is_monotone_over_its_whole_span() {
     tcm   = wallet_carrying(CARRY);
     tcm_b = floor(wallet_budget(tcm)) as integer? ?? 0;

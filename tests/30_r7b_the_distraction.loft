@@ -225,6 +225,7 @@ fn r7_walk(metres: float, ticks: integer,
 // equality is a statement about walking in a straight line.  A mob that
 // never noticed the heap satisfies the first half perfectly.
 // @DRY-214 — a mob turns four hexes off its line and comes back on its rule
+#test
 fn test_a_detour_keeps_the_rule_and_the_body_together() {
     tad_got = r7_walk(1.5, 22, false);
     assert(tad_got.0 == 0 && tad_got.1 > 0,
@@ -245,6 +246,7 @@ fn test_a_detour_keeps_the_rule_and_the_body_together() {
 // cost one, *nothing moved* is equal too, and FURTHER is the one a lure
 // can produce.
 // @DRY-211 — the three things a step can do, and what each owes
+#test
 fn test_a_hex_away_from_the_anchor_costs_two() {
     assert(errand_hex_cost(9, 8) == 0, "closer is free");
     assert(errand_hex_cost(9, 9) == 1, "a sidestep costs one");
@@ -266,6 +268,7 @@ fn test_a_hex_away_from_the_anchor_costs_two() {
 // player standing on the heap's own hex cannot make a lure, and an empty
 // hex with a player on it is not one either.
 // @DRY-212 — what the player LEFT, and never the player
+#test
 fn test_only_the_ground_can_lure() {
     tog_row = errand_role_of(ROLE_HAUL);
     tog_e   = Enemy { q: 8, r: 4, kind: as_u8(ENEMY_KIND_REGULAR),
@@ -309,6 +312,7 @@ fn test_only_the_ground_can_lure() {
 // than the bag — so a theft that flipped it would put the body on a
 // different leg from its own rule, permanently and silently.
 // @DRY-213 — the heap comes off the ground and the bag is untouched
+#test
 fn test_a_theft_is_not_a_leg() {
     tat_got = r7_walk(1.5, 12, false);
     assert(tat_got.3 == (ERRAND_BAG_EMPTY as integer),
@@ -327,6 +331,7 @@ fn test_a_theft_is_not_a_leg() {
 // map and the player could have picked up instead.  A heap the player
 // left is the second kind.
 // @DRY-215 — carried, delivered, or dropped where the thief fell
+#test
 fn test_a_stolen_load_is_conserved() {
     // ⚠⚠ **Kill the thief and the heap is on the ground again** — the
     // counter-play the theft is worth having, and the player still has
@@ -400,6 +405,7 @@ fn test_a_stolen_load_is_conserved() {
 //
 // ⚠ And a row with no lure pays nothing, which is why the 932 gate
 // measurements did not move.
+#test
 fn test_the_bound_pays_for_the_reach() {
     ttb_pal = load_palette(PALETTE);
     ttb_pw  = r7_world();
@@ -438,6 +444,7 @@ fn test_the_bound_pays_for_the_reach() {
 
 // ⚠⚠ **A LURE IS A ROW AND THE TABLE IS INDEXED** — `@X333`'s rule with
 // its third subject, after the roles and the places.
+#test
 fn test_the_lure_table_is_a_table() {
     assert(len(errand_lures()) == LURE_KIND_COUNT,
            "the table has {len(errand_lures())} rows and LURE_KIND_COUNT "

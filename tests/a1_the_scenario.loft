@@ -74,6 +74,7 @@ fn a1_session(tag: text) -> EditorState {
 // ─── The cut, on text alone ─────────────────────────────────────
 
 // @DRY-079 — a scenario is cut at its first `tick`
+#test
 fn test_a_position_is_the_prefix_before_the_first_tick() {
     tap = scenario_position(TOY);
     assert(tap == "# a toy\npalette 5\ndrag -2 -2 2 2\ncount painted 13 13",
@@ -87,6 +88,7 @@ fn test_a_position_is_the_prefix_before_the_first_tick() {
            + "({tap.size()} vs {TOY.size()})");
 }
 
+#test
 fn test_a_script_with_no_tick_comes_back_whole() {
     twn_src = "palette 5\nclick 0 0\ncount painted 1 1\n";
     // `split('\n')` on a trailing newline yields a final empty line,
@@ -96,6 +98,7 @@ fn test_a_script_with_no_tick_comes_back_whole() {
 }
 
 // @DRY-080 — the two verbs that advance the simulation, and the near misses
+#test
 fn test_the_two_advancing_verbs_and_no_others() {
     assert(scenario_advances("tick"), "`tick` advances the simulation");
     assert(scenario_advances("fall"), "`fall` advances the simulation");
@@ -109,6 +112,7 @@ fn test_the_two_advancing_verbs_and_no_others() {
     assert(!scenario_advances(""),      "a blank or comment line is not a command");
 }
 
+#test
 fn test_a_comment_that_says_tick_is_still_a_comment() {
     tct = scenario_position("palette 5\n# tick 500 would go here\nclick 0 0\ntick 1\n");
     assert(tct == "palette 5\n# tick 500 would go here\nclick 0 0",
@@ -123,6 +127,7 @@ fn test_a_comment_that_says_tick_is_still_a_comment() {
 // form opens a MAP called `x` and looks like a working launch while
 // doing it.  These assertions are what pin the form that survives.
 // @DRY-081 — `script=<name>` names a scenario; a bare word names a map
+#test
 fn test_a_command_line_names_a_scenario_or_a_map_and_never_both_ways() {
     tac_none: vector<text> = [];
     assert(scenario_arg(tac_none) == "", "no arguments asks for no scenario");
@@ -153,6 +158,7 @@ fn test_a_command_line_names_a_scenario_or_a_map_and_never_both_ways() {
 // ─── The lookup ─────────────────────────────────────────────────
 
 // @DRY-082 — a bare name is looked up; a `.keys` path is used as given
+#test
 fn test_a_bare_name_and_its_path_find_the_same_file() {
     assert(scenario_path("a-base-that-plays-its-list")
            == "tests/scripts/a-base-that-plays-its-list.keys",
@@ -166,6 +172,7 @@ fn test_a_bare_name_and_its_path_find_the_same_file() {
 }
 
 // @DRY-083 — the stem a scenario's map slot is named after
+#test
 fn test_a_stem_is_what_a_map_slot_is_named_after() {
     assert(scenario_stem("an-island") == "an-island", "a bare name is its own stem");
     assert(scenario_stem("tests/gl/an-island.keys") == "an-island",
@@ -178,6 +185,7 @@ fn test_a_stem_is_what_a_map_slot_is_named_after() {
 // its scenario and quietly opened an empty world.  `validate.loft`
 // § The gate checks itself first, one layer out.
 // @DRY-084 — a scenario that is not there is a NAMED failure
+#test
 fn test_a_missing_scenario_is_a_named_failure_not_an_empty_world() {
     tam_s   = a1_session("missing");
     tam_run = scenario_open(tam_s, "no-such-scenario-anywhere", SHOTS);
@@ -189,6 +197,7 @@ fn test_a_missing_scenario_is_a_named_failure_not_an_empty_world() {
     assert(painted_count(tam_s.pw) == 0, "nothing was authored into the session");
 }
 
+#test
 fn test_no_scenario_at_all_is_a_green_empty_run() {
     tns_s   = a1_session("none");
     tns_run = scenario_open(tns_s, "", SHOTS);
@@ -204,6 +213,7 @@ fn test_no_scenario_at_all_is_a_green_empty_run() {
 // whose whole point is that it runs on its own once poked, so its
 // position is the base BEFORE the poke — armed, crewed, and still.
 // @DRY-078 — a scenario opens as a position, not as an end
+#test
 fn test_a_real_scenario_opens_as_its_base_with_the_clock_stopped() {
     tar_s   = a1_session("real");
     tar_run = scenario_open(tar_s, "a-base-that-plays-its-list", SHOTS);
@@ -232,6 +242,7 @@ fn test_a_real_scenario_opens_as_its_base_with_the_clock_stopped() {
     assert(alive_count(tar_run.play.wave) == 0, "with nothing on the ground yet");
 }
 
+#test
 fn test_the_end_state_is_the_thing_a_position_is_not() {
     // The control for the decision itself (`@X263`): the same file
     // played WHOLE is a different world, so "position" and "end
@@ -255,6 +266,7 @@ fn test_the_end_state_is_the_thing_a_position_is_not() {
 // function is a copy ([loft#894]) — get that backwards and the window
 // would tick a game nobody can see, showing a base frozen at t0 for
 // ever.
+#test
 fn test_the_game_taken_off_the_run_is_the_game_that_plays() {
     ttg_s   = a1_session("adopt");
     ttg_run = scenario_open(ttg_s, "a-base-that-plays-its-list", SHOTS);
@@ -275,6 +287,7 @@ fn test_the_game_taken_off_the_run_is_the_game_that_plays() {
 // one.  This is the scenario's own poke, replayed through the
 // adopted game — drive out to the spawn marker eighteen hexes from
 // home, and the list starts.
+#test
 fn test_an_opened_scenario_can_be_played_on_from_where_it_stopped() {
     tao_s   = a1_session("playon");
     tao_run = scenario_open(tao_s, "a-base-that-plays-its-list", SHOTS);
@@ -304,6 +317,7 @@ fn test_an_opened_scenario_can_be_played_on_from_where_it_stopped() {
 //
 // ⚠ Paired with its own vacuity control: an empty position reads t0
 // too, so the sweep also counts what the positions AUTHORED.
+#test
 fn test_every_scenario_in_the_tree_opens_at_t0() {
     tes_dirs  = ["tests/scripts", "tests/gl"];
     tes_files = 0;
@@ -336,6 +350,7 @@ fn test_every_scenario_in_the_tree_opens_at_t0() {
 
 // The other half of the same control: the cut has to REMOVE
 // something, and what it removed has to be the simulation.
+#test
 fn test_the_cut_removes_a_tick_from_the_scenarios_that_have_one() {
     tcr_cut  = 0;
     tcr_kept = 0;

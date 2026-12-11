@@ -21,12 +21,14 @@ use markers::*;
 
 // ─── Availability flags ─────────────────────────────────────────
 
+#test
 fn test_history_empty_cannot_undo_or_redo() {
     teh_h = history_empty();
     assert(!history_can_undo(teh_h), "fresh history has no undo");
     assert(!history_can_redo(teh_h), "fresh history has no redo");
 }
 
+#test
 fn test_after_push_can_undo_cannot_redo() {
     tap_h = history_empty();
     tap_e = undo_entry_empty();
@@ -36,6 +38,7 @@ fn test_after_push_can_undo_cannot_redo() {
     assert(!history_can_redo(tap_h), "after push: no redo branch");
 }
 
+#test
 fn test_after_undo_can_redo() {
     tau_h  = history_empty();
     tau_pw = painted_empty();
@@ -56,6 +59,7 @@ fn paint_and_record_helper(h: History, pw: PaintedWorld, q: integer, r: integer,
     history_push(h, parh_stroke);
 }
 
+#test
 fn test_paint_noop_records_nothing() {
     tpn_stroke = undo_entry_empty();
     tpn_pw     = painted_empty();
@@ -65,6 +69,7 @@ fn test_paint_noop_records_nothing() {
            "painting same kind records no delta");
 }
 
+#test
 fn test_paint_change_records_delta() {
     tpc_stroke = undo_entry_empty();
     tpc_pw     = painted_empty();
@@ -78,6 +83,7 @@ fn test_paint_change_records_delta() {
     assert(lookup_painted(tpc_pw, 0, 0) == 5 as u8, "world updated");
 }
 
+#test
 fn test_undo_paint_restores_prior() {
     tupr_h  = history_empty();
     tupr_pw = painted_empty();
@@ -89,6 +95,7 @@ fn test_undo_paint_restores_prior() {
     assert(lookup_painted(tupr_pw, 3, 3) == 0 as u8, "unpainted after undo");
 }
 
+#test
 fn test_redo_paint_restores_change() {
     trpr_h  = history_empty();
     trpr_pw = painted_empty();
@@ -103,6 +110,7 @@ fn test_redo_paint_restores_change() {
 
 // ─── paint_line_and_record (multi-hex stroke = 1 entry) ─────────
 
+#test
 fn test_paint_line_records_all_hexes() {
     tpla_stroke = undo_entry_empty();
     tpla_pw     = painted_empty();
@@ -116,6 +124,7 @@ fn test_paint_line_records_all_hexes() {
     assert(lookup_painted(tpla_pw, 3, 0) == 5 as u8, "last endpoint painted");
 }
 
+#test
 fn test_undo_paint_line_restores_entire_stroke() {
     tupl_h  = history_empty();
     tupl_pw = painted_empty();
@@ -133,6 +142,7 @@ fn test_undo_paint_line_restores_entire_stroke() {
 
 // ─── Marker place / remove + record ─────────────────────────────
 
+#test
 fn test_place_spawn_and_record_one_entry() {
     tpse_h  = history_empty();
     tpse_mw = marker_empty();
@@ -141,6 +151,7 @@ fn test_place_spawn_and_record_one_entry() {
     assert(history_can_undo(tpse_h),    "undo entry recorded");
 }
 
+#test
 fn test_undo_place_spawn_removes_marker() {
     tups_h  = history_empty();
     tups_pw = painted_empty();
@@ -150,6 +161,7 @@ fn test_undo_place_spawn_removes_marker() {
     assert(marker_count(tups_mw) == 0, "undo removed the marker");
 }
 
+#test
 fn test_remove_marker_and_record_one_entry() {
     trm_h  = history_empty();
     trm_mw = marker_empty();
@@ -159,6 +171,7 @@ fn test_remove_marker_and_record_one_entry() {
     assert(history_can_undo(trm_h),       "undo entry recorded");
 }
 
+#test
 fn test_undo_remove_restores_marker() {
     turm_h  = history_empty();
     turm_pw = painted_empty();
@@ -171,6 +184,7 @@ fn test_undo_remove_restores_marker() {
            "undo restored the original direction");
 }
 
+#test
 fn test_remove_missing_marker_is_noop() {
     trmn_h  = history_empty();
     trmn_mw = marker_empty();
@@ -181,6 +195,7 @@ fn test_remove_missing_marker_is_noop() {
 
 // ─── clear_and_record (full-state snapshot) ─────────────────────
 
+#test
 fn test_clear_and_record_captures_everything() {
     tcr_h  = history_empty();
     tcr_pw = painted_empty();
@@ -207,6 +222,7 @@ fn test_clear_and_record_captures_everything() {
     assert(marker_direction(tcr_mw, 10, 0) == 2 as u8, "marker direction restored");
 }
 
+#test
 fn test_clear_empty_world_records_noop() {
     tce_h  = history_empty();
     tce_pw = painted_empty();
@@ -220,6 +236,7 @@ fn test_clear_empty_world_records_noop() {
 
 // ─── reload_and_record (3-way diff) ─────────────────────────────
 
+#test
 fn test_reload_records_disappeared_hex() {
     trrh_h  = history_empty();
     trrh_cur_pw = painted_empty();
@@ -238,6 +255,7 @@ fn test_reload_records_disappeared_hex() {
            "undo of reload restored the disappeared hex");
 }
 
+#test
 fn test_reload_records_appeared_hex() {
     trah_h  = history_empty();
     trah_cur_pw = painted_empty();
@@ -257,6 +275,7 @@ fn test_reload_records_appeared_hex() {
            "undo of reload removed the appeared hex");
 }
 
+#test
 fn test_reload_records_kind_change() {
     trkc_h  = history_empty();
     trkc_cur_pw = painted_empty();
@@ -275,6 +294,7 @@ fn test_reload_records_kind_change() {
            "undo of reload restored the prior kind");
 }
 
+#test
 fn test_reload_records_marker_diff() {
     trmd_h  = history_empty();
     trmd_cur_pw = painted_empty();
@@ -296,6 +316,7 @@ fn test_reload_records_marker_diff() {
     assert(!has_marker(trmd_mw_after, 2, 2), "undo removed (2,2)");
 }
 
+#test
 fn test_reload_identical_state_no_entry() {
     // If current and loaded are byte-for-byte identical, reload
     // is a no-op — no undo entry pushed.
@@ -312,6 +333,7 @@ fn test_reload_identical_state_no_entry() {
            "reload onto identical state records no-op");
 }
 
+#test
 fn test_new_action_after_undo_discards_redo() {
     tnau_h  = history_empty();
     tnau_pw = painted_empty();

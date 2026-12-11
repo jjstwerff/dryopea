@@ -60,6 +60,7 @@ fn play(src: text) -> EditorState {
 // ⚠ A field the emitter forgot fails here and NAMES itself, because S0
 // compares field by field — which is the phase-ordering argument made
 // concrete for the third time.
+#test
 fn test_every_scenario_survives_the_round_trip() {
     tes_pal = pal();
     tes_n = 0;
@@ -119,6 +120,7 @@ fn test_every_scenario_survives_the_round_trip() {
 // both blind to the same thing.  These build a state the corpus does
 // NOT contain and check it survives — the fields no shipped scenario
 // happens to exercise.
+#test
 fn test_the_fields_no_scenario_exercises_survive_too() {
     tfn_head = "flag 0 0 target 0\nflag 4 0 tower 0\n"
              + "palette 5\nclick 1 0\nclick 2 0\nclick 6 0\n";
@@ -170,6 +172,7 @@ fn test_the_fields_no_scenario_exercises_survive_too() {
 // emitter handles what the simulation produces rather than only what a
 // script authors — bodies on the ground, banked charge, spent shots,
 // part-walked movement.
+#test
 fn test_a_state_the_simulation_produced_survives() {
     tas_src = file("{SCRIPTS}/a-defended-base.keys").content() ?? "";
     assert(tas_src != "", "the scenario is readable");
@@ -198,6 +201,7 @@ fn test_a_state_the_simulation_produced_survives() {
 // ticks, which is what keeps a captured fixture out of the golden trap:
 // it says what the world IS, and there is nothing derived in it to go
 // stale.
+#test
 fn test_the_output_is_a_setup_and_not_a_recording() {
     tos_a = editor_state_new(PALETTE);
     tos_run = script_run(tos_a,
@@ -212,6 +216,7 @@ fn test_the_output_is_a_setup_and_not_a_recording() {
 
 // ⚠ The origin rides along as a comment the runner ignores, which is
 // what makes a captured fixture explicable a year later.
+#test
 fn test_the_origin_is_recorded() {
     tor_a = editor_state_new(PALETTE);
     tor_run = script_run(tor_a, "palette 5\nclick 1 0\n", SHOTS);
@@ -226,6 +231,7 @@ fn test_the_origin_is_recorded() {
 // ⚠ **Only what is NOT neutral.**  A healthy robot free to walk needs
 // no line but its placement, so a captured fixture reads as the
 // situation rather than as a dump of every field.
+#test
 fn test_a_neutral_enemy_emits_one_line() {
     tan_a = editor_state_new(PALETTE);
     tan_run = script_run(tan_a, "palette 5\nclick 1 0\nplace 5 0 robot 3\n", SHOTS);

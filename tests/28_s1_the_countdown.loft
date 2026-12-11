@@ -54,6 +54,7 @@ fn based(pw: PaintedWorld, mw: MarkerWorld) -> WaveState {
 
 // **On the core, not beside it** — and the control is the hex where a
 // beacon is bought, which is a different interaction and must stay one.
+#test
 fn test_inside_the_core_is_its_own_hex() {
     tic_v = vehicle_empty();
     assert(!vehicle_in_core(tic_v, core_at(0, 0)),
@@ -78,6 +79,7 @@ fn test_inside_the_core_is_its_own_hex() {
 // tick is not one of them: a countdown that fired on the tick it started
 // would make the duration a lie at any tick length where one tick covers
 // it.
+#test
 fn test_the_countdown_is_nine_ticks_and_the_arming_tick_is_not_one() {
     tcn_sc = scramble_new();
     assert(!scramble_counting(tcn_sc) && !scramble_gone(tcn_sc),
@@ -103,6 +105,7 @@ fn test_the_countdown_is_nine_ticks_and_the_arming_tick_is_not_one() {
 
 // ⚠ The arithmetic behind the nine, stated so a tuning change fails
 // here rather than in a scenario's tick count.
+#test
 fn test_six_seconds_is_a_whole_number_of_ticks() {
     tss_units = clock_units_from_seconds(LAUNCH_COUNTDOWN_SECONDS);
     assert(tss_units == TICK_STEP_UNITS * 9,
@@ -115,6 +118,7 @@ fn test_six_seconds_is_a_whole_number_of_ticks() {
 // ⚠⚠ **EXITING CANCELS, AND CANCELLING RESETS** — `DESIGN.md` § 4's own
 // word.  A player who steps out at five seconds and back in starts from
 // six again; there is no banked progress.
+#test
 fn test_stepping_out_cancels_and_resets() {
     tso_sc = scramble_new();
     scramble_step(tso_sc, true, TICK_STEP_UNITS);          // arm
@@ -145,6 +149,7 @@ fn test_stepping_out_cancels_and_resets() {
 
 // ⚠ Once gone, gone: a second call answers false rather than firing
 // again, which is what makes the manifest a conservation (S3).
+#test
 fn test_it_fires_once() {
     tfo_sc = scramble_new();
     scramble_step(tfo_sc, true, TICK_STEP_UNITS);
@@ -157,6 +162,7 @@ fn test_it_fires_once() {
 
 // ⚠ A player who never goes in never leaves — the whole of `@X293` in
 // one reading.
+#test
 fn test_a_player_who_stays_out_is_never_launched() {
     tps_sc = scramble_new();
     for tps_i in 1..=200 {
@@ -173,6 +179,7 @@ fn test_a_player_who_stays_out_is_never_launched() {
 // **The whole mechanism through `wave_tick`**, because the position is
 // read off the vehicle AFTER it has moved and a test that called
 // `scramble_step` by hand would measure the arithmetic and not the game.
+#test
 fn test_driving_in_and_staying_launches() {
     tdi_pw = painted_empty();
     tdi_mw = marker_empty();
@@ -200,6 +207,7 @@ fn test_driving_in_and_staying_launches() {
 // says the position is a place you STAY rather than one you cross.  S0
 // measured that a marker is not terrain, so driving over the core is
 // exactly what a player does by accident.
+#test
 fn test_driving_through_does_not_launch() {
     tdt_pw = painted_empty();
     tdt_mw = marker_empty();
