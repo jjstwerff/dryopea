@@ -27,6 +27,7 @@ use render::*;
 
 // ─── Save indicator ─────────────────────────────────────────────
 
+#test
 fn test_save_indicator_clean_paints_green() {
     tsic_cv = canvas(32, 32, 0x000000);
     render_save_indicator(tsic_cv, false, 16, 16);
@@ -35,6 +36,7 @@ fn test_save_indicator_clean_paints_green() {
            "clean indicator paints green at the centre");
 }
 
+#test
 fn test_save_indicator_dirty_paints_amber() {
     tsid_cv = canvas(32, 32, 0x000000);
     render_save_indicator(tsid_cv, true, 16, 16);
@@ -43,6 +45,7 @@ fn test_save_indicator_dirty_paints_amber() {
            "dirty indicator paints amber at the centre");
 }
 
+#test
 fn test_save_indicator_dirty_and_clean_differ() {
     tsidc_cv_a = canvas(32, 32, 0x000000);
     tsidc_cv_b = canvas(32, 32, 0x000000);
@@ -52,6 +55,7 @@ fn test_save_indicator_dirty_and_clean_differ() {
            "clean and dirty indicators paint distinct centre colours");
 }
 
+#test
 fn test_save_indicator_has_border() {
     // The white outline should appear on the perimeter — sample
     // a pixel just outside the fill to confirm it's not still
@@ -64,6 +68,7 @@ fn test_save_indicator_has_border() {
            "indicator paints a non-black pixel on its border");
 }
 
+#test
 fn test_save_indicator_does_not_paint_far_pixels() {
     // The dot should be local — distant pixels stay at the
     // canvas background colour.
@@ -76,6 +81,7 @@ fn test_save_indicator_does_not_paint_far_pixels() {
 
 // ─── Hover preview render ───────────────────────────────────────
 
+#test
 fn test_hover_preview_paints_hovered_hex_as_active() {
     // Hover at the origin hex of an empty world; preview with
     // grass (kind 5).  The hex centre should now be grass-colour
@@ -92,6 +98,7 @@ fn test_hover_preview_paints_hovered_hex_as_active() {
            "preview paints hovered hex in the active palette colour");
 }
 
+#test
 fn test_hover_preview_differs_from_plain_render() {
     thpd_cam = camera_default();
     thpd_pw  = painted_empty();
@@ -103,6 +110,7 @@ fn test_hover_preview_differs_from_plain_render() {
            "preview changes the hovered hex colour vs the plain render");
 }
 
+#test
 fn test_hover_preview_local_to_hovered_hex() {
     // A pixel FAR from the hovered hex should be unchanged.
     thpl_cam = camera_default();
@@ -117,6 +125,7 @@ fn test_hover_preview_local_to_hovered_hex() {
            "preview leaves distant pixels at the sea colour");
 }
 
+#test
 fn test_hover_preview_different_actives_paint_different_colours() {
     // Same hover hex, different active palette → different
     // centre pixel.  Confirms the active argument actually
@@ -134,6 +143,7 @@ fn test_hover_preview_different_actives_paint_different_colours() {
            "sand and grass previews paint different centre colours");
 }
 
+#test
 fn test_hover_preview_overlays_existing_paint() {
     // Hover an already-painted hex (grass) while sea is active.
     // The preview should now show sea on that hex, since
@@ -160,6 +170,7 @@ fn test_hover_preview_overlays_existing_paint() {
 // here we just confirm the composition produces an entirely
 // empty editor world.
 
+#test
 fn test_clear_all_factories_produce_empty_state() {
     tcaf_pw  = painted_empty();
     tcaf_mw  = marker_empty();
@@ -170,6 +181,7 @@ fn test_clear_all_factories_produce_empty_state() {
     assert(tcaf_cam.pos.r == 0,         "fresh camera at origin r=0");
 }
 
+#test
 fn test_clear_all_drops_existing_data() {
     // Sanity check that re-binding the locals (the pattern Ctrl+N
     // uses in main.loft) doesn't leak the old data into the new

@@ -153,6 +153,7 @@ fn first(state: WaveState) -> Enemy {
 // ⚠ Both cases use the SAME geometry and differ only in the painted
 // kind, so what separates them is the two metres between the palette's
 // two structure heights and nothing else.
+#test
 fn test_a_tower_kills_through_a_wall() {
     tak_t  = out(0, 10);
     tak_pw = island(tak_t, out(0, 3), WALL);
@@ -163,6 +164,7 @@ fn test_a_tower_kills_through_a_wall() {
            "three shots through a 3 m wall kill a 30 HP robot: {why(tak_t, out(0, 3), WALL)}");
 }
 
+#test
 fn test_and_never_through_a_wall_high() {
     tan_t  = out(0, 10);
     tan_pw = island(tan_t, out(0, 3), WALL_HIGH);
@@ -180,6 +182,7 @@ fn test_and_never_through_a_wall_high() {
 // capacitor holds.  A tower that decayed while blind would go black
 // having never hit anything, which is a timer wearing a magazine's
 // name.
+#test
 fn test_a_blocked_tower_spends_neither_budget_nor_charge() {
     tab_t  = out(0, 10);
     tab_pw = island(tab_t, out(0, 3), WALL_HIGH);
@@ -200,6 +203,7 @@ fn test_a_blocked_tower_spends_neither_budget_nor_charge() {
 // banked — which is the burst `tests/12_b5a_tower.loft` § the charge
 // already refused for an empty field, and would be worse here because
 // now it would be a budget too.
+#test
 fn test_and_the_line_opening_buys_exactly_one_shot() {
     tal_t  = out(0, 10);
     tal_s  = one_robot(tal_t);
@@ -225,12 +229,14 @@ fn test_and_the_line_opening_buys_exactly_one_shot() {
 // the form "this kind blocks and that one does not" fails both of
 // these at once.  The ray is 5.5 m over the first obstacle and 2.5 m
 // over the second; the kinds are the wrong way round on purpose.
+#test
 fn test_a_wall_high_beside_the_tower_does_not_block() {
     twh_t = out(0, 10);
     assert(sees(twh_t, out(0, 1), WALL_HIGH),
            "the shot is still 5.5 m up one hex out: {why(twh_t, out(0, 1), WALL_HIGH)}");
 }
 
+#test
 fn test_and_a_plain_wall_near_the_target_does() {
     tpw_t = out(0, 10);
     assert(!sees(tpw_t, out(0, 7), WALL),
@@ -247,12 +253,14 @@ fn test_and_a_plain_wall_near_the_target_does() {
 // It is the "sealing is punished rather than forbidden" rule arriving
 // from a direction nobody wrote down — seal the perimeter and the
 // besiegers stand where the towers cannot help.
+#test
 fn test_a_tower_one_hex_behind_its_wall_covers_the_besieger() {
     tob_w = out(0, 1);
     assert(sees(out(0, 2), tob_w, WALL),
            "the shot crosses the wall at 3.5 m: {why(out(0, 2), tob_w, WALL)}");
 }
 
+#test
 fn test_and_two_hexes_behind_it_does_not() {
     ttb_w = out(0, 2);
     assert(!sees(out(0, 3), ttb_w, WALL),
@@ -268,6 +276,7 @@ fn test_and_two_hexes_behind_it_does_not() {
 // Nothing here needs to change when plan 02's slope solver lands — the
 // rule already reads the height.  This assertion is what turns red on
 // that day and points at the paragraph.
+#test
 fn test_steep_rock_blocks_nothing_because_terrain_has_no_height_yet() {
     tsr_t = out(0, 10);
     assert(painted_height_of(pal(), island(tsr_t, out(0, 3), STEEP_ROCK), 3, 0) == 0.0,
@@ -286,6 +295,7 @@ fn test_steep_rock_blocks_nothing_because_terrain_has_no_height_yet() {
 // on 3 m of wall lifts its eye to 9 m, and the same `wall_high` that
 // blinded it from the ground is now under the shot.  Nothing in
 // `tower.loft` knows what elevation is.
+#test
 fn test_a_tower_on_high_ground_sees_over_what_blinded_it() {
     tah_t  = out(0, 10);
     tah_ob = out(0, 3);
@@ -310,6 +320,7 @@ fn test_a_tower_on_high_ground_sees_over_what_blinded_it() {
 // so its own wall is not in front of it; an enemy stands ON its hex, so
 // the ground under its feet is not between them.  Here both hexes are
 // 5 m of `wall_high` and the line between them is empty.
+#test
 fn test_neither_the_tower_nor_the_target_stands_in_its_own_way() {
     tnt_t  = out(0, 10);
     tnt_pw = painted_empty();
@@ -322,6 +333,7 @@ fn test_neither_the_tower_nor_the_target_stands_in_its_own_way() {
            + "{tower_sight_fault(pal(), tnt_pw, height_layer_empty(), core(), tnt_t, ENEMY_HEIGHT_METRES)}");
 }
 
+#test
 fn test_an_adjacent_enemy_is_always_visible() {
     taa_pw = painted_empty();
     paint(taa_pw, 0, 0, as_u8(WALL_HIGH));
@@ -337,6 +349,7 @@ fn test_an_adjacent_enemy_is_always_visible() {
 // along one axis and wrong along the rest, and a fixture that only
 // looked east would call it green.  The obstacle is stepped out with
 // `lat_neighbour` in all six directions and must block in all six.
+#test
 fn test_the_sight_line_is_the_same_in_every_direction() {
     for tsl_d in 0..6 {
         tsl_t  = out(tsl_d, 10);
@@ -358,6 +371,7 @@ fn test_the_sight_line_is_the_same_in_every_direction() {
 // zone shut (`ENEMY_MOVEMENT.md` § Bodies are terrain) also puts the
 // kill zone out of sight.  Four bodies are 2.0 m and the shot crosses
 // at 4.5 m; ten are 5.0 m and it does not.
+#test
 fn test_a_pile_of_bodies_eventually_blinds_the_tower() {
     tap_t  = out(0, 10);
     tap_pw = island(tap_t, out(0, 3), GRASS);
@@ -377,6 +391,7 @@ fn test_a_pile_of_bodies_eventually_blinds_the_tower() {
 // ⚠ And a pile ADDS to what it sits on, the same arithmetic
 // `hex_height` uses everywhere: one body on a `wall` is 3.5 m, which is
 // enough to blind a tower a `wall` alone would not have.
+#test
 fn test_a_body_on_a_wall_is_the_wall_plus_the_body() {
     tbw_t  = out(0, 6);
     tbw_pw = island(tbw_t, out(0, 3), WALL);
@@ -400,6 +415,7 @@ fn test_a_body_on_a_wall_is_the_wall_plus_the_body() {
 // A blind tower has no target at all — the same answer an empty field
 // gives, and `wave_fire` treats them the same on purpose: a shot not
 // fired is a shot not spent, whatever the reason.
+#test
 fn test_a_blind_tower_picks_nobody() {
     tbp_t  = out(0, 10);
     tbp_pw = island(tbp_t, out(0, 3), WALL_HIGH);
@@ -412,6 +428,7 @@ fn test_a_blind_tower_picks_nobody() {
 // picked it would hold its fire while a target it could hit walked in.
 // Both roster orders, because plan 08 replays written-down runs and
 // the answer has to be a property of the world.
+#test
 fn test_it_shoots_past_a_blocked_enemy_at_one_it_can_see() {
     tsp_ob   = out(0, 3);
     tsp_near = out(0, 4);       // just behind the wall_high — blind
@@ -458,6 +475,7 @@ fn test_it_shoots_past_a_blocked_enemy_at_one_it_can_see() {
 // without killing (B4: `wave_deaths` is the one death path).  So this
 // target survives all thirty and the count is the tower's, not the
 // corpse's.
+#test
 fn test_a_tower_fires_its_budget_and_then_goes_black() {
     taf_s  = one_robot(out(0, 3));
     taf_pw = island(out(0, 3), out(0, 2), GRASS);
@@ -480,6 +498,7 @@ fn test_a_tower_fires_its_budget_and_then_goes_black() {
 // A per-shot float debt that accumulated (which is what B5a's missing
 // epsilon did) would push the thirtieth shot a tick late and nothing
 // else in this file would notice.
+#test
 fn test_the_last_shot_lands_on_the_tick_the_arithmetic_says() {
     for tls_n in [44, 45] {
         tls_s  = one_robot(out(0, 3));
@@ -496,6 +515,7 @@ fn test_the_last_shot_lands_on_the_tick_the_arithmetic_says() {
 
 // A black tower is inert: it does not bank, does not fire, and does not
 // quietly keep hurting things.
+#test
 fn test_a_black_tower_does_nothing_at_all() {
     tbt_s  = one_robot(out(0, 3));
     tbt_pw = island(out(0, 3), out(0, 2), GRASS);
@@ -516,6 +536,7 @@ fn test_a_black_tower_does_nothing_at_all() {
 
 // ⚠ The budget is per TOWER and not per map — two towers covering the
 // same ground are sixty shots, not thirty shared.
+#test
 fn test_the_budget_belongs_to_each_tower() {
     tbb_s  = one_robot(out(0, 3));
     tbb_pw = island(out(0, 3), out(0, 2), GRASS);
@@ -537,6 +558,7 @@ fn test_the_budget_belongs_to_each_tower() {
 // stores shots FIRED rather than shots REMAINING.  A tower nobody has
 // ticked yet has to read as ready — the same argument `damage.loft`
 // makes for storing damage taken.
+#test
 fn test_a_tower_nobody_has_ticked_is_ready() {
     tnt_ts = tower_state_empty();
     assert(tower_shots(tnt_ts, 4, 7) == 0, "a hex with no tower has fired nothing");

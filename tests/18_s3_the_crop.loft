@@ -81,6 +81,7 @@ fn build(src: text) -> EditorState {
 //
 // ⚠ This is the assertion a crop that quietly dropped something fails,
 // and S0's comparison is what lets it be stated at all.
+#test
 fn test_a_crop_that_keeps_everything_reproduces_the_run() {
     tac_a = editor_state_new(PALETTE);
     tac_run = script_run(tac_a, source(), SHOTS);
@@ -136,6 +137,7 @@ fn test_a_crop_that_keeps_everything_reproduces_the_run() {
 // sufficient**, and why S4's predicate is the thing that certifies a
 // particular crop.  A test that only ever showed crops working would be
 // telling you the opposite of the truth.
+#test
 fn test_a_tight_crop_changes_the_answer() {
     tat_a = editor_state_new(PALETTE);
     tat_run = script_run(tat_a, source(), SHOTS);
@@ -182,6 +184,7 @@ fn test_a_tight_crop_changes_the_answer() {
 // it, so without it the flow field is empty and every enemy falls back
 // to the desire field — the fixture would look well-formed and
 // reproduce a different game.
+#test
 fn test_a_crop_that_drops_the_core_is_refused() {
     tcd_far = Hex { q: 30, r: 0 };
     tcd_why = crop_fault(core(), tcd_far, 20);
@@ -200,6 +203,7 @@ fn test_a_crop_that_drops_the_core_is_refused() {
 // ⚠ A radius under a tower's reach is refused: `tower_sees` traces
 // `hex_height` up to 15 hexes, so terrain that decided whether a shot
 // landed would be replaced by sea.
+#test
 fn test_a_radius_under_a_towers_reach_is_refused() {
     tru_why = crop_fault(core(), core(), CROP_MIN_RADIUS_HEXES - 1);
     assert(tru_why != "", "refused: '{tru_why}'");
@@ -211,6 +215,7 @@ fn test_a_radius_under_a_towers_reach_is_refused() {
 
 // ⚠ The minimum is DERIVED from a tower's range rather than picked, so
 // retuning the range moves it — and this is the assertion that says so.
+#test
 fn test_the_minimum_radius_is_derived() {
     assert(CROP_MIN_RADIUS_HEXES == TOWER_RANGE_HEXES,
            "the crop's floor is a tower's reach: {CROP_MIN_RADIUS_HEXES} "
@@ -224,6 +229,7 @@ fn test_the_minimum_radius_is_derived() {
 // ⚠ **A tower's cell goes with its marker.**  Kept apart, a marker
 // without its cell replays as a FRESH tower — full magazine, top on —
 // which is a different base and would read as the crop working.
+#test
 fn test_a_towers_cell_travels_with_its_marker() {
     tat2_src = "flag 0 0 target 0\nflag 4 0 tower 0\nflag 30 0 tower 0\n"
              + "palette 5\nclick 0 0\nclick 4 0\nclick 30 0\n"
@@ -252,6 +258,7 @@ fn test_a_towers_cell_travels_with_its_marker() {
 // ⚠ The crew, the cargo and the player are NOT cropped — an index is an
 // identity, and `cargo.subj` points into the crew roster, so dropping a
 // crew member would leave a wreck pointing at nobody.
+#test
 fn test_the_crew_and_its_cargo_are_never_cropped() {
     tcc_src = "flag 0 0 target 0\npalette 5\nclick 0 0\nclick 40 0\n"
             + "crew 40 0\nobject 40 0 wreck 0 ground\npark 40 0\n";
@@ -276,6 +283,7 @@ fn test_the_crew_and_its_cargo_are_never_cropped() {
 // Enemies outside the disc ARE dropped, and the ones inside keep their
 // condition — the roster is renumbered by the emitter, so the fixture
 // is self-consistent.
+#test
 fn test_enemies_outside_the_disc_are_dropped() {
     ted_src = "flag 0 0 target 0\npalette 5\nclick 5 0\nclick 40 0\n"
             + "place 5 0 robot 3\nhit 0 7.5\n"

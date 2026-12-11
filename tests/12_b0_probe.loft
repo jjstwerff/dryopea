@@ -136,6 +136,7 @@ fn robot_climbs(metres: float) -> boolean {
 // asserted here rather than only written down: below 1.5 m no body
 // ramp onto a `wall` exists (§ 2), and at 3.0 m a bare wall stops
 // stopping a robot.
+#test
 fn test_the_class_table_says_a_robot_climbs_two_metres() {
     assert(CLIMB_REGULAR == 2.0, "a robot climbs {CLIMB_REGULAR:3.1} m");
     assert(CLIMB_INSECT == 3.0,  "an insect climbs {CLIMB_INSECT:3.1} m");
@@ -152,6 +153,7 @@ fn test_the_class_table_says_a_robot_climbs_two_metres() {
 // ⚠ B1 — the rise that used to be refused.  While `CLIMB_REGULAR` was
 // 0.0 there was no rise small enough; a positive limit turns each of
 // these round, and the boundary is where the number is.
+#test
 fn test_a_robot_climbs_a_rise_up_to_its_limit_and_not_past_it() {
     assert(robot_climbs(0.0),  "level ground is not a rise");
     assert(robot_climbs(0.01), "and a hundredth of a metre is one it takes");
@@ -162,6 +164,7 @@ fn test_a_robot_climbs_a_rise_up_to_its_limit_and_not_past_it() {
 
 // The asymmetry is not what B0 was questioning, and it survived B1
 // untouched: a drop is free at every climb limit, including this one.
+#test
 fn test_but_the_drop_back_off_it_is_still_free() {
     tbd_pw = corridor(4);
     tbd_hl = pile(2, 0, WALL_METRES);
@@ -177,6 +180,7 @@ fn test_but_the_drop_back_off_it_is_still_free() {
 // wrote it, which is what made "rubble a robot can walk onto"
 // unbuildable; it answers 20 now, and the 20 are exactly the heights
 // at or under the climb.
+#test
 fn test_the_rubble_heights_a_robot_can_climb_are_the_ones_under_its_limit() {
     tnr_climbable = 0;
     tnr_expected  = 0;
@@ -231,6 +235,7 @@ fn ramp_exists(climb: float, structure: integer) -> boolean {
     false
 }
 
+#test
 fn test_a_body_ramp_needs_half_the_structure_it_climbs() {
     assert(!ramp_exists(0.0, WALL), "climb 0.0 m onto a 3 m wall: never");
     assert(!ramp_exists(1.4, WALL), "climb 1.4 m: still never");
@@ -243,6 +248,7 @@ fn test_a_body_ramp_needs_half_the_structure_it_climbs() {
 // second of them: *"revives the body ramp for robots"*.  It does not.
 // One metre is under half a wall, so the band is empty and a robot
 // still cannot climb its own dead onto anything, however deep they lie.
+#test
 fn test_one_metre_does_not_revive_the_robots_body_ramp() {
     assert(!ramp_exists(1.0, WALL),
            "no pile height between 0 and 6 m gets a 1.0 m climber onto a 3 m wall");
@@ -252,6 +258,7 @@ fn test_one_metre_does_not_revive_the_robots_body_ramp() {
 // working, which is what says the rule is the rule and not a story
 // about robots: an insect climbs 3.0 m, a high wall is 5.0 m, and
 // `tests/11_f6_height_step.loft` walks exactly this with a 3 m pile.
+#test
 fn test_the_insects_ramp_obeys_the_same_half_rule() {
     assert(CLIMB_INSECT >= WALL_HIGH_METRES / 2.0,
            "3.0 m is past half of a 5.0 m wall_high");
@@ -263,6 +270,7 @@ fn test_the_insects_ramp_obeys_the_same_half_rule() {
 // At a 2.0 m climb the band onto a wall is 1.0 m .. 2.0 m, which is
 // one to two robot bodies — so the mechanic reads as "a couple of dead
 // robots get the next one over", which is the thing the spec describes.
+#test
 fn test_at_a_two_metre_climb_the_ramp_is_one_to_two_bodies() {
     ttm_pw = corridor(4);
     paint(ttm_pw, 2, 0, as_u8(WALL));
@@ -285,6 +293,7 @@ fn test_at_a_two_metre_climb_the_ramp_is_one_to_two_bodies() {
 
 // The ceiling B1 must stay under, whatever it picks: a bare wall has to
 // go on stopping a robot, or plan 11 F1b stops meaning anything.
+#test
 fn test_and_a_bare_wall_must_go_on_stopping_a_robot() {
     tab_pw = corridor(4);
     paint(tab_pw, 2, 0, as_u8(WALL));
@@ -317,6 +326,7 @@ fn erased_wall() -> PaintedWorld {
     ew_pw
 }
 
+#test
 fn test_an_erased_wall_hex_reads_as_sea() {
     assert(hex_ground_name(pal(), erased_wall(), height_layer_empty(), 2, 0) == "sea",
            "erased is '{hex_ground_name(pal(), erased_wall(), height_layer_empty(), 2, 0)}'");
@@ -329,6 +339,7 @@ fn test_an_erased_wall_hex_reads_as_sea() {
 // is its top — and cannot stand on the hole where it was.  So the
 // breach is strictly less passable than the barrier it replaced, and
 // this is the assertion that says so out loud.
+#test
 fn test_erasing_the_wall_takes_a_hex_away_from_the_insect_that_had_it() {
     tet_walled = corridor(4);
     paint(tet_walled, 2, 0, as_u8(WALL));
@@ -343,6 +354,7 @@ fn test_erasing_the_wall_takes_a_hex_away_from_the_insect_that_had_it() {
 
 // The same thing as a route, which is the form B2 will actually care
 // about: a breach that severs the corridor is worse than no breach.
+#test
 fn test_and_the_breach_severs_the_route_it_was_meant_to_open() {
     tab_walled = corridor(4);
     paint(tab_walled, 2, 0, as_u8(WALL));
@@ -381,6 +393,7 @@ fn test_and_the_breach_severs_the_route_it_was_meant_to_open() {
 // The measured half of the derivation in `spawn.loft` § What a tick is
 // worth.  If the mover ever advances by something other than one hex a
 // tick, `TICK_SECONDS` is wrong and this is what says so.
+#test
 fn test_a_tick_advances_an_enemy_exactly_one_hex() {
     tat_s = wave_state_empty();
     tat_s.enemies += [Enemy { q: 12, r: 0, kind: as_u8(ENEMY_KIND_REGULAR),
@@ -393,6 +406,7 @@ fn test_a_tick_advances_an_enemy_exactly_one_hex() {
            "six ticks, six hexes: ({tat_e.q}, {tat_e.r})");
 }
 
+#test
 fn test_so_a_tick_is_two_thirds_of_a_second() {
     assert(ENEMY_SPEED_HEX_PER_SECOND == 1.5,
            "numbers.json § enemy_regular.speed_engage");
@@ -407,6 +421,7 @@ fn test_so_a_tick_is_two_thirds_of_a_second() {
 // rates cannot be converted to per-tick integers at the numbers
 // boundary; the seconds have to survive into the engine, and
 // `per_tick` is the one place they are spent.
+#test
 fn test_a_towers_fire_interval_is_not_a_whole_number_of_ticks() {
     // numbers.json § tower.fire_interval = 1.0 s.
     taf_shot = 1.0 / TICK_SECONDS;
@@ -422,6 +437,7 @@ fn test_a_towers_fire_interval_is_not_a_whole_number_of_ticks() {
 // The other half of the same decision: a per-second rate reaches the
 // sim through one function, so a site that forgets is a site that
 // never called it rather than a number that looks plausible.
+#test
 fn test_a_per_second_rate_is_spent_one_tick_at_a_time() {
     // numbers.json § enemy_regular.damage_to_wall = 1 HP/s, and
     // § wall.wall_hp = 100 — the file's own "100 s to break by one

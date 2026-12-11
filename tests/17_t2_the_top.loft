@@ -107,6 +107,7 @@ fn assert_sound(cl: const CargoLayer, where: text) {
 // ⚠⚠ **An absent cell means the top is ON**, which is what `top_removed`
 // buys over `has_top`.  Every tower in every scenario that predates this
 // phase has no cell until it fires.
+#test
 fn test_a_tower_nobody_has_ticked_has_its_top() {
     tat_ts = tower_state_empty();
     assert(tower_has_top(tat_ts, 4, 0),
@@ -119,6 +120,7 @@ fn test_a_tower_nobody_has_ticked_has_its_top() {
 //
 // Without this, detach-and-remount is a free repair and T1's twenty
 // seconds are a formality.
+#test
 fn test_a_detached_top_remembers_what_it_spent() {
     tad_ts = tower_state_empty();
     for _ in 0..25 { tower_spend_shot(tad_ts, 4, 0); }
@@ -139,6 +141,7 @@ fn test_a_detached_top_remembers_what_it_spent() {
 // ⚠ Mounting refuses an occupied tower rather than overwriting it.  The
 // design's swap is composed out of a detach and a mount at the call
 // site, so this primitive can stay a refusal.
+#test
 fn test_mounting_onto_an_occupied_tower_is_refused() {
     tmo_ts = tower_state_empty();
     for _ in 0..7 { tower_spend_shot(tmo_ts, 4, 0); }
@@ -152,6 +155,7 @@ fn test_mounting_onto_an_occupied_tower_is_refused() {
 // ⚠ Detaching discharges the capacitor and any rebuild in progress —
 // `DESIGN.md` § 7's *"the mount cools, the capacitors discharge"*, and
 // it closes the bank-charge-pull-remount exploit.
+#test
 fn test_detaching_discharges_the_capacitor() {
     tdd_ts = tower_state_empty();
     tower_bank(tdd_ts, 4, 0, 0.9);
@@ -164,6 +168,7 @@ fn test_detaching_discharges_the_capacitor() {
 
 // ⚠ A topless tower cannot be repaired — there is nothing up there to
 // work on, which is a different refusal from T1's "it is still firing".
+#test
 fn test_a_topless_tower_cannot_be_repaired() {
     ttc_ts = tower_state_empty();
     for _ in 0..TOWER_SHOT_BUDGET { tower_spend_shot(ttc_ts, 4, 0); }
@@ -180,6 +185,7 @@ fn test_a_topless_tower_cannot_be_repaired() {
 
 // A player beside a healthy tower takes its top, and the tower stops
 // firing — even though its magazine is full.
+#test
 fn test_taking_a_top_stops_the_tower_firing() {
     tts_s   = wave_state_empty();
     tts_mw  = two_towers();
@@ -220,6 +226,7 @@ fn test_taking_a_top_stops_the_tower_firing() {
 // ⚠ **A tower is a MARKER.**  A top cannot be stood up in a field —
 // dropping one away from any tower puts it on the ground, where it can
 // be picked back up.
+#test
 fn test_a_top_cannot_be_mounted_on_open_ground() {
     tam_s   = wave_state_empty();
     tam_mw  = two_towers();
@@ -244,6 +251,7 @@ fn test_a_top_cannot_be_mounted_on_open_ground() {
 // ⚠⚠ **The transplant.**  Carry a full top to a BLACK tower and it
 // fires again instantly — `numbers.json` §
 // tower.repair_time_top_transplant is 0.0, the fast-repair path.
+#test
 fn test_a_transplant_brings_a_black_tower_back_instantly() {
     tat_s   = wave_state_empty();
     tat_mw  = two_towers();
@@ -270,6 +278,7 @@ fn test_a_transplant_brings_a_black_tower_back_instantly() {
 // top drops the sitting one to the ground — `DESIGN.md` § Tower
 // overload's own sentence — so nothing is overwritten and the number of
 // tops in the world is unchanged across the exchange.
+#test
 fn test_a_swap_drops_the_sitting_top_and_conserves() {
     tas_s   = wave_state_empty();
     tas_mw  = two_towers();
@@ -306,6 +315,7 @@ fn test_a_swap_drops_the_sitting_top_and_conserves() {
 // ⚠ **The other destination: the core.**  A top delivered to the core is
 // EVACUATED — `DESIGN.md` § 2's scramble-and-salvage — so it leaves the
 // world, which is the one thing a drop on the ground never does.
+#test
 fn test_a_top_delivered_to_the_core_is_evacuated() {
     tad_s   = wave_state_empty();
     tad_mw  = two_towers();
@@ -330,6 +340,7 @@ fn test_a_top_delivered_to_the_core_is_evacuated() {
 // ⚠ **Hands full is hands full.**  One slot per vehicle
 // (`numbers.json` § helper.carry_slot_count), so a carrier already
 // holding something cannot tear a second top off a tower.
+#test
 fn test_a_full_carrier_cannot_take_a_second_top() {
     taf_s  = wave_state_empty();
     taf_mw = two_towers();
@@ -347,6 +358,7 @@ fn test_a_full_carrier_cannot_take_a_second_top() {
 // ⚠ **A loose object wins over detaching**, so an ambiguous press does
 // the harmless thing.  A wreck lying beside a tower is picked up; the
 // tower keeps firing.
+#test
 fn test_a_wreck_on_the_ground_wins_over_the_tower() {
     taw_s  = wave_state_empty();
     taw_mw = two_towers();
@@ -367,6 +379,7 @@ fn test_a_wreck_on_the_ground_wins_over_the_tower() {
 
 // ⚠ A crew member does it too — the whole roster shares the chassis, so
 // helpers ferry tops exactly as they carry wrecks.
+#test
 fn test_a_helper_can_carry_a_top() {
     tah_s  = wave_state_empty();
     tah_mw = two_towers();
@@ -382,6 +395,7 @@ fn test_a_helper_can_carry_a_top() {
 // ⚠ **A carrier that DIES leaves the top where it fell** — dying is not
 // a delivery, the rule plan 15 C1 set for wrecks and which a second kind
 // must not quietly break.
+#test
 fn test_a_lost_carrier_leaves_the_top_on_the_ground() {
     tal_s   = wave_state_empty();
     tal_mw  = two_towers();
@@ -403,6 +417,7 @@ fn test_a_lost_carrier_leaves_the_top_on_the_ground() {
 
 // ⚠ **The wreck's rules are untouched.**  A second kind that changed
 // how the first one behaves would mean the kind was not data after all.
+#test
 fn test_a_wreck_still_goes_only_to_the_core() {
     taw2_core = core();
     assert(cargo_destination_ok(CARGO_WRECK, Hex { q: 0, r: 0 }, taw2_core),
@@ -413,6 +428,7 @@ fn test_a_wreck_still_goes_only_to_the_core() {
 
 // ⚠ **An unknown kind still has NO destination**, so a kind added
 // without a rule is undepositable rather than depositable anywhere.
+#test
 fn test_an_unknown_kind_still_has_no_destination() {
     tau_core = core();
     assert(!cargo_destination_ok(9 as u8, Hex { q: 0, r: 0 }, tau_core),
@@ -422,6 +438,7 @@ fn test_an_unknown_kind_still_has_no_destination() {
 // ⚠ **Every tower in the suite still fires.**  The zero-value trap
 // would have disarmed the lot, silently, and this is the assertion that
 // would have caught it.
+#test
 fn test_a_plain_tower_still_fires() {
     tap_s   = wave_state_empty();
     tap_mw  = two_towers();

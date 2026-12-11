@@ -186,6 +186,7 @@ fn r2_check(c: const Cycle, er: Errand, row: const Role,
 // ─── ⚠ A LEG IS A PATH — the fixture's own control ──────────────
 
 // @DRY-153 — a leg is the path a body walks, and it is not a line
+#test
 fn test_a_leg_is_the_path_and_never_a_line() {
     tal_f  = r2_field(r2_work());
     tal_rt = flow_route(tal_f, r2_home());
@@ -224,6 +225,7 @@ fn test_a_leg_is_the_path_and_never_a_line() {
 // ─── ⚠⚠ TIME → STEPS is exact ──────────────────────────────────
 
 // @DRY-158 — the bank's cumulative answer in closed form
+#test
 fn test_the_banks_closed_form_is_exact_at_every_chunking() {
     // ⚠⚠ **The cross-product, on the half that has no world in it**:
     // FOUR speeds against four step lengths, one of which divides
@@ -269,6 +271,7 @@ fn test_the_banks_closed_form_is_exact_at_every_chunking() {
 // ─── ⚠⚠ THE EQUALITY — the rule IS the stepped body ─────────────
 
 // @DRY-154 — the closed form equals the stepped mover, swept not sampled
+#test
 fn test_the_closed_form_equals_the_stepped_mover() {
     tcf_row = errand_role_of(ROLE_GATHER);
     tcf_wf  = r2_field(r2_work());
@@ -320,6 +323,7 @@ fn r2_guard() -> Errand {
 }
 
 // @DRY-155 — a clock-steered leg boundary lands inside a step
+#test
 fn test_a_clock_boundary_lands_inside_a_step_and_the_bag_never_does() {
     tcb_er  = r2_guard();
     tcb_wf  = r2_field(tcb_er.work);
@@ -416,6 +420,7 @@ fn test_a_clock_boundary_lands_inside_a_step_and_the_bag_never_does() {
 // ─── ⚠ What a cycle may not be ──────────────────────────────────
 
 // @DRY-157 — a leg that does not connect refuses the whole cycle
+#test
 fn test_a_leg_that_does_not_connect_refuses_the_cycle() {
     tld_row = errand_role_of(ROLE_GATHER);
     tld_pal = load_palette(PALETTE);
@@ -440,6 +445,7 @@ fn test_a_leg_that_does_not_connect_refuses_the_cycle() {
 }
 
 // @DRY-159 — every way a round can fail to be a round
+#test
 fn test_a_round_that_does_not_close_is_refused() {
     trc_bag = errand_role_of(ROLE_GATHER);
     trc_clk = errand_role_of(ROLE_GUARD);
@@ -491,6 +497,7 @@ fn test_a_round_that_does_not_close_is_refused() {
 // ─── ⚠ Slip, and the one-way door ───────────────────────────────
 
 // @DRY-156 — slip makes a mob LATER and never lost
+#test
 fn test_slip_makes_a_mob_later_and_never_lost() {
     tsm_row = errand_role_of(ROLE_GATHER);
     tsm_c   = cycle_build(r2_gatherer(), tsm_row, load_palette(PALETTE),
@@ -520,6 +527,7 @@ fn test_slip_makes_a_mob_later_and_never_lost() {
 }
 
 // @DRY-160 — the bubble is the one exit, and the reader is where it lands
+#test
 fn test_a_robot_the_bubble_took_is_off_its_cycle() {
     tbt_row = errand_role_of(ROLE_GATHER);
     tbt_c   = cycle_build(r2_gatherer(), tbt_row, load_palette(PALETTE),

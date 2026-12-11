@@ -100,6 +100,7 @@ fn world_crc(p: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer) -> 
 // alone would leave it drawn after the map says it is gone — which is
 // `ground_gl.loft`'s own *"clear a kind a tile no longer holds"* rule
 // one layer out, and it fails as a heap that is still there.
+#test
 fn test_the_watch_sees_a_pile_arrive_change_and_vanish() {
     tw_w  = mesh_watch_new();
     tw_hl = height_layer_empty();
@@ -144,6 +145,7 @@ fn test_the_watch_sees_a_pile_arrive_change_and_vanish() {
 // ChunkField here): derive the play-mode dirty rule separately from the
 // edit-mode one and they disagree about a tile edge, which draws a seam
 // that appears only after something died near a chunk boundary.
+#test
 fn test_the_dirty_tiles_are_the_edit_rules() {
     td_w  = mesh_watch_new();
     td_hl = height_layer_empty();
@@ -181,6 +183,7 @@ fn test_the_dirty_tiles_are_the_edit_rules() {
 // at 8 ms against 5 ms for a whole frame's draw — and it is the first
 // thing that has to go the day anything is drawn at `play_alpha`
 // (`@M035`).
+#test
 fn test_the_rosters_clock_is_the_ticks() {
     tr_ps = play_state_new();
     assert(play_view_units(tr_ps) == 0, "a session that has not ticked is at zero");
@@ -233,6 +236,7 @@ fn besieged() -> EditorState {
 //
 // ⚠ This is `tests/11_f8::test_the_field_a_tick_uses_equals_a_fresh_build`'s
 // shape, which is the repo's standing answer to *is this cache exact?*
+#test
 fn test_the_maintained_ground_equals_a_cold_rebuild() {
     tm_p  = pal();
     tm_s  = besieged();
@@ -333,6 +337,7 @@ struct TileCrcRow { ck: integer, cx: integer, cy: integer, crc: integer }
 // says the comparison can fail at all.  A watch that never notices
 // anything must leave the maintained ground STALE — if this passes too,
 // the equality above is measuring a world that does not move.
+#test
 fn test_a_watch_that_notices_nothing_goes_stale() {
     tn_p  = pal();
     tn_s  = besieged();

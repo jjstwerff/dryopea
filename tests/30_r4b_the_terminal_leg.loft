@@ -316,6 +316,7 @@ fn r4b_played_cycle(er: const Errand, kind: u8) -> Cycle {
 // ─── ⚠⚠ THE SHAPE — a third leg, and what refuses one ───────────
 
 // @DRY-178 — the round grows a leg it walks once, to a hex it never passes
+#test
 fn test_a_round_can_end_where_it_does_not_pass() {
     tre_row = errand_role_of(ROLE_HARVEST);
     tre_c   = r4b_cycle(tre_row);
@@ -351,6 +352,7 @@ fn test_a_round_can_end_where_it_does_not_pass() {
 }
 
 // @DRY-182 — the ending is a distance, and a shift that is not one is refused
+#test
 fn test_a_shift_is_refused_unless_it_is_whole_hexes() {
     // ⚠⚠ **`@M077`'S OWN READING, IN THE SUITE.**  361 111 111 units is
     // 180 whole hexes at 1.5 hex/s plus a remainder, so the arrival at
@@ -384,6 +386,7 @@ fn test_a_shift_is_refused_unless_it_is_whole_hexes() {
 // ─── ⚠⚠ THE EQUALITY — the rule IS the stepped body, past the turn ──
 
 // @DRY-179 — the closed form equals the stepped body across the turn
+#test
 fn test_the_closed_form_equals_the_stepped_body_past_the_turn() {
     tcf_wf = r4b_field(r4b_work());
     tcf_af = r4b_field(r4b_alt());
@@ -445,6 +448,7 @@ fn test_the_closed_form_equals_the_stepped_body_past_the_turn() {
 // ─── ⚠⚠ THE SCENARIO — a harvester, played to its ending ────────
 
 // @DRY-180 — a harvester ends at its repair point, and on time
+#test
 fn test_a_harvester_ends_at_its_repair_point() {
     // ⚠⚠ **TWO CLASSES, and the SCOUT is the reading.**  A regular robot
     // releases one hex a tick, so the hex that ends its shift is always
@@ -489,6 +493,7 @@ fn test_a_harvester_ends_at_its_repair_point() {
 }
 
 // @DRY-181 — one world, two shapes, one row apart
+#test
 fn test_one_world_two_shapes_one_row_apart() {
     // ⚠⚠ **THE CONTROL R4b OWES R4.**  The same road, the same walker
     // and the same picking ground: `harvest` dumps at the plant and goes
@@ -515,6 +520,7 @@ fn test_one_world_two_shapes_one_row_apart() {
 }
 
 // @DRY-183 — a mob standing on its home is not a mob that has finished
+#test
 fn test_a_harvester_opened_at_its_depot_does_a_round_first() {
     // ⚠⚠ **THE ONE STATE IN WHICH *standing on home* AND *finished*
     // COME APART**, and it is why the terminal shape reads a LATCH

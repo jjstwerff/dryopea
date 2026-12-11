@@ -45,6 +45,7 @@ const E3_PPM: float = 16.0;
 // paint_line — hex line walk
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_paint_line_single_hex() {
     // a == b → just paint a.
     tpl_w = painted_empty();
@@ -53,6 +54,7 @@ fn test_paint_line_single_hex() {
     assert(lookup_painted(tpl_w, 2, 3) == 5 as u8, "(2,3) painted grass");
 }
 
+#test
 fn test_paint_line_horizontal() {
     // (0, 0) → (4, 0) is 4 hexes east; line covers all 5 inclusive.
     tpl_h = painted_empty();
@@ -68,6 +70,7 @@ fn test_paint_line_horizontal() {
 // hex count of a line is `distance + 1` in any lattice; writing the
 // number out instead made this a test of which lattice was in use,
 // which is why plan 09 C5b had to touch it at all.
+#test
 fn test_paint_line_diagonal() {
     tpl_a = Hex { q: 0, r: 0 };
     tpl_b = Hex { q: 3, r: -3 };
@@ -81,6 +84,7 @@ fn test_paint_line_diagonal() {
     assert(lookup_painted(tpl_d, 3, -3) == 7 as u8, "end painted");
 }
 
+#test
 fn test_paint_line_overwrites() {
     // Painting twice through the same hex with different kinds
     // overwrites — the second call wins.
@@ -97,6 +101,7 @@ fn test_paint_line_overwrites() {
 // screen_to_hex — the mouse-click picking inverse
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_screen_to_hex_centre_pixel() {
     // Camera at origin; canvas centre pixel maps to (0, 0).
     tsh_cam = camera_default();
@@ -105,6 +110,7 @@ fn test_screen_to_hex_centre_pixel() {
     assert(tsh_h.r == 0, "centre pixel → r=0");
 }
 
+#test
 fn test_screen_to_hex_round_trip() {
     // For each hex h: world_to_canvas → screen_to_hex should
     // recover h (within rounding tolerance — picking the hex
@@ -122,6 +128,7 @@ fn test_screen_to_hex_round_trip() {
     }
 }
 
+#test
 fn test_screen_to_hex_with_camera_offset() {
     // Camera moved east by (5, 0).  Centre pixel now maps to (5, 0).
     tsh_off = camera_at(5, 0, 1);
@@ -134,6 +141,7 @@ fn test_screen_to_hex_with_camera_offset() {
 // Golden images — simulated click + drag + hover
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_render_click_paints_hex() {
     // Simulate a single click at the canvas centre on an empty
     // world: pick hex → paint → render.  Expected: green hex
@@ -146,6 +154,7 @@ fn test_render_click_paints_hex() {
     assert_golden(trcp_cv, "01_e3_click_paint_centre");
 }
 
+#test
 fn test_render_drag_paints_line() {
     // Simulate a drag from (48-24, 48) to (48+24, 48) on a 96x96
     // canvas — a horizontal line crossing the centre.  Pick each
@@ -159,6 +168,7 @@ fn test_render_drag_paints_line() {
     assert_golden(trd_cv, "01_e3_drag_horizontal_wall");
 }
 
+#test
 fn test_render_drag_paints_diagonal() {
     // Drag from upper-left to lower-right — diagonal hex line.
     trdd_w = painted_empty();
@@ -170,6 +180,7 @@ fn test_render_drag_paints_diagonal() {
     assert_golden(trdd_cv, "01_e3_drag_diagonal_hill");
 }
 
+#test
 fn test_render_hover_outline_centre() {
     // Hover on the centre hex (no painted hexes underneath).
     // Expected: sea everywhere + a white hexagonal outline at
@@ -180,6 +191,7 @@ fn test_render_hover_outline_centre() {
     assert_golden(trho_cv, "01_e3_hover_centre_empty");
 }
 
+#test
 fn test_render_hover_outline_over_painted() {
     // Hover over a painted grass hex.  The outline draws on top
     // of the green fill, showing both the painted colour and the
@@ -191,6 +203,7 @@ fn test_render_hover_outline_over_painted() {
     assert_golden(trhp_cv, "01_e3_hover_over_grass");
 }
 
+#test
 fn test_render_full_workflow() {
     // Combine paint + drag + hover in one frame: a closed wall
     // ring formed by four short paint_line calls, with the

@@ -90,6 +90,7 @@ fn game(s: EditorState) -> PlayState {
 // `play_ticks` exists because of it.  If a loft release ever makes
 // this exact, the test goes red and the note above it is what tells a
 // reader that the redness is good news.
+#test
 fn test_a_count_asked_for_in_seconds_comes_back_short() {
     tcs_wrong = 0;
     tcs_n     = 0;
@@ -121,6 +122,7 @@ fn test_a_count_asked_for_in_seconds_comes_back_short() {
 }
 
 // And the count door is exact for every one of them.
+#test
 fn test_the_count_door_is_exact() {
     for tcd_n in [1, 2, 10, 12, 40, 50, 120] {
         tcd_s  = fixture();
@@ -136,6 +138,7 @@ fn test_the_count_door_is_exact() {
 // none behind.**  Without this, mixing the doors would make a scripted
 // tick steal part of a frame — and the drift would be sub-tick, so
 // nothing in the corpus could see it.
+#test
 fn test_a_count_does_not_touch_the_bank() {
     tab_s  = fixture();
     tab_ps = game(tab_s);
@@ -163,6 +166,7 @@ fn test_a_count_does_not_touch_the_bank() {
 // ⚠ The comparison is `state_diff`, plan 18 S0's oracle: it answers the
 // FIRST differing field by name, so a frame rate that moved one enemy
 // by one hex says which enemy and which hex rather than "not equal".
+#test
 fn test_the_frame_size_does_not_reach_the_simulation() {
     tfs_s  = fixture();
     tfs_ps = game(tfs_s);
@@ -187,6 +191,7 @@ fn test_the_frame_size_does_not_reach_the_simulation() {
 // ⚠ **The remainder CARRIES**, which is the whole reason a repeating
 // accumulator is immune to the one-shot timers' epsilon trap.  Two
 // half-tick frames are one tick between them; neither is one alone.
+#test
 fn test_the_remainder_carries() {
     trc_s  = fixture();
     trc_ps = game(trc_s);
@@ -202,6 +207,7 @@ fn test_the_remainder_carries() {
 // its remainder each frame would pass every assertion above except this
 // one.  Sixty frames of 0.4 s is 24.0 s — 36 ticks — and a zeroing
 // accumulator plays 0.
+#test
 fn test_a_frame_shorter_than_a_tick_still_advances_the_game() {
     tfa_s  = fixture();
     tfa_ps = game(tfa_s);
@@ -221,6 +227,7 @@ fn test_a_frame_shorter_than_a_tick_still_advances_the_game() {
 // rather than banked.  Banking them would make placing the core replay
 // every second the session had been open as one burst of ticks — and a
 // test that only checked "no ticks yet" would be green for it.
+#test
 fn test_a_coreless_world_neither_ticks_nor_banks() {
     tcw_s = editor_state_new(PALETTE);
     for tcw_q in 0..=14 { paint(tcw_s.pw, tcw_q, 0, as_u8(GRASS)); }
@@ -248,6 +255,7 @@ fn test_a_coreless_world_neither_ticks_nor_banks() {
 
 // Two cores is a different mistake from none, and the count is what
 // lets a caller tell them apart.
+#test
 fn test_play_core_counts_rather_than_answering_null() {
     tpc_s = fixture();
     place_marker(tpc_s.mw, 6, 0, MARKER_KIND_TARGET as u8, 0 as u8);
@@ -271,6 +279,7 @@ fn test_play_core_counts_rather_than_answering_null() {
 // `play_step` that forgot `editor_step` would still tick, so every
 // clock assertion in this file would stay green while no key a player
 // pressed reached anything.
+#test
 fn test_a_frame_carries_both_the_input_and_the_time() {
     tfb_s  = fixture();
     tfb_ps = game(tfb_s);
@@ -287,6 +296,7 @@ fn test_a_frame_carries_both_the_input_and_the_time() {
 
 // ⚠ A frame with no time in it is still a frame — which is exactly how
 // every scripted `do` reaches the seam.
+#test
 fn test_a_frame_of_no_time_takes_no_tick() {
     tfn_s  = fixture();
     tfn_ps = game(tfn_s);
@@ -316,6 +326,7 @@ const SETUP: text = "palette 5\n"
                   + "flag 12 0 spawn 3\n"
                   + "wave 4\n";
 
+#test
 fn test_the_script_tick_is_the_count_door() {
     tst_s = editor_state_new(PALETTE);
     tst_r = script_run(tst_s, SETUP + "tick 30\n", "tests/actual");
@@ -330,6 +341,7 @@ fn test_the_script_tick_is_the_count_door() {
 // ⚠ Both sides are built by the SAME script text and fork only at the
 // advance, so a difference cannot be the two worlds disagreeing —
 // which is what a hand-painted twin would leave open.
+#test
 fn test_a_script_and_a_direct_call_play_one_game() {
     tsd_a = editor_state_new(PALETTE);
     tsd_ra = script_run(tsd_a, SETUP + "tick 30\n", "tests/actual");
@@ -349,6 +361,7 @@ fn test_a_script_and_a_direct_call_play_one_game() {
 // ⚠ And a WALL-CLOCK caller reaches it too — the property a window
 // depends on, stated over a real scenario rather than over the toy
 // fixture above.
+#test
 fn test_and_so_does_twenty_seconds_of_wall_clock() {
     taw_a = editor_state_new(PALETTE);
     taw_ra = script_run(taw_a, SETUP + "tick 30\n", "tests/actual");
@@ -367,6 +380,7 @@ fn test_and_so_does_twenty_seconds_of_wall_clock() {
 
 // ⚠ And a `fall` uses the same door one tick at a time, so a base that
 // falls and a base ticked to the same place cannot diverge.
+#test
 fn test_fall_and_tick_reach_the_same_place() {
     // A wave already on the core, draining a wallet that has 200 pts —
     // `fall` runs it dry, `tick` is told the number `fall` reports.

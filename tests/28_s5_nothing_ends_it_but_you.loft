@@ -52,6 +52,7 @@ fn based(pw: PaintedWorld, mw: MarkerWorld) -> WaveState {
 // measurements' prose — and `@X292` rules that a current implementation
 // must never be written down as a rule.  There is nothing left to spend
 // and nothing being earned; the base plays on.
+#test
 fn test_an_empty_wallet_does_not_end_the_base() {
     tew_pw = painted_empty();
     tew_mw = marker_empty();
@@ -76,6 +77,7 @@ fn test_an_empty_wallet_does_not_end_the_base() {
 // `DESIGN.md` § Wave 7 cleared calls what follows a **free scramble
 // PHASE** — a phase, not a finish.  A base with nothing left to fight is
 // a base the player may walk around in.
+#test
 fn test_running_out_of_waves_does_not_end_the_base() {
     trw_pw = painted_empty();
     trw_mw = marker_empty();
@@ -100,6 +102,7 @@ fn test_running_out_of_waves_does_not_end_the_base() {
 // must drive out to cancel*.  ⚠ So the countdown arms itself and the
 // player's next act settles it, which is the rule rather than an
 // exception to it.
+#test
 fn test_a_destroyed_vehicle_arms_the_countdown_and_leaving_cancels() {
     tdv_sc = scramble_new();
     tdv_v  = vehicle_empty();
@@ -125,6 +128,7 @@ fn test_a_destroyed_vehicle_arms_the_countdown_and_leaving_cancels() {
 // Nothing accumulates toward an exit.  ⚠ The permit (BACKLOG D1) will
 // not change this: `EXPLORATION.md` § X2d already rules that an expired
 // permit **costs the CARGO and never the launch**.
+#test
 fn test_time_alone_never_ends_the_base() {
     tta_sc = scramble_new();
     for tta_t in 1..=1000 {
@@ -140,6 +144,7 @@ fn test_time_alone_never_ends_the_base() {
 // **The base CAN end** — by the one route there is.  Without this, four
 // tests asserting *nothing happened* are satisfied by a scramble that
 // does not work at all.
+#test
 fn test_the_control_the_player_can_always_leave() {
     ttc_pw = painted_empty();
     ttc_mw = marker_empty();

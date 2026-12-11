@@ -17,11 +17,13 @@ use chunks::*;
 
 // ─── chunks_from_painted ───────────────────────────────────────
 
+#test
 fn test_from_empty_world_no_dirty() {
     tfe_f = chunks_from_painted(painted_empty());
     assert(chunks_dirty_count(tfe_f) == 0, "empty world → no dirty chunks");
 }
 
+#test
 fn test_from_painted_builds_clean_one_chunk() {
     tps_w = painted_empty();
     paint(tps_w, 0, 0, 5 as u8);
@@ -32,6 +34,7 @@ fn test_from_painted_builds_clean_one_chunk() {
     assert(len(chunks_all_inputs(tps_f)) == 1, "3 hexes in one chunk → 1 full-build input");
 }
 
+#test
 fn test_from_painted_builds_two_chunks() {
     tpt_w = painted_empty();
     paint(tpt_w, 0, 0, 5 as u8);    // chunk (0,0)
@@ -43,6 +46,7 @@ fn test_from_painted_builds_two_chunks() {
 
 // ─── chunks_note_edit transitions ──────────────────────────────
 
+#test
 fn test_note_edit_add_marks_dirty() {
     tea_f = chunks_from_painted(painted_empty());
     chunks_note_edit(tea_f, 3, -2, true, false);   // sea → kind (add)
@@ -50,6 +54,7 @@ fn test_note_edit_add_marks_dirty() {
     assert(chunks_is_dirty(tea_f, 3, -2), "the new cell's chunk is dirty");
 }
 
+#test
 fn test_note_edit_repaint_marks_dirty() {
     ter_w = painted_empty();
     paint(ter_w, 3, -2, 5 as u8);
@@ -60,6 +65,7 @@ fn test_note_edit_repaint_marks_dirty() {
     assert(chunks_dirty_count(ter_f) == 1, "repaint marks chunk dirty");
 }
 
+#test
 fn test_note_edit_erase_marks_dirty() {
     tee_w = painted_empty();
     paint(tee_w, 3, -2, 5 as u8);
@@ -69,6 +75,7 @@ fn test_note_edit_erase_marks_dirty() {
     assert(chunks_dirty_count(tee_f) == 1, "erase marks chunk dirty");
 }
 
+#test
 fn test_clear_resets_dirty() {
     tcr_f = chunks_from_painted(painted_empty());
     chunks_note_edit(tcr_f, 0, 0, true, false);    // add → dirty
@@ -79,6 +86,7 @@ fn test_clear_resets_dirty() {
 
 // ─── dirty inputs + cell→coord round-trip ──────────────────────
 
+#test
 fn test_dirty_inputs_count_matches() {
     tdi_f = chunks_from_painted(painted_empty());
     assert(len(chunks_dirty_inputs(tdi_f)) == 0, "clean field → no dirty inputs");
@@ -88,6 +96,7 @@ fn test_dirty_inputs_count_matches() {
     assert(len(tdi_in) == 2, "one ChunkInput per dirty chunk");
 }
 
+#test
 fn test_cell_hex_round_trips_coord() {
     tch_f = chunks_from_painted(painted_empty());
     chunks_note_edit(tch_f, 7, -4, true, false);   // add cell (7,-4)

@@ -57,6 +57,7 @@ fn near3(a: float, b: float) -> boolean {
 // somebody typed next to the part: it falls out of where § D7 puts the
 // four rotors, and the simulation's `VEHICLE_WIDTH_M` is a separate copy
 // that has to agree.
+#test
 fn test_the_hover_units_footprint_is_derived_from_its_rotors() {
     (w, l, h) = part_size(cat_hover_unit());
 
@@ -83,6 +84,7 @@ fn test_the_hover_units_footprint_is_derived_from_its_rotors() {
 // quadcopter and not a car, which is what changed on 2026-08-18.  ⚠ And
 // it overhangs the 1.5 m hex it occupies — accepted by § D6, and the
 // reason § D7 calls going bigger a SIMULATION change.
+#test
 fn test_the_vehicle_is_a_quadcopter_and_overhangs_its_hex() {
     (w, l, _) = part_size(cat_hover_unit());
     assert(w > l, "a quadcopter is wider than it is long: {w} vs {l}");
@@ -96,6 +98,7 @@ fn test_the_vehicle_is_a_quadcopter_and_overhangs_its_hex() {
 // ⚠⚠ THE NEGATIVE CONTROL `plans/20` ASKS FOR: art that grew must fail,
 // naming both numbers.  Without this the gate could be a tautology and
 // nothing would say so.
+#test
 fn test_moving_a_rotor_breaks_the_footprint() {
     grown = cat_hover_unit();
     // one rear rotor pushed 0.1 m outboard — the kind of edit an artist
@@ -123,6 +126,7 @@ fn test_moving_a_rotor_breaks_the_footprint() {
 // livery, and never a second part"*.  If a helper ever needs its own
 // tree, the *same chassis* claim has broken somewhere the simulation
 // cannot see, and this is where it shows.
+#test
 fn test_the_crew_is_the_same_part_as_the_player() {
     (pw, pl, ph) = part_size(cat_hover_unit());
     (hw, hl, hh) = part_size(cat_helper());
@@ -137,6 +141,7 @@ fn test_the_crew_is_the_same_part_as_the_player() {
 // ─────────────────────────────────────────────────────────────────────
 
 // @DRY-030 — one robot part, and its box is the simulation's numbers
+#test
 fn test_the_robots_box_is_the_simulations_numbers() {
     (w, l, h) = part_size(cat_robot());
     assert(near3(w, ENEMY_WIDTH_M),
@@ -156,6 +161,7 @@ fn test_the_robots_box_is_the_simulations_numbers() {
 }
 
 // @DRY-032 — the tower is the § D3 socket, and its footprint is 3 hexes
+#test
 fn test_the_tower_is_three_hexes_across_and_offers_one_socket() {
     (w, l, h) = part_size(cat_tower_base());
     assert(near3(w, TOWER_FOOTPRINT_M),
@@ -209,6 +215,7 @@ fn test_the_tower_is_three_hexes_across_and_offers_one_socket() {
 // until somebody decides whether the simulation carries its size.
 // Without it the gate would be *vacuous over anything new* — it would go
 // on passing while covering three parts of five.
+#test
 fn test_every_catalogue_entry_is_accounted_for() {
     gated: vector<text> = ["hover_unit", "robot", "tower_base"];
     // ⚠ ART-ONLY, and each needs a reason rather than a shrug.
@@ -239,6 +246,7 @@ fn test_every_catalogue_entry_is_accounted_for() {
 
 // ⚠ The whole catalogue passes A1's doorstep — sockets well formed, no
 // socket filled twice, nothing containing itself, every rig admissible.
+#test
 fn test_the_whole_catalogue_is_legal() {
     ps = catalogue();
     for n in catalogue_names() {
@@ -250,6 +258,7 @@ fn test_the_whole_catalogue_is_legal() {
 // failure mode `part_box` answers `(0,0,0,0,0,0)` for, and the one that
 // would make every footprint assertion above pass vacuously if a
 // constant were ever zeroed to match.
+#test
 fn test_no_catalogue_entry_is_empty() {
     ps = catalogue();
     for n in catalogue_names() {
@@ -267,6 +276,7 @@ fn test_no_catalogue_entry_is_empty() {
 // every test above.  `rig_world_seg3` puts bone 0 at the origin and
 // ignores its offset, and `part_box` has to agree or a part would drift
 // by a number its own rig says is meaningless.
+#test
 fn test_a_roots_own_offset_does_not_move_the_part() {
     r = rig_new();
     // a root deliberately authored away from the origin
@@ -294,6 +304,7 @@ fn test_a_roots_own_offset_does_not_move_the_part() {
 // ⚠ The canopy is the joint `rig_bone3` was filed for: it hinges about a
 // LATERAL axis, which a planar rig cannot express at all.  Asserted on
 // the AXIS rather than on a pose, because that is the fact that changed.
+#test
 fn test_the_canopy_hinges_about_a_lateral_axis() {
     hv = cat_hover_unit();
     // ⚠⚠ ASSERT THE AXIS, NOT MERELY `!bone_planar` — this test claimed a

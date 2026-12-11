@@ -97,6 +97,7 @@ fn enemy_at(q: integer, r: integer, heading: integer) -> Enemy {
 // The boundary itself
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_radius_is_the_number_the_design_documents() {
     // examples/numbers.json § core.scrambler_bubble_radius.
     assert(SCRAMBLER_BUBBLE_RADIUS == 25,
@@ -105,6 +106,7 @@ fn test_the_radius_is_the_number_the_design_documents() {
 
 // Inclusive at the boundary, the same convention `active_spawn_markers`
 // uses for the spawn-disable radius: the hex the radius names is in.
+#test
 fn test_the_hex_the_radius_names_is_inside() {
     assert(enemy_in_bubble(enemy_at(25, 0, 3), core()),
            "straight-line 25 is INSIDE a 25-hex bubble");
@@ -115,6 +117,7 @@ fn test_the_hex_the_radius_names_is_inside() {
 // ⚠ The bubble is a straight-line distance, not a route length —
 // it is a jamming sphere, and jamming does not care how far you would
 // have to walk.  An enemy with NO route at all is still inside it.
+#test
 fn test_the_bubble_is_measured_in_straight_lines_not_in_steps() {
     tbs_pw = painted_empty();
     paint(tbs_pw, 0, 0, as_u8(GRASS));
@@ -131,6 +134,7 @@ fn test_the_bubble_is_measured_in_straight_lines_not_in_steps() {
 // The handoff, hex by hex
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_handoff_fires_at_the_exact_hex_the_radius_names() {
     thf_pw  = boundary_world(30);
     thf_f   = field_for(thf_pw);
@@ -156,6 +160,7 @@ fn test_the_handoff_fires_at_the_exact_hex_the_radius_names() {
 // "…and not before."  At (26, 0) the field offers (25, -1) and the
 // heading offers (25, 0); the enemy takes the heading, so the mode is
 // still approach one hex outside the boundary.
+#test
 fn test_one_hex_outside_it_ignores_a_route_it_could_have_followed() {
     tno_pw  = boundary_world(30);
     tno_f   = field_for(tno_pw);
@@ -172,6 +177,7 @@ fn test_one_hex_outside_it_ignores_a_route_it_could_have_followed() {
            "and it took the HEADING instead: ({tno_e.q}, {tno_e.r})");
 }
 
+#test
 fn test_it_arrives_after_the_handoff() {
     tia_pw  = boundary_world(30);
     tia_f   = field_for(tia_pw);
@@ -194,6 +200,7 @@ fn test_it_arrives_after_the_handoff() {
 // ever consulted the field would turn round and walk it.  This one
 // walks the other way until it runs out of land.
 
+#test
 fn test_a_heading_that_never_enters_the_bubble_is_kept_forever() {
     tah_pw  = boundary_world(40);
     tah_f   = field_for(tah_pw);
@@ -215,6 +222,7 @@ fn test_a_heading_that_never_enters_the_bubble_is_kept_forever() {
 // The same enemy, released one hex inside the boundary instead: now it
 // does turn round.  Without this, the test above passes just as well
 // against a mover that ignores the field entirely.
+#test
 fn test_the_same_enemy_inside_the_bubble_turns_round() {
     tsi_pw  = boundary_world(40);
     tsi_f   = field_for(tsi_pw);
@@ -236,6 +244,7 @@ fn test_the_same_enemy_inside_the_bubble_turns_round() {
 // arrives as a column, so what is asserted is that each of the four
 // handed off at the boundary and ended packed against the core: one
 // enemy at each of distances 0, 1, 2, 3.
+#test
 fn test_a_whole_wave_hands_off_together() {
     taw_pw = boundary_world(30);
     taw_s  = wave_state_empty();
@@ -257,6 +266,7 @@ fn test_a_whole_wave_hands_off_together() {
     }
 }
 
+#test
 fn test_the_bubble_boundary_plays_green() {
     tbb_s = editor_state_new(PALETTE);
     editor_state_attach(tbb_s,
@@ -270,6 +280,7 @@ fn test_the_bubble_boundary_plays_green() {
     assert(alive_count(tbb.play.wave) == 3, "three enemies crossed the boundary");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/the-bubble-boundary.keys").exists(),
            "the test above would pass against an empty file");

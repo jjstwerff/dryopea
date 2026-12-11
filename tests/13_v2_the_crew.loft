@@ -115,6 +115,7 @@ fn play(state: WaveState, pw: PaintedWorld, n: integer) {
 // § enemy_regular.body_height is 0.5 m — so the three-body ramp that
 // beats a tower takes three seconds, and the arithmetic is readable
 // without this file.
+#test
 fn test_the_rate_is_one_body_a_second() {
     assert(VEHICLE_SALVAGE_METRES_PER_SECOND == BODY_HEIGHT_METRES,
            "a second of salvage is a body: {VEHICLE_SALVAGE_METRES_PER_SECOND} against {BODY_HEIGHT_METRES}");
@@ -138,6 +139,7 @@ fn test_the_rate_is_one_body_a_second() {
 // unit climbs 0.4 m and the ramp that beats a tower is 1.5 m.  So the
 // vehicle clears what it is BESIDE, and the proof that it must is that
 // it cannot get on.
+#test
 fn test_the_vehicle_cannot_stand_on_the_heap_it_must_clear() {
     tvc_pw = band();
     tvc_s  = wave_state_empty();
@@ -155,6 +157,7 @@ fn test_the_vehicle_cannot_stand_on_the_heap_it_must_clear() {
 // ⚠ The negative control for the reach: two hexes out is out of range,
 // so a crew that parks in the wrong place does nothing.  Without this
 // a reach of "anywhere on the map" passes every other test here.
+#test
 fn test_a_heap_two_hexes_away_is_not_touched() {
     tht_pw = band();
     tht_s  = wave_state_empty();
@@ -170,6 +173,7 @@ fn test_a_heap_two_hexes_away_is_not_touched() {
 // its whole neighbourhood at full rate each would tidy a wave's worth
 // of dead in one pass, and the pressure this mechanic exists to create
 // is that clearing takes TIME.
+#test
 fn test_it_eats_the_deepest_heap_first_and_only_that_one() {
     tie_pw = band();
     tie_s  = wave_state_empty();
@@ -188,6 +192,7 @@ fn test_it_eats_the_deepest_heap_first_and_only_that_one() {
 // A hex cleared to nothing loses its entry rather than keeping a 0.0 m
 // one — `height.loft`'s own rule, and what makes the ground read as
 // authored again.
+#test
 fn test_a_fully_cleared_hex_is_authored_ground_again() {
     taf_pw = band();
     taf_s  = wave_state_empty();
@@ -205,6 +210,7 @@ fn test_a_fully_cleared_hex_is_authored_ground_again() {
 
 // Nobody parked a vehicle: nothing is cleared, and a run without a
 // player is exactly plan 12's unattended base.
+#test
 fn test_a_run_with_no_player_clears_nothing() {
     tar_pw = band();
     tar_s  = wave_state_empty();
@@ -223,6 +229,7 @@ fn test_a_run_with_no_player_clears_nothing() {
 // `.keys` file can make.  The two scenarios differ by ONE line —
 // `park 7 0` — so the clock between them is the crew and can be
 // nothing else.
+#test
 fn test_a_crew_turns_the_tower_from_a_liability_into_an_asset() {
     tac_cs = editor_state_new(PALETTE);
     tac_ts = editor_state_new(PALETTE);
@@ -284,6 +291,7 @@ fn test_a_crew_turns_the_tower_from_a_liability_into_an_asset() {
            "the wall ends the same either way: {tac_c_hp} against {tac_t_hp}");
 }
 
+#test
 fn test_the_crew_scenario_is_on_disk() {
     assert(file(CREW).exists(),
            "{CREW} is missing — the test above would pass against an empty file");

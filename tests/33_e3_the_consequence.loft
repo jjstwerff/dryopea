@@ -94,6 +94,7 @@ fn spawns_after(src: text) -> (integer, boolean) {
 // ─────────────────────────────────────────────────────────────────
 
 // @DRY-233 — taking a find makes its hex a spawn source
+#test
 fn test_taking_a_find_opens_a_spawn_source() {
     tt_took = spawns_after(road()
                            + "object 14 0 find 100 ground\n"
@@ -106,6 +107,7 @@ fn test_taking_a_find_opens_a_spawn_source() {
 // it**: a find DRIVEN PAST changes no spawn count.  Same base, same
 // find, same hex, same parked vehicle — the only thing missing is the
 // press.
+#test
 fn test_a_find_driven_past_opens_nothing() {
     td_left = spawns_after(road()
                            + "object 14 0 find 100 ground\n"
@@ -117,6 +119,7 @@ fn test_a_find_driven_past_opens_nothing() {
 
 // ⚠ And the same for a find nobody ever went near, which separates
 // *the take* from *the find existing at all*.
+#test
 fn test_a_find_nobody_visited_opens_nothing() {
     tn_far = spawns_after(road() + "object 14 0 find 100 ground\n");
     assert(tn_far.1, "it plays");
@@ -134,6 +137,7 @@ fn test_a_find_nobody_visited_opens_nothing() {
 // retrieval of a downed crew member into a new enemy front — and the
 // whole of `plans/15` C2, `@M092` and `EXPLORATION.md` § X7 is about
 // making that retrieval worth doing.
+#test
 fn test_retrieving_a_wreck_opens_nothing() {
     tw_got = spawns_after(road()
                           + "crew 14 0\nsend 0 14 0\n"
@@ -156,6 +160,7 @@ fn test_retrieving_a_wreck_opens_nothing() {
 // ⚠ It is also `EXPLORATION.md` § X5's own trade in one line: *stay
 // near the core, no gains and low risk; push outward for real rewards
 // and real consequences.*
+#test
 fn test_a_find_taken_close_to_home_opens_nothing() {
     assert(SPAWN_DISABLE_RADIUS > 1,
            "the threshold can separate two cases: {SPAWN_DISABLE_RADIUS}");
@@ -180,6 +185,7 @@ fn test_a_find_taken_close_to_home_opens_nothing() {
 
 // ⚠ A marker already on the hex is never replaced — the core is a
 // marker, and a find lying on one would otherwise delete it.
+#test
 fn test_a_find_on_an_existing_marker_replaces_nothing() {
     tm_s = editor_state_new(PALETTE);
     tm_r = script_run(tm_s, road()
@@ -208,6 +214,7 @@ fn test_a_find_on_an_existing_marker_replaces_nothing() {
 // ⚠ `docs/EXPLORATION.md` § X5 says *its* hex, and it matters: the
 // consequence should sit where the thing was disturbed, not where the
 // player happened to be standing when they reached for it.
+#test
 fn test_the_source_is_the_finds_hex_and_not_the_carriers() {
     ts_s = editor_state_new(PALETTE);
     ts_r = script_run(ts_s, road()
@@ -238,6 +245,7 @@ fn test_the_source_is_the_finds_hex_and_not_the_carriers() {
 // the core, which is the only claim that survives a change of
 // convention (`CLAUDE.md` § Hex convention: the label step is
 // parity-dependent).
+#test
 fn test_the_new_source_faces_the_core() {
     tf_s = editor_state_new(PALETTE);
     tf_r = script_run(tf_s, road()
@@ -261,6 +269,7 @@ fn test_the_new_source_faces_the_core() {
 //
 // ⚠ A consequence that added bodies would pass every assertion above
 // and be a different design; this is the one that says it did not.
+#test
 fn test_the_consequence_adds_no_robots() {
     // ⚠ An AUTHORED spawn to begin with, or the untouched run emits
     // nothing and the comparison is 0 against 0 — `@M034`'s question,

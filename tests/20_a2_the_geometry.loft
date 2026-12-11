@@ -52,6 +52,7 @@ fn one_limb(kind: integer, sx: float, sy: float, sz: float) -> Part {
 // ─────────────────────────────────────────────────────────────────────
 
 // @DRY-034 — a box is twelve triangles, and each face has its own corners
+#test
 fn test_a_box_emits_twelve_triangles() {
     m = mesh("box");
     p = one_limb(LIMB_BOX, 2.0, 2.0, 2.0);
@@ -67,6 +68,7 @@ fn test_a_box_emits_twelve_triangles() {
 }
 
 // @DRY-036 — a disc is four triangles per segment
+#test
 fn test_a_disc_emits_its_fan() {
     m = mesh("disc");
     p = one_limb(LIMB_DISC, 0.5, 0.5, 0.1);
@@ -77,6 +79,7 @@ fn test_a_disc_emits_its_fan() {
 }
 
 // @DRY-037 — a cone emits the same fan, and its two radii differ
+#test
 fn test_a_cone_emits_its_fan_and_tapers() {
     m = mesh("cone");
     p = one_limb(LIMB_CONE, 2.0, 0.5, 4.0);
@@ -132,6 +135,7 @@ fn far_edge_z(p: Part, values: vector<float>) -> float {
 // ⚠ The identity half of *the pose is a transform*.  Without it every
 // assertion below could be measuring a constant offset rather than a
 // rotation.
+#test
 fn test_emitting_at_zero_is_the_unposed_part() {
     p = hinged_probe();
     rest = part_values_rest(p);
@@ -153,6 +157,7 @@ fn test_emitting_at_zero_is_the_unposed_part() {
 // was degrees would move this edge by a fraction of a millimetre; here it
 // must travel a quarter of the way round, landing its `y` at ~0 and its
 // `z` at ~1.1.  Nothing else in this file can see the difference.
+#test
 fn test_a_quarter_turn_lands_where_trigonometry_says() {
     p = hinged_probe();
     open = [0.0, 0.25];
@@ -173,6 +178,7 @@ fn test_a_quarter_turn_lands_where_trigonometry_says() {
 // ⚠ TWO 0.125-TURN STEPS EQUAL ONE 0.25 STEP — the composition half.
 // A pose that accumulated, or that read its value as anything but an
 // absolute angle, fails here while passing both tests above.
+#test
 fn test_the_pose_composes() {
     p = hinged_probe();
     half = far_edge_z(p, [0.0, 0.125]);
@@ -213,6 +219,7 @@ fn emitted_span(name: text, axis: integer) -> float {
     hi - lo
 }
 
+#test
 fn test_the_emitted_mesh_spans_the_simulations_numbers() {
     assert(near2(emitted_span("hover_unit", 0), VEHICLE_WIDTH_M),
            "hover_unit emitted {emitted_span(\"hover_unit\", 0)} m wide vs "
@@ -240,6 +247,7 @@ fn test_the_emitted_mesh_spans_the_simulations_numbers() {
 // ⚠ Every entry emits SOMETHING — a part whose limbs the emitter skipped
 // would span 0 and satisfy nothing above, but would also never be
 // noticed if only the gated three were checked.
+#test
 fn test_every_catalogue_entry_emits_triangles() {
     for name in catalogue_names() {
         ps = catalogue();
@@ -255,6 +263,7 @@ fn test_every_catalogue_entry_emits_triangles() {
 // the bone's translation to it, which still normalises to something
 // plausible — so the only thing that catches it is a limb on a bone that
 // is NOT at the origin, with its normals still unit length.
+#test
 fn test_normals_are_directions_and_stay_unit_length() {
     r = rig_new();
     r = rig_bone3(r, -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0);
@@ -280,6 +289,7 @@ fn test_normals_are_directions_and_stay_unit_length() {
 // `hex_body`'s `I6` reaching the geometry.  Two identical calls must
 // produce byte-identical meshes, which is what makes a mesh comparison a
 // usable regression gate at all.
+#test
 fn test_emitting_twice_gives_the_same_mesh() {
     ps = catalogue();
     p = partset_get(ps, "hover_unit")?;

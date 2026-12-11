@@ -50,6 +50,7 @@ fn crew_at(where_q: const vector<integer>, where_r: const vector<integer>)
 // ⚠⚠ It is deliberately WIDER than the player's rule: the player must be
 // on the CENTRE hex because they drive *into the interior*, while a crew
 // member merely has to have reached the rocket.
+#test
 fn test_aboard_is_the_cores_own_footprint() {
     taf_core = core_at(0, 0);
     assert(ABOARD_REACH_HEXES == 1,
@@ -76,6 +77,7 @@ fn test_aboard_is_the_cores_own_footprint() {
 
 // ⚠ The player's rule is TIGHTER, and the pair is what makes *beside the
 // core you trade, on the core you leave* true of the crew too.
+#test
 fn test_the_player_must_be_on_the_centre_and_the_crew_need_not() {
     ttp_core = core_at(0, 0);
     ttp_v = vehicle_empty();
@@ -91,6 +93,7 @@ fn test_the_player_must_be_on_the_centre_and_the_crew_need_not() {
 // @DRY-139 — **aboard plus left behind is the living roster**, which is
 // the invariant `plans/28` names.  ⚠ Both halves are carried rather than
 // one derived from the other, or the check could not fail.
+#test
 fn test_the_manifest_conserves_the_roster() {
     tmc_core = core_at(0, 0);
     // Two at the core, three scattered.
@@ -114,6 +117,7 @@ fn test_the_manifest_conserves_the_roster() {
 
 // ⚠ A wreck is in neither column, so the conservation is over the LIVING
 // and says so.
+#test
 fn test_a_wreck_is_in_neither_column() {
     twn_core = core_at(0, 0);
     twn_crew = crew_at([0, 5], [0, 0]);
@@ -128,6 +132,7 @@ fn test_a_wreck_is_in_neither_column() {
 // `numbers.json` § economy.carryover_points_ratio is 1.0, *"all unspent
 // points carry"*.  A ratio applied here and again at the next base is
 // the class of defect `plans/26` spent four plans on.
+#test
 fn test_the_points_are_the_wallet_untouched() {
     tpw_core = core_at(0, 0);
     tpw_w = wallet_new();
@@ -149,6 +154,7 @@ fn test_the_points_are_the_wallet_untouched() {
 // roster launched from the same base carries a different crew depending
 // only on where they had got to — which is `DESIGN.md`'s *force-launch
 // leaves stragglers behind, by design*, as a number.
+#test
 fn test_leaving_sooner_carries_fewer_people() {
     tls_core = core_at(0, 0);
     tls_early = crew_at([0, 6, 7], [0, 0, 0]);   // two still walking home

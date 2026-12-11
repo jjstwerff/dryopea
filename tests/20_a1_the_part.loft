@@ -116,6 +116,7 @@ fn d3_set() -> PartSet {
 // ─────────────────────────────────────────────────────────────────
 
 // @DRY-016 — a socket rides the bone it names, at the place it names
+#test
 fn test_a_socket_rides_the_bone_it_names() {
     p = tower_part();
     i = socket_index(p, "top");
@@ -135,6 +136,7 @@ fn test_a_socket_rides_the_bone_it_names() {
 // ⚠⚠ THE INVARIANT.  A socket that stored its position would satisfy
 // every assertion in `@DRY-016`; only reading the same record twice at
 // two poses can tell the two designs apart.
+#test
 fn test_one_socket_answers_two_points_at_two_poses() {
     p = boom_part();
     i = socket_index(p, "tip");
@@ -163,6 +165,7 @@ fn test_one_socket_answers_two_points_at_two_poses() {
 // ⚠ An algebraic identity rather than a trigonometric reading, so it
 // holds at poses whose cosine is not a round number — which is what
 // makes it a check on `sk_t` rather than on `hex_body`'s rotation.
+#test
 fn test_a_socket_at_half_a_bone_is_its_midpoint_at_every_pose() {
     p = boom_part();
     mid = socket_index(p, "mid");
@@ -185,6 +188,7 @@ fn test_a_socket_at_half_a_bone_is_its_midpoint_at_every_pose() {
 // `hex_body`'s own convention (`rig_world_seg` answers `(0,0,0,0)` for
 // a bone that is not there, every index being `?? 0.0`), and the
 // doorstep is a separate call.
+#test
 fn test_a_socket_that_is_not_there_answers_the_origin() {
     p = tower_part();
     (x, y, z) = socket_world(p, [0.0], 7);
@@ -200,6 +204,7 @@ fn test_a_socket_that_is_not_there_answers_the_origin() {
 // ─────────────────────────────────────────────────────────────────
 
 // @DRY-020 — the § D3 tower, defined, filled, and clean at the doorstep
+#test
 fn test_the_tower_of_section_d3() {
     ps = d3_set();
 
@@ -227,6 +232,7 @@ fn test_the_tower_of_section_d3() {
 }
 
 // @DRY-021 — a second part under one name is refused
+#test
 fn test_a_name_is_an_identity() {
     ps = partset_new();
     assert(partset_add(ps, tower_top_part()) == "",
@@ -241,6 +247,7 @@ fn test_a_name_is_an_identity() {
 // ─────────────────────────────────────────────────────────────────
 
 // @DRY-019 — a socket riding a bone the rig does not have is refused
+#test
 fn test_a_socket_on_a_bone_the_rig_does_not_have_is_refused() {
     ok = tower_part();
     assert(socket_fault(ok) == "",
@@ -257,6 +264,7 @@ fn test_a_socket_on_a_bone_the_rig_does_not_have_is_refused() {
 // ⚠ Without this, `socket_index` answers the FIRST of them and the
 // second is unreachable — a socket that exists, cannot be filled, and
 // nothing says so.
+#test
 fn test_two_sockets_under_one_name_are_refused() {
     p = part_socket(tower_part(), "top", "tower_top", 0, 0.5);
     why = socket_fault(p);
@@ -264,18 +272,21 @@ fn test_two_sockets_under_one_name_are_refused() {
            "the refusal counts them and names them: got '{why}'");
 }
 
+#test
 fn test_a_socket_with_no_name_is_refused() {
     p = part_socket(tower_part(), "", "lamp", 0, 0.5);
     assert(socket_fault(p) == "part 'tower' offers a socket with no name",
            "got '{socket_fault(p)}'");
 }
 
+#test
 fn test_a_socket_with_no_class_is_refused() {
     p = part_socket(tower_part(), "hook", "", 0, 0.5);
     assert(socket_fault(p) == "part 'tower' socket 'hook' names no class",
            "got '{socket_fault(p)}'");
 }
 
+#test
 fn test_a_socket_off_its_bone_is_refused() {
     p = part_socket(tower_part(), "hook", "lamp", 0, 1.5);
     why = socket_fault(p);
@@ -291,6 +302,7 @@ fn test_a_socket_off_its_bone_is_refused() {
 // ⚠ The rig's own doorstep is the LIBRARY's, and `part_fault` asks it
 // first — the reuse, made visible in the one place a consumer would
 // otherwise be tempted to re-derive it.
+#test
 fn test_a_rig_that_is_not_admissible_is_refused() {
     r = rig_new();
     r = rig_bone(r, -1, 0.0, 0.0, 1.0, 0.5, -0.5);   // limits out of order
@@ -309,6 +321,7 @@ fn test_a_rig_that_is_not_admissible_is_refused() {
 // ⚠⚠ `PARTS.md` § D3's own rule, and the simulation reached it first:
 // `tower_mount_top` REFUSES an occupied tower, so a hot-swap is
 // composed out of a detach and a mount.  This is that rule in the art.
+#test
 fn test_a_socket_filled_twice_is_refused() {
     ps = partset_new();
     partset_add(ps, tower_top_part());
@@ -324,6 +337,7 @@ fn test_a_socket_filled_twice_is_refused() {
 }
 
 // @DRY-023 — a binding into a socket that is not offered is refused
+#test
 fn test_a_binding_into_a_socket_that_is_not_offered_is_refused() {
     ps = partset_new();
     partset_add(ps, tower_top_part());
@@ -339,6 +353,7 @@ fn test_a_binding_into_a_socket_that_is_not_offered_is_refused() {
 // ⚠ `hex_part::cycle.loft`'s rule, kept: a mistyped name and a part
 // that contains itself want completely different fixes, so they never
 // share a wording.  The second assertion is what pins that apart.
+#test
 fn test_a_part_that_is_not_defined_is_refused_and_is_not_a_cycle() {
     ps = partset_new();
     partset_add(ps, tower_top_part());
@@ -351,6 +366,7 @@ fn test_a_part_that_is_not_defined_is_refused_and_is_not_a_cycle() {
            "a dangling name must not read as a recursion: '{why}'");
 }
 
+#test
 fn test_a_part_of_the_wrong_class_is_refused() {
     ps = partset_new();
     partset_add(ps, lamp_part());
@@ -366,6 +382,7 @@ fn test_a_part_of_the_wrong_class_is_refused() {
 // ─────────────────────────────────────────────────────────────────
 
 // @DRY-025 — a part that contains itself is refused, by the path
+#test
 fn test_a_part_that_contains_itself_is_refused() {
     ps = partset_new();
     a = part_new("a", "b_class", rig_one());
@@ -394,6 +411,7 @@ fn test_a_part_that_contains_itself_is_refused() {
 // part that uses one part in two sockets visits it twice and is
 // perfectly legal.  A global *seen* set refuses this catalogue, and
 // every assertion in `@DRY-025` still passes.
+#test
 fn test_a_diamond_is_not_a_cycle() {
     ps = partset_new();
     partset_add(ps, lamp_part());

@@ -45,6 +45,7 @@ fn field() -> EditorState {
 // and the early return that makes it exactly 1.0 is the guard: a float
 // ramp that happened to start at 1.0 would round somewhere and move a
 // clock nobody touched.
+#test
 fn test_fresh_is_full_rate_and_tiring_ramps_to_a_floor() {
     e = endurance_new();
     fresh = endurance_factor(e);
@@ -66,6 +67,7 @@ fn test_fresh_is_full_rate_and_tiring_ramps_to_a_floor() {
 
 // ⚠ The pool does not go past its ends — work cannot tire somebody
 // beyond empty, and rest cannot take them past rested.
+#test
 fn test_the_pool_has_two_ends() {
     e = endurance_new();
     endurance_rest(e, ENDURANCE_POOL_UNITS);
@@ -82,6 +84,7 @@ fn test_the_pool_has_two_ends() {
 // ⚠⚠ **Skill makes you PRODUCTIVE, not TIRELESS.**  Two crew members
 // doing the same tick of work tire by exactly the same amount, and the
 // trained one simply gets more done.
+#test
 fn test_skill_does_not_make_anybody_tireless() {
     p = pal();
     pw = field();
@@ -108,6 +111,7 @@ fn test_skill_does_not_make_anybody_tireless() {
 // ─── It reaches the game ────────────────────────────────────────
 
 // @DRY-118 — a tired builder is slower at the same wall
+#test
 fn test_a_tired_builder_is_slower() {
     p = pal();
     fresh_t = 0;
@@ -137,6 +141,7 @@ fn test_a_tired_builder_is_slower() {
 // ⚠⚠ **And a spent crew member is SLOW, never useless** — the cliff
 // `PROGRESSION.md` refuses.  Without a floor the wall above would never
 // finish at all.
+#test
 fn test_a_spent_crew_member_still_finishes() {
     p = pal();
     s = field();
@@ -154,6 +159,7 @@ fn test_a_spent_crew_member_still_finishes() {
 // ─── Rest ───────────────────────────────────────────────────────
 
 // @DRY-119 — a crew member with nothing to do recovers
+#test
 fn test_an_idle_crew_member_recovers() {
     s = field();
     ps = play_state_new();
@@ -172,6 +178,7 @@ fn test_an_idle_crew_member_recovers() {
 
 // ⚠⚠ **But WORKING outpaces the rest**, which is the whole reason the
 // rest pass can run unconditionally with nothing to co-ordinate.
+#test
 fn test_working_outpaces_the_rest() {
     p = pal();
     s = field();
@@ -196,6 +203,7 @@ fn test_working_outpaces_the_rest() {
 // (`@M005`).  ⚠ It is a fact about the CONTENT being short, not about
 // the mechanic being off — so if a base ever gets long enough, this
 // goes red and says the clocks are about to move.
+#test
 fn test_no_base_in_the_corpus_can_tire_anybody() {
     // Net cost of a tick of continuous work: spent, less the rest that
     // every tick returns.
@@ -216,6 +224,7 @@ fn test_no_base_in_the_corpus_can_tire_anybody() {
 // the three within reach, rested for the remaining two hundred and
 // fifty ticks, and read **zero spent** — a fixture that measured a crew
 // member with nothing to do.
+#test
 fn test_a_long_stretch_of_work_leaves_the_crew_fresh() {
     p = pal();
     s = field();
@@ -244,6 +253,7 @@ fn test_a_long_stretch_of_work_leaves_the_crew_fresh() {
 // ⚠ `Helper` gained a field, and `compare.loft`'s list is
 // HAND-MAINTAINED — without a row there two crews at different
 // tiredness read as identical.
+#test
 fn test_state_diff_sees_the_endurance() {
     a = wave_state_empty();
     b = wave_state_empty();
@@ -259,6 +269,7 @@ fn test_state_diff_sees_the_endurance() {
 // ⚠ And the default is RESTED — [loft#914] again, and the direction it
 // has to fall in: storing what is LEFT would make every partial literal
 // a crew member who is already exhausted.
+#test
 fn test_a_fresh_helper_is_rested() {
     h = helper_new(0, 0);
     partial = Helper { q: 1, r: 1 };

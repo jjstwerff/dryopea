@@ -48,6 +48,7 @@ fn part_count(ws: const WaveSchedule, wave: integer, kind: integer) -> integer {
 
 // ─── The file ───────────────────────────────────────────────────
 
+#test
 fn test_the_authored_file_carries_a_composition() {
     taf = wave_file_load(WAVES);
 
@@ -63,6 +64,7 @@ fn test_the_authored_file_carries_a_composition() {
 // cover, so a composition at CONSTANT size is the change worth making —
 // and it keeps every clock in the corpus comparable with the list that
 // came before it.
+#test
 fn test_composing_the_list_did_not_resize_it() {
     tcl_f = wave_file_load(WAVES);
     tcl_s = wave_file_schedule(tcl_f);
@@ -79,6 +81,7 @@ fn test_composing_the_list_did_not_resize_it() {
     }
 }
 
+#test
 fn test_a_composed_wave_is_really_mixed() {
     tcw = wave_file_schedule(wave_file_load(WAVES));
 
@@ -96,6 +99,7 @@ fn test_a_composed_wave_is_really_mixed() {
 }
 
 // ⚠ The game can now send a class it could never send itself.
+#test
 fn test_the_shipped_list_sends_more_than_one_symbol() {
     tsl = wave_file_schedule(wave_file_load(WAVES));
 
@@ -117,6 +121,7 @@ fn test_the_shipped_list_sends_more_than_one_symbol() {
 
 // The claim that says adding the field moved nothing.  A file with no
 // composition must build the schedule `wave_schedule_of` builds.
+#test
 fn test_a_file_with_no_parts_is_all_regular() {
     tfp = WaveFile { inter_wave_delay_seconds: 15,
                      waves: [5, 8], parts: [] };
@@ -133,6 +138,7 @@ fn test_a_file_with_no_parts_is_all_regular() {
 // ⚠⚠ [loft#914] made useful: a literal that OMITS `parts` is the same
 // file.  That is the whole reason the field is spelled as the addition
 // rather than as the whole list.
+#test
 fn test_a_wave_file_literal_without_parts_still_loads() {
     twf = WaveFile { inter_wave_delay_seconds: 15, waves: [4] };
 
@@ -148,6 +154,7 @@ fn test_a_wave_file_literal_without_parts_still_loads() {
 // `passable.loft::enemy_class_of` exists for exactly this — *a typo
 // that spawns the wrong class quietly turns a green run into a lie* —
 // and it is the whole value of naming a class rather than numbering it.
+#test
 fn test_an_unknown_class_is_refused_by_name() {
     tuc = WaveFile { inter_wave_delay_seconds: 15, waves: [5],
                      parts: [WaveFilePart { wave: 0, count: 5,
@@ -171,6 +178,7 @@ fn test_an_unknown_class_is_refused_by_name() {
 // ⚠ `vehicle` is not a class a wave can be made of, and `enemy_class_of`
 // already refuses it — so this file inherits the refusal rather than
 // restating it.
+#test
 fn test_a_mover_is_not_a_wave_class() {
     tmv = WaveFile { inter_wave_delay_seconds: 15, waves: [5],
                      parts: [WaveFilePart { wave: 0, count: 5,
@@ -179,6 +187,7 @@ fn test_a_mover_is_not_a_wave_class() {
            "a vehicle is a mover, not something a wave is made of");
 }
 
+#test
 fn test_a_part_outside_the_list_is_refused() {
     tpo = WaveFile { inter_wave_delay_seconds: 15, waves: [5, 8],
                      parts: [WaveFilePart { wave: 4, count: 3,
@@ -192,6 +201,7 @@ fn test_a_part_outside_the_list_is_refused() {
 // A run built from a file the author got wrong is the one outcome worse
 // than a run built from its counts, and a caller that wants the reason
 // asks `wave_file_fault`.
+#test
 fn test_a_faulty_file_falls_back_to_its_counts() {
     tff = WaveFile { inter_wave_delay_seconds: 15, waves: [5, 8],
                      parts: [WaveFilePart { wave: 0, count: 5,
@@ -219,6 +229,7 @@ fn test_a_faulty_file_falls_back_to_its_counts() {
 // What is still in code is `wave_list_default` — a length and seven
 // counts, used only when the file cannot be read — and it carries no
 // class at all.
+#test
 fn test_the_code_holds_no_composition() {
     tch = wave_list_default();
 
@@ -239,6 +250,7 @@ fn test_the_code_holds_no_composition() {
 
 // ⚠ And the file really is what the factory reads: edit the JSON and
 // this moves, which is the whole point of the ruling.
+#test
 fn test_the_factory_reads_the_file() {
     tfr_file = wave_file_load(WAVES);
     tfr_new  = wave_schedule_new();
@@ -262,6 +274,7 @@ fn test_the_factory_reads_the_file() {
 // now carries the design's composition, so the game sends more than one
 // symbol at the player.  Until 2026-08-29 a mixed wave could only be
 // authored in a `.keys` file.
+#test
 fn test_a_fresh_wave_state_carries_the_composition() {
     tfw = wave_state_empty();
 
@@ -280,6 +293,7 @@ fn test_a_fresh_wave_state_carries_the_composition() {
 // ⚠ **A `schedule` line still means a FLAT list**, which is what keeps
 // every scenario that authors its own untouched — and what makes the
 // measurement pair one line apart.
+#test
 fn test_an_authored_schedule_is_still_all_regular() {
     tas = wave_schedule_of([5, 8, 12], INTER_WAVE_DELAY_SECONDS);
 

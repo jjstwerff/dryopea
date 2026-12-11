@@ -111,6 +111,7 @@ fn purse(state: WaveState) -> Wallet {
 // `WaveState { … }` written anywhere starts the run **already over** —
 // and a test asserting "the base fell" would pass without a single
 // enemy walking.
+#test
 fn test_a_wallet_built_without_mentioning_the_ledger_is_full() {
     taw = Wallet { };
 
@@ -120,6 +121,7 @@ fn test_a_wallet_built_without_mentioning_the_ledger_is_full() {
     assert(!wallet_broke(taw), "and the run has not ended before it started");
 }
 
+#test
 fn test_a_fresh_wave_state_carries_the_whole_budget() {
     taf     = wave_state_empty();
     taf_lft = wallet_left(purse(taf));
@@ -132,6 +134,7 @@ fn test_a_fresh_wave_state_carries_the_whole_budget() {
 // The ledger: it accumulates, it floors, and it never earns
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_draining_accumulates() {
     tda = wallet_new();
     wallet_drain(tda, 30.0);
@@ -146,6 +149,7 @@ fn test_draining_accumulates() {
 // ledger followed by a subtraction, so it lands on the number rather
 // than near it — which is what lets a `.keys` scenario write
 // `wallet 0 0` and mean "the base fell" with no band at all.
+#test
 fn test_the_wallet_floors_at_zero_exactly() {
     ttw = wallet_new();
     wallet_drain(ttw, WALLET_STARTING_POINTS * 50.0);
@@ -159,6 +163,7 @@ fn test_the_wallet_floors_at_zero_exactly() {
 // READ leaves the ledger at 10 000 spent against a 200-point budget,
 // so `wallet_left` answers 0 and everything looks right — until
 // something credits the wallet and the next 9 800 points buy nothing.
+#test
 fn test_the_ledger_is_clamped_where_it_is_written() {
     ttl = wallet_new();
     wallet_drain(ttl, 10000.0);
@@ -178,6 +183,7 @@ fn test_the_ledger_is_clamped_where_it_is_written() {
 // This assertion is the other half and it did not move: draining and
 // earning are different verbs on purpose, so a drain that accepted a
 // negative amount would put income behind a sign error.
+#test
 fn test_draining_backwards_is_not_income() {
     tdb = wallet_new();
     wallet_drain(tdb, 50.0);
@@ -187,6 +193,7 @@ fn test_draining_backwards_is_not_income() {
            "a backwards drain is refused, not banked: {wallet_spent(tdb)}");
 }
 
+#test
 fn test_broke_is_exactly_the_floor_and_not_before() {
     tbe = wallet_new();
     wallet_drain(tbe, WALLET_STARTING_POINTS - 0.5);
@@ -204,6 +211,7 @@ fn test_broke_is_exactly_the_floor_and_not_before() {
 // core is a centre hex and its six neighbours.  So an enemy within one
 // hex is not NEAR the core, it is standing on it — which is why the
 // reach is 1 rather than a melee range this phase invented.
+#test
 fn test_the_whole_core_footprint_is_in_reach() {
     assert(nibble_in_reach(core(), 0, 0), "the centre hex is the core");
 
@@ -225,6 +233,7 @@ fn test_the_whole_core_footprint_is_in_reach() {
 // instead of `lat_distance` is right on one row and wrong on the next
 // — moros#10, the bug that sheared every reach computation in the
 // first project to speak this lattice.
+#test
 fn test_two_hexes_out_is_out_of_reach_on_every_row() {
     for ttc_r in -3..=3 {
         ttc_c = hex(0, ttc_r);
@@ -254,6 +263,7 @@ fn test_two_hexes_out_is_out_of_reach_on_every_row() {
 // hexes of the footprint are exactly the six an arriving wave ends up
 // on — only one enemy can hold the centre, so a queue against the core
 // IS this fixture.
+#test
 fn test_n_nibblers_drain_n_points_per_second() {
     tnn_pw = field(4);
 
@@ -277,6 +287,7 @@ fn test_n_nibblers_drain_n_points_per_second() {
 // order-independent.  It is also this file's cleanest statement that
 // reach is read at all: the same enemy, one tick apart, pays nothing
 // and then pays.
+#test
 fn test_an_enemy_out_of_reach_pays_nothing_until_it_arrives() {
     tae_pw = field(4);
     tae_s  = wave_state_empty();
@@ -294,6 +305,7 @@ fn test_an_enemy_out_of_reach_pays_nothing_until_it_arrives() {
            "and now it pays: {wallet_spent(purse(tae_s))}");
 }
 
+#test
 fn test_a_dead_enemy_does_not_nibble() {
     tad_pw = field(4);
     tad_s  = wave_state_empty();
@@ -311,6 +323,7 @@ fn test_a_dead_enemy_does_not_nibble() {
 // grinding a wall ring for twenty ticks and the budget does not move.
 // It is also the assertion that would go red if "nibbler" ever meant
 // "any live enemy".
+#test
 fn test_a_perimeter_that_holds_costs_the_player_nothing() {
     tap_pw = field(6);
     for tap_h in lat_disc(core(), 2) {
@@ -346,6 +359,7 @@ fn test_a_perimeter_that_holds_costs_the_player_nothing() {
 //
 // Pinned rather than tolerated: if the arithmetic ever moves, this
 // number moves with it and somebody has to look.
+#test
 fn test_one_nibbler_empties_the_budget_in_301_ticks() {
     ton_pw = field(4);
     ton_s  = wave_state_empty();
@@ -368,6 +382,7 @@ fn test_one_nibbler_empties_the_budget_in_301_ticks() {
 }
 
 // It STAYS at zero: nothing in an unattended base can put a point back.
+#test
 fn test_an_empty_wallet_stays_empty() {
     tae_pw = field(4);
     tae2_s = wave_state_empty();
@@ -387,6 +402,7 @@ fn test_an_empty_wallet_stays_empty() {
 // ⚠ `wallet` needs no core marker and no wave.  The budget belongs to
 // the RUN, not to the battlefield, so a script may read it before a
 // single enemy exists — and 200 is the honest answer then.
+#test
 fn test_the_wallet_verb_reads_a_fresh_budget() {
     ttw = script_run(editor_state_new(PALETTE), "wallet 200.0 200.0", SHOTS);
 
@@ -394,6 +410,7 @@ fn test_the_wallet_verb_reads_a_fresh_budget() {
     assert(ttw.checks == 1, "and it counted: {ttw.checks}");
 }
 
+#test
 fn test_the_wallet_verb_checks_its_arguments() {
     ttv_a = script_run(editor_state_new(PALETTE), "wallet 200.0", SHOTS);
     assert(!ttv_a.ok && ttv_a.message.contains("<lo> <hi>"), "{ttv_a.message}");
@@ -421,6 +438,7 @@ fn test_the_wallet_verb_checks_its_arguments() {
 // ⚠ The place-kind cycle is spawn -> target -> tower -> spawn, so
 // reaching `target` is ONE press and coming back round to `spawn` is
 // two more (plan 12 B5a).
+#test
 fn test_a_scripted_siege_on_the_core_drains_the_budget() {
     tas_src =
         "do toggle_mode\n"

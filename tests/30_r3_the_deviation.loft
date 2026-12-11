@@ -171,6 +171,7 @@ fn r3_nowhere() -> Hex { Hex { q: 0 - 1, r: 0 - 1 } }
 // ─── ⚠⚠ THE HEADLINE — it goes round, and slip is the whole delay ─
 
 // @DRY-162 — a mob steps around a blocker, arrives, and slip IS the delay
+#test
 fn test_a_mob_steps_round_a_blocker_and_slip_is_the_whole_delay() {
     tam_kind = as_u8(ENEMY_KIND_REGULAR);
     // ⚠ (1,3) is the ONE strictly-closer neighbour of home on this axis,
@@ -205,6 +206,7 @@ fn test_a_mob_steps_round_a_blocker_and_slip_is_the_whole_delay() {
 // ─── ⚠⚠ THE PHASE — exact over the whole cross-product ──────────
 
 // @DRY-163 — the rule's remaining distance IS the body's, at every speed
+#test
 fn test_the_phase_is_exact_at_every_speed_and_step() {
     tpe_bad  = 0;
     tpe_seen = 0;
@@ -242,6 +244,7 @@ fn test_the_phase_is_exact_at_every_speed_and_step() {
 // ─── ⚠⚠ ONE ACTOR, ONE OCCUPANCY RULE ──────────────────────────
 
 // @DRY-164 — a robot treats a companion the same on an errand and cut off
+#test
 fn test_one_actor_asks_occupancy_the_same_in_both_states() {
     // ⚠⚠ **`crawler` paid for the other answer**: *"one actor cannot have
     // two contradictory occupancy rules across its two states.  A
@@ -299,6 +302,7 @@ fn test_one_actor_asks_occupancy_the_same_in_both_states() {
 // ─── ⚠⚠ A LOST HEX MUST BE A WHOLE NUMBER OF BASE UNITS ─────────
 
 // @DRY-161 — a rate that cannot pay for a deviation is refused
+#test
 fn test_a_rate_that_cannot_pay_for_a_hex_is_refused() {
     // ⚠⚠ **`@M074`'s family with a different subject.**  For
     // `cycle_walked(rate, t − slip)` to be exactly one hex short at
@@ -397,6 +401,7 @@ fn r3_hemmed(kind: u8, equal_free: boolean, ticks: integer)
 }
 
 // @DRY-165 — a sidestep holds the distance and can never grow it
+#test
 fn test_a_sidestep_never_takes_a_mob_further_from_its_anchor() {
     // ⚠⚠ **THIS GATE WAS ADDED BECAUSE A MUTATION WALKED PAST THE REST
     // OF THE FILE.**  Replacing `flow_sidesteps` with every neighbour —

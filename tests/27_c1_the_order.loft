@@ -48,6 +48,7 @@ fn ground() -> PaintedWorld {
 // ─── The record ─────────────────────────────────────────────────
 
 // @DRY-098 — order a wall on buildable ground, and read it back
+#test
 fn test_an_order_on_buildable_ground_is_accepted() {
     p = pal();
     pw = ground();
@@ -68,6 +69,7 @@ fn test_an_order_on_buildable_ground_is_accepted() {
 // A fresh order owes its kind's UNBRACED figure, and `wall_high` owes
 // twice what `wall` does — `numbers.json` § build_time_wall 10 s vs 20 s
 // at 10 HP/s.
+#test
 fn test_wall_high_owes_twice_what_a_wall_owes() {
     p = pal();
     low  = order_work_units(p, BUILD_GROUND, as_u8(9));
@@ -80,6 +82,7 @@ fn test_wall_high_owes_twice_what_a_wall_owes() {
 // ⚠⚠ THE REFUSAL @M048 named, asserted where it can be seen.  A lone
 // stub's braced HP is 15; the work it owes is 100.  If `order_work_total`
 // ever became `structure_max_hp` this is the reading that would move.
+#test
 fn test_the_work_owed_ignores_bracing() {
     p = pal();
     pw = ground();
@@ -94,6 +97,7 @@ fn test_the_work_owed_ignores_bracing() {
 // ─── The refusals ───────────────────────────────────────────────
 
 // @DRY-099 — every ground an order must refuse, refused BY NAME
+#test
 fn test_unbuildable_ground_is_refused_by_name() {
     p = pal();
     pw = ground();
@@ -114,6 +118,7 @@ fn test_unbuildable_ground_is_refused_by_name() {
 
 // Ordering something that is not a structure is refused — you cannot
 // order a hex of grass into existence.
+#test
 fn test_ordering_a_non_structure_is_refused() {
     p = pal();
     pw = ground();
@@ -126,6 +131,7 @@ fn test_ordering_a_non_structure_is_refused() {
 
 // Two orders on one hex is refused — the second would silently replace
 // the first's progress.
+#test
 fn test_a_second_order_on_one_hex_is_refused() {
     p = pal();
     pw = ground();
@@ -144,6 +150,7 @@ fn test_a_second_order_on_one_hex_is_refused() {
 // ⚠ `DESIGN.md` § 11 § Wall paint: *"only valid while no helper has
 // started building — construction commits the order"*.  C3 spends this
 // rule from the trail; it lives here so the beacon ferry gets it too.
+#test
 fn test_an_untouched_order_erases_and_a_started_one_does_not() {
     p = pal();
     pw = ground();
@@ -165,6 +172,7 @@ fn test_an_untouched_order_erases_and_a_started_one_does_not() {
 
 // Work accumulates, and the spend that crosses the total is the ONE
 // that reports completion — so a caller cannot finish an order twice.
+#test
 fn test_completion_is_reported_exactly_once() {
     p = pal();
     pw = ground();
@@ -184,6 +192,7 @@ fn test_completion_is_reported_exactly_once() {
 
 // A spend on a hex with nothing ordered is a no-op rather than a fault,
 // and a non-positive spend changes nothing.
+#test
 fn test_a_spend_with_no_order_is_a_no_op() {
     p = pal();
     pw = ground();
@@ -204,6 +213,7 @@ fn test_a_spend_with_no_order_is_a_no_op() {
 // Work is stored as DONE precisely so that default reads as *nobody has
 // started*, and this is the assertion that would go red if somebody
 // flipped it to REMAINING.
+#test
 fn test_a_partial_order_literal_reads_as_unstarted() {
     p = pal();
     partial = BuildOrder { q: 1, r: 2, kind: as_u8(9) };
@@ -214,6 +224,7 @@ fn test_a_partial_order_literal_reads_as_unstarted() {
 
 // A fresh layer is empty, and an empty layer answers every question
 // without inventing an order.
+#test
 fn test_an_empty_layer_answers_nothing_everywhere() {
     bl = build_layer_empty();
     assert(order_count(bl) == 0 && !order_at(bl, 0, 0) && order_kind(bl, 0, 0) == 0 as u8
@@ -227,6 +238,7 @@ fn test_an_empty_layer_answers_nothing_everywhere() {
 // HAND-MAINTAINED — so without a row there, two runs that differ only
 // in what has been ordered read as identical and every capture gate in
 // `plans/18` is green over a state it cannot see.
+#test
 fn test_state_diff_sees_an_order() {
     p = pal();
     pw = ground();
@@ -253,6 +265,7 @@ fn test_state_diff_sees_an_order() {
 
 // ⚠ `plans/18` § S2's rule: emit writes a STARTING POSITION, and a
 // capture that cannot write a field back is a capture that loses it.
+#test
 fn test_an_order_survives_emit_and_replay() {
     p = pal();
     es = editor_state_new(PALETTE);

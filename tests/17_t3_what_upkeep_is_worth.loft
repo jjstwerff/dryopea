@@ -207,6 +207,7 @@ fn play_seven(towers: integer, crew: integer, policy: integer,
 // expensive simulation in the suite — 537 ticks over seven towers and
 // an eighty-robot wave — and the headline and the contrast are two
 // readings of it rather than two experiments.
+#test
 fn test_the_authored_list_is_playable_with_two_helpers() {
     tal = play_seven(7, 2, SHUTTLE, 700);
 
@@ -230,6 +231,7 @@ fn test_the_authored_list_is_playable_with_two_helpers() {
 // nobody to work on them is plan 16 W4's reading, unchanged: four waves
 // and a fall.  So the towers did not get better — somebody started
 // maintaining them.
+#test
 fn test_seven_towers_alone_still_play_four_waves() {
     tst = play_seven(7, 0, PARKED, 700);
 
@@ -347,6 +349,7 @@ fn gate_run(mode: integer, limit: integer) -> Outcome {
 // ⚠ The middle run is still the control that keeps the DRIVE and the
 // CARRY apart — without it the pair reads as the errand being worth 72
 // points, which is false.
+#test
 fn test_a_retrieval_pays_in_points() {
     tar_stay   = gate_run(STAY,   500);
     tar_errand = gate_run(ERRAND, 500);
@@ -375,6 +378,7 @@ fn test_a_retrieval_pays_in_points() {
 // and it keeps the transplant a real choice — without it a player
 // ferrying a spare top rebuilds the target tower on the way in, and the
 // fast path arrives at something already coming back.
+#test
 fn test_a_carrier_cannot_repair() {
     tac_s   = wave_state_empty();
     tac_mw  = gate_base();
@@ -474,6 +478,7 @@ fn donor_run(spare_q: integer, policy: integer, limit: integer) -> Outcome {
 // `numbers.json` § tower.repair_time_top_transplant is 0.0, against 30
 // ticks of standing for a rebuild.  That is what T2 bought, and it is
 // exact rather than a clock.
+#test
 fn test_a_transplant_is_instant_where_a_rebuild_is_thirty_ticks() {
     tat_ts = tower_state_empty();
     for _ in 0..TOWER_SHOT_BUDGET { tower_spend_shot(tat_ts, 4, 0); }
@@ -509,6 +514,7 @@ fn test_a_transplant_is_instant_where_a_rebuild_is_thirty_ticks() {
 // rebuild is not that base.  ⚠ The design's answer is swap pits and
 // STRAIN (pulling a top BEFORE it is spent), both of which
 // `plans/17` § What this plan does NOT build leaves out.
+#test
 fn test_a_transplant_does_not_pay_on_a_one_front_base() {
     // A genuinely idle donor: twenty hexes from the spawn marker, so
     // permanently outside a tower's range of 15.
@@ -528,6 +534,7 @@ fn test_a_transplant_does_not_pay_on_a_one_front_base() {
 //
 // This is the assertion that stops "hot-swap is good" being read off
 // the mechanic rather than off a measurement.
+#test
 fn test_ferrying_a_firing_top_is_worse_than_leaving_it() {
     tfa_rebuild = donor_run(2, REBUILD, 500);
     tfa_ferry   = donor_run(2, FERRY,   500);

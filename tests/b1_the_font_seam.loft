@@ -33,6 +33,7 @@ fn seam_lit(sl_f: const TextFont, sl_s: text, sl_size: float) -> integer {
 // ─── The seam ───────────────────────────────────────────────────
 
 // @DRY-096 — the repo's own font loads, measures and draws
+#test
 fn test_the_repo_font_loads_and_draws() {
     f = font_load();
     fault = text_fault(f);
@@ -51,6 +52,7 @@ fn test_the_repo_font_loads_and_draws() {
 // non-trivial at all, and can it be ZERO?  An empty string is the one
 // input that must draw nothing through a HEALTHY font, which is what
 // separates "the seam refused" from "there was nothing to draw".
+#test
 fn test_the_gate_can_read_zero_and_not_zero() {
     f = font_load();
     some = seam_lit(f, "42", 18.0);
@@ -67,6 +69,7 @@ fn test_the_gate_can_read_zero_and_not_zero() {
 // in the same program, a missing one must still answer nothing — on
 // `graphics` 0.9 this was the arrangement in which a missing font drew
 // in somebody else's face.
+#test
 fn test_a_missing_font_refuses_by_name() {
     good = font_load();
     assert(font_ready(good), "the control needs a REAL font first");
@@ -90,6 +93,7 @@ fn test_a_missing_font_refuses_by_name() {
 // ever answers a face, a missing font has started to draw in somebody
 // else's and the test above stops being evidence of anything — so it
 // is the gate on the gate, not a demonstration.
+#test
 fn test_the_library_answers_null_for_a_missing_font() {
     good = font_load();
     assert(font_ready(good), "the control needs a REAL font first");
@@ -108,6 +112,7 @@ fn test_the_library_answers_null_for_a_missing_font() {
 // guard is only PROVEN by a `TextFont` that carries a REAL face while
 // `loaded` is false, which is what a hand-built literal makes.  Delete
 // the guard in `text_draw` and this one paints.
+#test
 fn test_a_live_face_marked_unloaded_still_refuses() {
     good = font_load();
     assert(font_ready(good), "the control needs a REAL font first");
@@ -129,6 +134,7 @@ fn test_a_live_face_marked_unloaded_still_refuses() {
 // `graphics::load_font` reads it against `source_dir()` — the entry's
 // directory — so accepting it would make whether the font loads
 // depend on which file the program was started from.
+#test
 fn test_a_relative_path_is_refused_however_real_the_file_is() {
     rel = TEXT_FONT_FILE;                 // "assets/DejaVuSans-Bold.ttf"
     there = is_file(rel);                 // true from the repo root
@@ -145,6 +151,7 @@ fn test_a_relative_path_is_refused_however_real_the_file_is() {
 // A longer string is wider and a bigger size is taller.  ⚠ RELATIONS
 // rather than pixel counts: the exact numbers are the font's and would
 // pin this gate to one release of one typeface.
+#test
 fn test_the_metrics_move_the_way_type_does() {
     f = font_load();
     w1 = text_width(f, "4", 18.0);
@@ -160,6 +167,7 @@ fn test_the_metrics_move_the_way_type_does() {
 // A font that did not load measures ZERO.  `graphics` has no answer
 // for it at all — it takes no null face — so this pins the seam's
 // answer, the one a caller laying out lines adds up without asking.
+#test
 fn test_an_unloaded_font_measures_zero() {
     bad = font_missing();
     w = text_width(bad, "444", 18.0);
@@ -178,6 +186,7 @@ fn test_an_unloaded_font_measures_zero() {
 // here so the first consumer of `text_draw` cannot be surprised by
 // it: `@X077`'s `other == 0` and `@X092`'s `unknown - entity == 0`
 // are both assertions that text drawn into a classified frame breaks.
+#test
 fn test_most_of_a_glyphs_ink_is_blended() {
     f = font_load();
     cv = canvas(320, 64, 0x000000);

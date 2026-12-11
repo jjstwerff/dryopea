@@ -86,6 +86,7 @@ fn tile_crc(p: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
 // finding: the watch reads the painted layer as well as the piles, and
 // the replacement rule needs no claim about what the simulation may do
 // — *the renderer notices any change to the ground it draws*.
+#test
 fn test_a_structure_appearing_is_visible_to_the_renderer() {
     p = pal();
     s = field();
@@ -112,6 +113,7 @@ fn test_a_structure_appearing_is_visible_to_the_renderer() {
 // ⚠ The other direction, which building also produces: a wall broken
 // back to ground is a repaint too, and a watch that only learned to see
 // *something arrived* would go on drawing the wall.
+#test
 fn test_a_structure_vanishing_is_visible_too() {
     p = pal();
     s = field();
@@ -130,6 +132,7 @@ fn test_a_structure_vanishing_is_visible_too() {
 // The control that makes the reading above mean something: the watch is
 // not simply broken.  A RUBBLE change — the kind `@X095` was written
 // for — is seen at once.
+#test
 fn test_but_the_watch_does_see_a_rubble_change() {
     p = pal();
     s = field();
@@ -152,6 +155,7 @@ fn test_but_the_watch_does_see_a_rubble_change() {
 //
 // ⚠ TRUE, and unread: `buildable` has been on `GroundType` since plan
 // 01 and no simulation code asks it.  C1 is its first consumer.
+#test
 fn test_the_palette_already_says_where_a_structure_may_go() {
     p = pal();
     yes = 0;
@@ -174,6 +178,7 @@ fn test_the_palette_already_says_where_a_structure_may_go() {
 // `wall_hp` exactly; and 20 x 10 = **200**, which is `wall_high_hp`
 // exactly.  So the work a structure owes is its kind's UNBRACED
 // figure, and C1 invents no constant.
+#test
 fn test_the_work_a_wall_owes_is_its_kinds_unbraced_hp() {
     p = pal();
     s = field();
@@ -194,6 +199,7 @@ fn test_the_work_a_wall_owes_is_its_kinds_unbraced_hp() {
 // absorption this plan refuses.  An isolated stub would owe 15 and build
 // in 1.5 s where `DESIGN.md` says ten.  A wall is cheaper to BREAK at an
 // end; it is not cheaper to BUILD there.
+#test
 fn test_and_it_is_not_the_braced_figure() {
     p = pal();
     s = field();
@@ -211,6 +217,7 @@ fn test_and_it_is_not_the_braced_figure() {
 // ⚠ TRUE, and it is the whole point: without it a build order is a
 // decoration.  Grass to grass is a step; grass to a 3 m wall is not,
 // because a robot climbs 2.0 m.
+#test
 fn test_a_wall_appearing_changes_where_a_robot_may_walk() {
     p = pal();
     s = field();

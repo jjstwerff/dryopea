@@ -179,6 +179,7 @@ fn run_deferring(ps: PlayState, s: EditorState, cap: integer) -> integer {
 // The cap
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_cap_takes_fewer_ticks_and_leaves_the_same_world_per_tick() {
     // ⚠ **Both halves are the assertion.**  Different counts alone
     // would be satisfied by a cap that quietly changed what a tick is;
@@ -221,6 +222,7 @@ fn test_a_cap_takes_fewer_ticks_and_leaves_the_same_world_per_tick() {
            + "the count");
 }
 
+#test
 fn test_a_cap_that_defers_is_the_one_a_driver_writes_by_mistake() {
     // ⚠⚠ **The control that makes the cap's gate able to fail.**  A
     // deferring cap answers fewer ticks on the stalled frame too, so
@@ -245,6 +247,7 @@ fn test_a_cap_that_defers_is_the_one_a_driver_writes_by_mistake() {
            + "is the simulation running behind the wall for ever after");
 }
 
+#test
 fn test_the_dropped_backlog_is_gone_rather_than_owed() {
     // The same finding at the clock, with no game around it: after a
     // capped stall the very next ordinary frames answer one tick each,
@@ -264,6 +267,7 @@ fn test_the_dropped_backlog_is_gone_rather_than_owed() {
            + "got {tdb_seen}");
 }
 
+#test
 fn test_a_cap_above_the_backlog_is_the_uncapped_door() {
     // ⚠ Under its cap the two doors are the same number, which is what
     // makes the cap a policy rather than a second arithmetic.
@@ -279,6 +283,7 @@ fn test_a_cap_above_the_backlog_is_the_uncapped_door() {
     }
 }
 
+#test
 fn test_a_cap_of_zero_is_a_mistake_and_not_a_mode() {
     // ⚠ Clamped to 1, for `clock_new`'s reason: a cap of zero is a
     // simulation that can never advance.  Pause is a rate of zero.
@@ -293,6 +298,7 @@ fn test_a_cap_of_zero_is_a_mistake_and_not_a_mode() {
 // The rate
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_rate_scales_the_wall_and_nothing_else() {
     // Twenty seconds, at four speeds.  ⚠ Each on its OWN clock: a rate
     // change drops the wall carry, so sweeping one clock through four
@@ -317,6 +323,7 @@ fn test_a_rate_scales_the_wall_and_nothing_else() {
            "and at three halves, forty-five");
 }
 
+#test
 fn test_pause_is_a_rate_of_zero_and_keeps_what_is_banked() {
     // ⚠ **Unpausing resumes mid-step.**  A pause that emptied the bank
     // would re-phase the simulation against the wall every time a
@@ -336,6 +343,7 @@ fn test_pause_is_a_rate_of_zero_and_keeps_what_is_banked() {
            "so the other half-step still completes the tick");
 }
 
+#test
 fn test_a_rate_that_does_not_divide_loses_nothing() {
     // ⚠⚠ **The reason the rate is a RATIONAL.**  A third of speed over
     // an hour of frames is exact — and the hand-rolled float version
@@ -373,6 +381,7 @@ fn test_a_rate_that_does_not_divide_loses_nothing() {
            + "stopped measuring anything");
 }
 
+#test
 fn test_the_count_door_ignores_the_rate() {
     // ⚠ **A rate slows the WALL, never a script.**  A turn being
     // committed, a scripted `tick 30` and a rollback re-simulation have
@@ -387,6 +396,7 @@ fn test_the_count_door_ignores_the_rate() {
            "and under a quarter speed");
 }
 
+#test
 fn test_a_rate_is_clamped_rather_than_reversed() {
     // ⚠ Time going backwards is dropped everywhere else in the clock; a
     // rate that ran the simulation in reverse would need every consumer
@@ -401,6 +411,7 @@ fn test_a_rate_is_clamped_rather_than_reversed() {
     assert(clock_advance(tcr_clk, STALL_UNITS) == 30, "which really runs");
 }
 
+#test
 fn test_a_defaulted_clock_runs_unscaled() {
     // ⚠⚠ **The third answer this plan has given to one loft rule.**
     // loft defaults an omitted struct field silently ([loft#914]): a
@@ -425,6 +436,7 @@ fn test_a_defaulted_clock_runs_unscaled() {
 // Composition
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_slow_clock_driven_by_a_fast_one_matches_the_wall() {
     // The plan's case: a 1 Hz clock driven by a 30 Hz clock's ticks,
     // against one driven from the wall, over ten seconds of 60 fps
@@ -447,6 +459,7 @@ fn test_a_slow_clock_driven_by_a_fast_one_matches_the_wall() {
            "agreeing after every one of the 600 frames, not {tsc_apart} apart");
 }
 
+#test
 fn test_and_the_lag_can_only_be_seen_when_the_steps_do_not_divide() {
     // ⚠⚠ **Why the row above cannot fail.**  1 Hz is exactly thirty
     // 30 Hz steps, so every slow boundary falls ON a fast one and there
@@ -490,6 +503,7 @@ fn test_and_the_lag_can_only_be_seen_when_the_steps_do_not_divide() {
            + "(want 3 and 3)");
 }
 
+#test
 fn test_composing_by_hand_is_exact_and_the_door_is_a_name() {
     // ⚠ **The honest reading, because the temptation is to overclaim.**
     // `play_ticks` exists because the hand-rolled version of IT is
@@ -518,6 +532,7 @@ fn test_composing_by_hand_is_exact_and_the_door_is_a_name() {
 // The pump
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_first_pump_primes_and_answers_none() {
     // ⚠ A pump whose first reading was treated as elapsed would open a
     // server with its whole uptime as one burst of ticks.
@@ -529,6 +544,7 @@ fn test_the_first_pump_primes_and_answers_none() {
            "and the twenty seconds after it are thirty ticks");
 }
 
+#test
 fn test_a_pump_and_a_frame_loop_agree_step_for_step() {
     // ⚠ The two doors differ in what the CALLER holds — an absolute
     // reading or a delta — and in nothing else.  That is the whole
@@ -548,6 +564,7 @@ fn test_a_pump_and_a_frame_loop_agree_step_for_step() {
     }
 }
 
+#test
 fn test_a_wall_clock_going_backwards_re_primes() {
     // ⚠ An absolute clock that jumped back is the new truth.  Dropping
     // the reading instead would owe every future pump the difference,
@@ -560,6 +577,7 @@ fn test_a_wall_clock_going_backwards_re_primes() {
            "and the next step measured from THERE is one tick");
 }
 
+#test
 fn test_the_pump_is_scaled_by_the_rate_too() {
     // Every DURATION door is, and the count door is not — one place
     // applies the rate (`tick_clock.loft::clock_scaled`), so this is a
@@ -582,6 +600,7 @@ fn test_the_pump_is_scaled_by_the_rate_too() {
 // that sentence: the capability landed and the game did not change.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_games_own_door_is_still_uncapped() {
     // ⚠ **The property the 654 scenario measurements rest on.**  A cap
     // inside `play_advance` would make the simulation frame-rate
@@ -594,6 +613,7 @@ fn test_the_games_own_door_is_still_uncapped() {
     assert(tgu_ps.ticks == 30, "and the game really played them");
 }
 
+#test
 fn test_the_games_own_clock_is_unscaled() {
     tgc_ps = play_state_new();
     assert(clock_rate_num(tgc_ps.clock) == 1

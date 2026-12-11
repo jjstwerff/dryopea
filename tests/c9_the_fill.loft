@@ -117,6 +117,7 @@ fn westbound(q: integer, r: integer, kind: integer) -> Enemy {
 // a literal because [loft#962] panics on a const initialised from a
 // sibling module's const, so this assertion is what keeps the two
 // together.
+#test
 fn test_a_trench_is_a_wall_that_cannot_be_unbraced() {
     assert(MOAT_FILL_DAMAGE_PER_METRE == WALL_HP,
            "a metre of trench is a full wall hex: "
@@ -137,6 +138,7 @@ fn test_a_trench_is_a_wall_that_cannot_be_unbraced() {
 // scout is nearly useless at it for free — exactly as at a wall, and
 // without the third per-class row `passable.loft` § ONE AI, per-class
 // DATA refuses.
+#test
 fn test_a_besieger_digs_with_the_tool_it_chews_with() {
     tbd_reg = moat_spoil_metres(enemy_damage_to_wall(as_u8(ENEMY_KIND_REGULAR)));
     assert(tbd_reg == 0.01, "a regular shovels 0.01 m a second: {tbd_reg}");
@@ -159,6 +161,7 @@ fn test_a_besieger_digs_with_the_tool_it_chews_with() {
 // figures are the SHOVELLING alone — the wave's own clock adds the
 // walk, and `moat_resolve` adds the one tick every consequence in this
 // game lands on.
+#test
 fn test_the_depth_is_the_timer() {
     ttd_pal  = pal_at(PALETTE);
     ttd_rate = moat_spoil_metres(enemy_damage_to_wall(as_u8(ENEMY_KIND_REGULAR)));
@@ -180,6 +183,7 @@ fn test_the_depth_is_the_timer() {
 // over an unbounded plane, which is the case `FLOW_MAX_CELLS` exists to
 // turn into a named fault.  Revert `sweep_ground` and the first
 // assertion goes red while the control stays green.
+#test
 fn test_a_trench_is_a_desire_node_and_the_sea_is_not() {
     tat_pal = pal_at(PALETTE);
     tat_hl  = height_layer_empty();
@@ -203,6 +207,7 @@ fn test_a_trench_is_a_desire_node_and_the_sea_is_not() {
 // negative control that says it did not.  A routing field that crossed
 // trenches would walk robots INTO the water — the depth is only a
 // metre, so `climb_ok` would happily allow the step back out.
+#test
 fn test_the_routing_field_still_refuses_a_trench() {
     trf_pal = pal_at(PALETTE);
     trf_f = flow_build(trf_pal, band(WATER), height_layer_empty(),
@@ -219,6 +224,7 @@ fn test_the_routing_field_still_refuses_a_trench() {
 // ⚠ It is the SIEGE branch, so `enemy_engaged` must be true — the
 // enemy is inside the bubble with no route, which is exactly what a
 // trench across its road produces.
+#test
 fn test_a_besieger_at_the_bank_names_the_trench() {
     tab_pal = pal_at(PALETTE);
     tab_pw  = band(WATER);
@@ -244,6 +250,7 @@ fn test_a_besieger_at_the_bank_names_the_trench() {
 // an unpainted world is sea everywhere, so an unguarded fill called
 // with a target off the perimeter would raise the open water into a
 // causeway.
+#test
 fn test_only_a_trench_can_be_filled() {
     tot_pal = pal_at(PALETTE);
     tot_hl  = height_layer_empty();
@@ -264,6 +271,7 @@ fn test_only_a_trench_can_be_filled() {
 
 // How much is left to dig, read forwards — and it agrees with
 // `hex_ground`'s threshold to the last grain.
+#test
 fn test_what_is_left_to_fill() {
     twl_pal = pal_at(PALETTE);
     twl_pw  = band(WATER);
@@ -287,6 +295,7 @@ fn test_what_is_left_to_fill() {
 // SURFACE flips to rubble, and the wave walks over what it dug.
 // Nothing here is new code — it is `hex_ground`'s threshold, correct
 // and unexercised since C5, meeting its first runtime producer.
+#test
 fn test_the_spoil_clears_the_waterline() {
     tsc_pal = pal_at(PALETTE);
     tsc_pw  = band(WATER);
@@ -320,6 +329,7 @@ fn test_the_spoil_clears_the_waterline() {
 // been told about, so a fifth source added without a row would have
 // made *letting the enemy fill your trench* an income stream — dig,
 // wait, collect, repeat, with no kills at all.
+#test
 fn test_spoil_pays_nothing_and_an_unlisted_source_would() {
     assert(loot_rate(RUBBLE_SPOIL) == 0.0,
            "spoil pays nothing: {loot_rate(RUBBLE_SPOIL)}");
@@ -340,6 +350,7 @@ fn test_spoil_pays_nothing_and_an_unlisted_source_would() {
 //
 // ⚠ It skips to the NEXT-deepest rather than giving up, which is the
 // half that keeps a heap of bodies beside a filled trench collectable.
+#test
 fn test_a_clearer_refuses_spoil_and_takes_the_next_heap() {
     tac_hl = height_layer_empty();
     height_raise(tac_hl, 5, 0, 2.0, as_u8(RUBBLE_SPOIL));
@@ -360,6 +371,7 @@ fn test_a_clearer_refuses_spoil_and_takes_the_next_heap() {
 // cannot parse makes a captured situation unreadable.  ⚠ `cargo` had
 // been writable and unreadable since plan 23 K0 and is fixed in the
 // same line.
+#test
 fn test_every_source_emit_writes_can_be_read_back() {
     for tes_s in [RUBBLE_WRECKAGE, RUBBLE_CARAPACE, RUBBLE_MASONRY,
                   RUBBLE_CARGO, RUBBLE_SPOIL] {
@@ -418,6 +430,7 @@ fn opens_at(n: integer, kind: integer, limit: integer) -> integer {
 // trench inside 400 ticks, against a corpus whose longest base is 320.
 // A class with no wall-breaking role has no trench-filling one either,
 // and it falls out of the one rate rather than being written twice.
+#test
 fn test_the_wave_digs_itself_across() {
     ttw_mine = opens_at(5, ENEMY_KIND_MINER, 400);
     ttw_reg  = opens_at(5, ENEMY_KIND_REGULAR, 400);
@@ -436,6 +449,7 @@ fn test_the_wave_digs_itself_across() {
 // depend on the wave that meets it — the same statement `@M020` makes
 // about a wall's face, arriving through the shared siege machinery
 // rather than through anything this phase wrote.
+#test
 fn test_a_bigger_wave_digs_faster() {
     tab_five = opens_at(5, ENEMY_KIND_REGULAR, 400);
     tab_ten  = opens_at(10, ENEMY_KIND_REGULAR, 400);

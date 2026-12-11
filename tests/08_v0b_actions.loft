@@ -83,6 +83,7 @@ fn marker_mode_state() -> EditorState {
 
 // ─── Group 1 — mode toggle ──────────────────────────────────────
 
+#test
 fn test_tab_toggles_mode() {
     ttm_s = editor_state_new(PALETTE);
     assert(ttm_s.mode == MODE_GROUND, "editor opens in ground mode");
@@ -97,6 +98,7 @@ fn test_tab_toggles_mode() {
 // The held-key rule.  Without edge detection inside the seam this
 // reads MARKER or GROUND depending on whether the frame count is
 // odd — a script would be testing arithmetic, not the editor.
+#test
 fn test_holding_tab_toggles_once() {
     tht_s = editor_state_new(PALETTE);
 
@@ -109,6 +111,7 @@ fn test_holding_tab_toggles_once() {
 
 // Flipping mode mid-drag ends the stroke: it is complete from the
 // player's point of view, and must be undoable as one action.
+#test
 fn test_toggle_commits_an_open_stroke() {
     tcs_s = editor_state_new(PALETTE);
     picker_set_active(tcs_s.picker, 5);
@@ -130,6 +133,7 @@ fn test_toggle_commits_an_open_stroke() {
 
 // ─── Group 1 — place-direction rotation ─────────────────────────
 
+#test
 fn test_rotate_steps_the_place_direction() {
     trs_s = marker_mode_state();
     assert(trs_s.place_direction == 0 as u8, "starts pointing at direction 0");
@@ -141,6 +145,7 @@ fn test_rotate_steps_the_place_direction() {
     assert(trs_s.place_direction == 0 as u8, "shift → back anticlockwise");
 }
 
+#test
 fn test_holding_rotate_steps_once() {
     trh_s = marker_mode_state();
 
@@ -153,6 +158,7 @@ fn test_holding_rotate_steps_once() {
 
 // Six 60° steps is a full turn — and the seventh must not read as
 // one, or the wrap is off by one somewhere.
+#test
 fn test_six_rotations_are_the_identity() {
     tsr_s = marker_mode_state();
 
@@ -168,6 +174,7 @@ fn test_six_rotations_are_the_identity() {
 // Ground mode has no place-direction, and a target is spherical —
 // in both cases rotating would move a number the player cannot see
 // the effect of.
+#test
 fn test_rotate_ignored_outside_spawn_placement() {
     tri_s = editor_state_new(PALETTE);
     press(tri_s, rotate_frame(false));
@@ -187,6 +194,7 @@ fn test_rotate_ignored_outside_spawn_placement() {
 // what every `.keys` scenario that cycled back had to learn.  It is
 // asserted over `MARKER_KIND_COUNT` rather than over three literals,
 // so a fourth kind moves this test by one line and not by three.
+#test
 fn test_cycle_kind_walks_every_kind_and_wraps() {
     tck_s = marker_mode_state();
     assert(tck_s.place_kind == MARKER_KIND_SPAWN, "spawns by default");
@@ -210,6 +218,7 @@ fn test_cycle_kind_walks_every_kind_and_wraps() {
            "a full lap is the identity: {marker_kind_name(tck_s.place_kind)}");
 }
 
+#test
 fn test_holding_cycle_kind_fires_once() {
     thc_s = marker_mode_state();
 
@@ -220,6 +229,7 @@ fn test_holding_cycle_kind_fires_once() {
     assert(thc_s.place_kind == MARKER_KIND_TARGET, "held K cycles once");
 }
 
+#test
 fn test_cycle_kind_ignored_in_ground_mode() {
     tci_s = editor_state_new(PALETTE);
     press(tci_s, cycle_kind_frame());
@@ -228,6 +238,7 @@ fn test_cycle_kind_ignored_in_ground_mode() {
 
 // ─── Group 1 — palette selection ────────────────────────────────
 
+#test
 fn test_select_palette_sets_the_active_tool() {
     tsp_s = editor_state_new(PALETTE);
     assert(tsp_s.picker.active == 0, "opens on sea");
@@ -239,6 +250,7 @@ fn test_select_palette_sets_the_active_tool() {
 
 // Idempotent by design: unlike the toggles, a held hotkey re-selects
 // the entry that is already active, so no edge detection is needed.
+#test
 fn test_holding_a_palette_key_is_idempotent() {
     thp_s = editor_state_new(PALETTE);
 
@@ -249,6 +261,7 @@ fn test_holding_a_palette_key_is_idempotent() {
     assert(thp_s.picker.active == 9, "still the entry that was pressed");
 }
 
+#test
 fn test_no_selection_leaves_the_tool_alone() {
     tns_s = editor_state_new(PALETTE);
     editor_step(tns_s, select_frame(5));
@@ -282,6 +295,7 @@ fn recentre_frame() -> EditorInput {
     rcf_i
 }
 
+#test
 fn test_pan_walks_the_camera() {
     tpw_s = editor_state_new(PALETTE);
 
@@ -296,6 +310,7 @@ fn test_pan_walks_the_camera() {
 // Pan is level-triggered, not edge-triggered: holding a direction
 // walks the camera every frame the caller says a step is due.  That
 // is the opposite of Tab, and the difference is the point.
+#test
 fn test_held_pan_keeps_walking() {
     thp2_s = editor_state_new(PALETTE);
 
@@ -306,6 +321,7 @@ fn test_held_pan_keeps_walking() {
     assert(thp2_s.cam.pos.r == -5, "five steps of held pan SOUTH is five hexes");
 }
 
+#test
 fn test_zoom_clamps_at_both_ends() {
     tzc_s = editor_state_new(PALETTE);
     assert(tzc_s.cam.zoom == ZOOM_MIN, "opens fully zoomed in");
@@ -321,6 +337,7 @@ fn test_zoom_clamps_at_both_ends() {
     assert(tzc_s.cam.zoom == ZOOM_MIN, "zoom in clamps at the near end");
 }
 
+#test
 fn test_recentre_returns_to_the_origin() {
     trc_s = editor_state_new(PALETTE);
     editor_step(trc_s, pan_frame(false, true, true, false));
@@ -335,6 +352,7 @@ fn test_recentre_returns_to_the_origin() {
 
 // Recentre fires on the press, not while the key is down — so the
 // camera is free to move again with H still held.
+#test
 fn test_held_recentre_does_not_pin_the_camera() {
     thr_s = editor_state_new(PALETTE);
 
@@ -347,6 +365,7 @@ fn test_held_recentre_does_not_pin_the_camera() {
 }
 
 // Recentre is a view action: it must not touch what was painted.
+#test
 fn test_recentre_leaves_the_world_alone() {
     trl_s = editor_state_new(PALETTE);
     picker_set_active(trl_s.picker, 5);
@@ -370,6 +389,7 @@ fn click_at(s: EditorState, q: integer, r: integer) {
     editor_step(s, editor_input_empty());
 }
 
+#test
 fn test_click_places_a_spawn_facing_the_place_direction() {
     tcp_s = marker_mode_state();
     press(tcp_s, rotate_frame(false));
@@ -385,6 +405,7 @@ fn test_click_places_a_spawn_facing_the_place_direction() {
     assert(tcp_s.dirty, "placing marks the world unsaved");
 }
 
+#test
 fn test_click_on_an_existing_marker_removes_it() {
     tcr2_s = marker_mode_state();
     click_at(tcr2_s, 2, -1);
@@ -395,6 +416,7 @@ fn test_click_on_an_existing_marker_removes_it() {
     assert(marker_count(tcr2_s.mw) == 0, "clicking it again takes it away");
 }
 
+#test
 fn test_click_places_a_target_when_that_is_the_kind() {
     tct_s = marker_mode_state();
     press(tct_s, cycle_kind_frame());
@@ -407,6 +429,7 @@ fn test_click_places_a_target_when_that_is_the_kind() {
 // Placement is edge-triggered, so sweeping with the button held
 // lays ONE marker, not a trail.  This is the opposite of paint,
 // and getting it wrong would carpet a map with spawns.
+#test
 fn test_held_button_sweeping_places_one_marker() {
     thb_s = marker_mode_state();
 
@@ -421,6 +444,7 @@ fn test_held_button_sweeping_places_one_marker() {
     assert(has_marker(thb_s.mw, 0, 0), "at the hex where the press landed");
 }
 
+#test
 fn test_click_in_ground_mode_places_no_marker() {
     tcg_s = editor_state_new(PALETTE);
     picker_set_active(tcg_s.picker, 5);
@@ -432,6 +456,7 @@ fn test_click_in_ground_mode_places_no_marker() {
 
 // Placement records its own history entry, so the marker layer is
 // undoable the same way paint is.
+#test
 fn test_placement_is_undoable() {
     tpu_s = marker_mode_state();
     click_at(tpu_s, 2, -1);
@@ -461,6 +486,7 @@ fn clear_frame() -> EditorInput {
     cf_i
 }
 
+#test
 fn test_undo_takes_back_a_stroke() {
     tut_s = editor_state_new(PALETTE);
     picker_set_active(tut_s.picker, 5);
@@ -476,6 +502,7 @@ fn test_undo_takes_back_a_stroke() {
 // Undo commits the drag you are in the middle of before undoing, so
 // Ctrl+Z during a stroke takes back that stroke rather than the one
 // before it.
+#test
 fn test_undo_during_a_stroke_takes_back_that_stroke() {
     tud_s = editor_state_new(PALETTE);
     picker_set_active(tud_s.picker, 5);
@@ -487,6 +514,7 @@ fn test_undo_during_a_stroke_takes_back_that_stroke() {
     assert(!tud_s.painting, "and the stroke is closed");
 }
 
+#test
 fn test_holding_undo_undoes_once() {
     thu_s = editor_state_new(PALETTE);
     picker_set_active(thu_s.picker, 5);
@@ -501,6 +529,7 @@ fn test_holding_undo_undoes_once() {
     assert(painted_count(thu_s.pw) == 1, "held Ctrl+Z undoes ONE action");
 }
 
+#test
 fn test_undo_on_an_empty_history_is_harmless() {
     tue_s = editor_state_new(PALETTE);
 
@@ -510,6 +539,7 @@ fn test_undo_on_an_empty_history_is_harmless() {
     assert(!tue_s.dirty, "and nothing is marked unsaved");
 }
 
+#test
 fn test_redo_reapplies_what_undo_took_back() {
     trr_s = editor_state_new(PALETTE);
     picker_set_active(trr_s.picker, 5);
@@ -523,6 +553,7 @@ fn test_redo_reapplies_what_undo_took_back() {
     assert(lookup_painted(trr_s.pw, 0, 0) == 5 as u8, "with the same ground type");
 }
 
+#test
 fn test_clear_empties_both_layers_and_recentres() {
     tce_s = editor_state_new(PALETTE);
     picker_set_active(tce_s.picker, 5);
@@ -541,6 +572,7 @@ fn test_clear_empties_both_layers_and_recentres() {
 }
 
 // A mis-hit Ctrl+N must cost one Ctrl+Z, not the session.
+#test
 fn test_clear_is_one_undoable_action() {
     tcu_s = editor_state_new(PALETTE);
     picker_set_active(tcu_s.picker, 5);
@@ -556,6 +588,7 @@ fn test_clear_is_one_undoable_action() {
     assert(lookup_painted(tcu_s.pw, 4, 0) == 5 as u8, "second hex restored");
 }
 
+#test
 fn test_holding_clear_fires_once() {
     thf_s = editor_state_new(PALETTE);
     picker_set_active(thf_s.picker, 5);
@@ -604,6 +637,7 @@ fn saved_session() -> EditorState {
     ss_s
 }
 
+#test
 fn test_save_writes_the_file_and_clears_the_dirty_flag() {
     tsw_s = saved_session();
 
@@ -613,6 +647,7 @@ fn test_save_writes_the_file_and_clears_the_dirty_flag() {
 
 // The round trip the plan asks for, driven entirely through the
 // seam: paint, save, change, reload, and the saved world is back.
+#test
 fn test_reload_restores_what_was_saved() {
     trs2_s = saved_session();
     press(trs2_s, paint_at(4, 0));
@@ -628,6 +663,7 @@ fn test_reload_restores_what_was_saved() {
 
 // A mis-hit Ctrl+R must be recoverable — the whole current→loaded
 // diff is one undo entry.
+#test
 fn test_reload_is_undoable() {
     tru_s = saved_session();
     press(tru_s, paint_at(4, 0));
@@ -640,6 +676,7 @@ fn test_reload_is_undoable() {
     assert(lookup_painted(tru_s.pw, 4, 0) == 5 as u8, "including the unsaved hex");
 }
 
+#test
 fn test_holding_reload_reloads_once() {
     thr2_s = saved_session();
     press(thr2_s, paint_at(4, 0));
@@ -658,6 +695,7 @@ fn test_holding_reload_reloads_once() {
 // dangerously, nowhere to reload FROM: an unguarded reload would
 // read an absent file and wipe the world with the empty one that
 // comes back.
+#test
 fn test_an_unattached_session_refuses_disk() {
     tua_s = editor_state_new(PALETTE);
     picker_set_active(tua_s.picker, 5);
@@ -678,6 +716,7 @@ fn test_an_unattached_session_refuses_disk() {
 // — so what stops a player reaching it is `bindings.loft` having no
 // row for it (`tests/09_i1_bindings.loft`).  This is the check under
 // that one: a selection nobody can produce is still refused.
+#test
 fn test_out_of_range_selection_is_ignored() {
     tor_s = editor_state_new(PALETTE);
     editor_step(tor_s, select_frame(5));

@@ -21,24 +21,28 @@ use golden::*;
 // Hex-color parsing
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_hex_digit_value_numeric() {
     assert(hex_digit_value(48) == 0, "'0' = 0");      // '0'
     assert(hex_digit_value(53) == 5, "'5' = 5");      // '5'
     assert(hex_digit_value(57) == 9, "'9' = 9");      // '9'
 }
 
+#test
 fn test_hex_digit_value_lowercase() {
     assert(hex_digit_value(97)  == 10, "'a' = 10");
     assert(hex_digit_value(99)  == 12, "'c' = 12");
     assert(hex_digit_value(102) == 15, "'f' = 15");
 }
 
+#test
 fn test_hex_digit_value_uppercase() {
     assert(hex_digit_value(65)  == 10, "'A' = 10");
     assert(hex_digit_value(67)  == 12, "'C' = 12");
     assert(hex_digit_value(70)  == 15, "'F' = 15");
 }
 
+#test
 fn test_parse_hex_color_sea() {
     // "#0a2c5e" → rgb(0x0a, 0x2c, 0x5e)
     thc_c = parse_hex_color("#0a2c5e");
@@ -47,6 +51,7 @@ fn test_parse_hex_color_sea() {
     assert(color_b(thc_c) == 0x5e, "sea b");
 }
 
+#test
 fn test_parse_hex_color_uppercase() {
     thc_u = parse_hex_color("#FFD000");
     assert(color_r(thc_u) == 0xff, "uppercase r");
@@ -58,11 +63,13 @@ fn test_parse_hex_color_uppercase() {
 // Palette JSON loader
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_load_palette_size() {
     tlp = load_palette("examples/palette.json");
     assert(len(tlp) == 12, "12 palette entries — the eleven a player paints, plus `rubble`");
 }
 
+#test
 fn test_load_palette_names_in_order() {
     tlp_n = load_palette("examples/palette.json");
     assert(tlp_n[0].name  == "sea",        "0 = sea");
@@ -85,6 +92,7 @@ fn test_load_palette_names_in_order() {
            "and `GROUND_RUBBLE` points at it — the constant `passable.loft` reads");
 }
 
+#test
 fn test_load_palette_sea_color() {
     tlp_c = load_palette("examples/palette.json");
     tlp_sea = tlp_c[0];
@@ -96,6 +104,7 @@ fn test_load_palette_sea_color() {
     assert(color_b(tlp_packed) == 0x5e, "sea b");
 }
 
+#test
 fn test_load_palette_sub_palettes() {
     tlp_s = load_palette("examples/palette.json");
     assert(tlp_s[0].sub_palette  == "water",     "sea = water sub_palette");
@@ -114,6 +123,7 @@ fn test_load_palette_sub_palettes() {
 // 12 B2's breach is a hole in the sea rather than a way in — and
 // its height must come from the LAYER, not from the palette, or a
 // pile on a wall would replace the wall instead of sitting on it.
+#test
 fn test_rubble_is_a_walkable_surface_with_no_height_of_its_own() {
     trw = load_palette("examples/palette.json");
     trw_e = trw[GROUND_RUBBLE] ?? GroundType {};
@@ -124,6 +134,7 @@ fn test_rubble_is_a_walkable_surface_with_no_height_of_its_own() {
     assert(!trw_e.buildable, "and nothing is built on a heap");
 }
 
+#test
 fn test_load_palette_slope_drop_nullability() {
     tlp_x = load_palette("examples/palette.json");
     // Water entries: slope null, drop integer
@@ -138,6 +149,7 @@ fn test_load_palette_slope_drop_nullability() {
     assert(tlp_x[4].drop  == null, "sand drop is null");
 }
 
+#test
 fn test_load_palette_flags() {
     tlp_f = load_palette("examples/palette.json");
     assert(tlp_f[0].drainage,        "sea drainage = true");
@@ -166,6 +178,7 @@ fn test_load_palette_flags() {
 // 3D extrusion contract — what bumperplane (@PLAN50) consumes
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_load_palette_extrusion_kind() {
     tlpek_p = load_palette("examples/palette.json");
     // Water sub-palette → flat
@@ -184,6 +197,7 @@ fn test_load_palette_extrusion_kind() {
     assert(tlpek_p[10].extrusion_kind == "cliff",  "wall_high is cliff");
 }
 
+#test
 fn test_load_palette_height_override() {
     tlpho_p = load_palette("examples/palette.json");
     // Structure types carry an explicit absolute height in metres.
@@ -212,12 +226,14 @@ fn test_load_palette_height_override() {
 // Picker state
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_picker_default_active_is_zero() {
     tpd = picker_default("examples/palette.json");
     assert(tpd.active == 0, "default active = 0 (sea)");
     assert(len(tpd.palette) == 12, "palette is loaded");
 }
 
+#test
 fn test_picker_set_active_in_range() {
     tps = picker_default("examples/palette.json");
     picker_set_active(tps, 5);
@@ -226,6 +242,7 @@ fn test_picker_set_active_in_range() {
     assert(tps.active == 10, "active set to 10 (wall_high)");
 }
 
+#test
 fn test_picker_set_active_clamped() {
     tpc = picker_default("examples/palette.json");
     picker_set_active(tpc, 0);
@@ -250,6 +267,7 @@ const E2_PPM: float = 16.0;
 // pixels against the palette FILE instead, so "one swatch per entry,
 // in file order, in its own colour" is checked by something that did
 // not move with them.
+#test
 fn test_the_picker_draws_one_swatch_per_palette_entry() {
     tps_p  = picker_default("examples/palette.json");
     tps_cv = canvas(E2_W, E2_H, 0x000000);
@@ -275,6 +293,7 @@ fn test_the_picker_draws_one_swatch_per_palette_entry() {
            "nothing is drawn below swatch {tps_n - 1}");
 }
 
+#test
 fn test_render_picker_active_sea() {
     // Default state: active = 0 (sea).  Empty world.  Picker top-left.
     tp1_p = picker_default("examples/palette.json");
@@ -285,6 +304,7 @@ fn test_render_picker_active_sea() {
     assert_golden(tp1_cv, "01_e2_picker_active_sea");
 }
 
+#test
 fn test_render_picker_active_grass() {
     tp2_p = picker_default("examples/palette.json");
     picker_set_active(tp2_p, 5);     // grass
@@ -295,6 +315,7 @@ fn test_render_picker_active_grass() {
     assert_golden(tp2_cv, "01_e2_picker_active_grass");
 }
 
+#test
 fn test_render_picker_active_wall_high() {
     tp3_p = picker_default("examples/palette.json");
     picker_set_active(tp3_p, 10);    // wall_high
@@ -305,6 +326,7 @@ fn test_render_picker_active_wall_high() {
     assert_golden(tp3_cv, "01_e2_picker_active_wall_high");
 }
 
+#test
 fn test_render_picker_over_painted_world() {
     // The picker overlays the rendered world.  Confirm it's still
     // legible when the world has painted hexes underneath.

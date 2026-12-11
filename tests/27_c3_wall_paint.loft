@@ -62,6 +62,7 @@ fn press_q(ps: PlayState, s: EditorState) {
 // ─── The mode ───────────────────────────────────────────────────
 
 // @DRY-103 — Q toggles paint mode, and it is edge-triggered
+#test
 fn test_q_toggles_paint_mode() {
     s = session();
     ps = live(s);
@@ -76,6 +77,7 @@ fn test_q_toggles_paint_mode() {
 
 // A HELD Q is one toggle, not one per frame — the same edge rule
 // `boost` and `carry` follow.
+#test
 fn test_holding_q_toggles_once() {
     s = session();
     ps = live(s);
@@ -91,6 +93,7 @@ fn test_holding_q_toggles_once() {
 
 // ⚠⚠ THE PHASE'S HEADLINE.  The trail follows the PATH, so a vehicle
 // that crossed two hexes in a tick orders BOTH of them — no gaps.
+#test
 fn test_the_trail_has_no_gaps() {
     s = session();
     ps = live(s);
@@ -121,6 +124,7 @@ fn test_the_trail_has_no_gaps() {
 
 // The control that makes the reading above mean something: paint mode
 // OFF leaves nothing behind, over the same drive.
+#test
 fn test_paint_off_lays_nothing() {
     s = session();
     ps = live(s);
@@ -132,6 +136,7 @@ fn test_paint_off_lays_nothing() {
 
 // ⚠ Driving over an outline rubs it out — `DESIGN.md` § 11 § Wall
 // paint.  Same drive, back the way it came.
+#test
 fn test_re_driving_erases_the_outline() {
     s = session();
     ps = live(s);
@@ -159,6 +164,7 @@ fn test_re_driving_erases_the_outline() {
 // ⚠⚠ …but NOT one a helper has started.  *Construction commits the
 // order*, and the rule lives on the layer so the trail did not have to
 // re-state it.
+#test
 fn test_re_driving_does_not_erase_what_the_crew_has_started() {
     p = pal();
     s = session();
@@ -188,6 +194,7 @@ fn test_re_driving_does_not_erase_what_the_crew_has_started() {
 // ⚠ The trail needs no rules of its own: `order_place` asks
 // `order_fault`, so driving over ground nothing can be built on leaves
 // nothing behind.
+#test
 fn test_the_trail_refuses_unbuildable_ground() {
     s = session();
     paint(s.pw, -3, 0, as_u8(8));        // steep_rock, mid-route
@@ -209,6 +216,7 @@ fn test_the_trail_refuses_unbuildable_ground() {
 // raise it, and a robot can no longer walk through it.  **This is the
 // verb `plans/ROADMAP.md` § The critical path has called the biggest
 // missing mechanic since plan 19.**
+#test
 fn test_a_player_draws_a_wall_and_the_crew_raise_it() {
     p = pal();
     s = session();

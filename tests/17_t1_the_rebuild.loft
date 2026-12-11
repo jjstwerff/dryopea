@@ -103,6 +103,7 @@ fn blacked() -> WaveState {
 // ⚠⚠ **20.0 s DIVIDES the tick exactly** — 30 ticks — which is plan 15
 // C0's dangerous class.  But the class is not the whole rule, and the
 // two assertions below are why.
+#test
 fn test_the_rebuild_divides_the_tick_exactly() {
     ttr_ticks = TOWER_REPAIR_SECONDS / TICK_SECONDS;
     assert(ttr_ticks == (REBUILD_TICKS as float),
@@ -135,6 +136,7 @@ fn test_the_rebuild_divides_the_tick_exactly() {
 // not as a claim about the shipped code: `tower_repair_tick` counts
 // integer base units now and there is no residue in either direction.
 // `tests/26_l3_the_timers.loft` is where the family is gated.
+#test
 fn test_counting_up_and_counting_down_were_not_the_same() {
     tcu_down = TOWER_REPAIR_SECONDS;
     for _ in 0..REBUILD_TICKS { tcu_down = tcu_down - TICK_SECONDS; }
@@ -161,6 +163,7 @@ fn test_counting_up_and_counting_down_were_not_the_same() {
 // "hair under" in base units, and the thing to prove instead is that
 // the boundary is EXACT from both sides.  One unit short is short; the
 // unit that reaches it finishes.
+#test
 fn test_the_boundary_is_exact_from_both_sides() {
     tgc_s = wave_state_empty();
     for _ in 0..TOWER_SHOT_BUDGET { tower_spend_shot(tgc_s.towers, 4, 0); }
@@ -179,6 +182,7 @@ fn test_the_boundary_is_exact_from_both_sides() {
            "and the timer is unarmed again, not saturated");
 }
 
+#test
 fn test_the_constants_are_the_documented_figures() {
     assert(TOWER_REPAIR_SECONDS == 20.0,
            "numbers.json § tower.repair_time_helper_rebuild: "
@@ -196,6 +200,7 @@ fn test_the_constants_are_the_documented_figures() {
 // Asserted tick by tick rather than at the end: "it is black after 29"
 // is also true of a tower that never recovers, and "it fires by 31" is
 // true of one with the epsilon missing.  Both halves are the number.
+#test
 fn test_a_crew_member_rebuilds_it_in_exactly_thirty_ticks() {
     tac_s   = blacked();
     tac_mw  = one_tower();
@@ -223,6 +228,7 @@ fn test_a_crew_member_rebuilds_it_in_exactly_thirty_ticks() {
 
 // The player does it too, on the same clock — `numbers.json` has one
 // rate and this asserts there is not quietly a second.
+#test
 fn test_the_player_rebuilds_it_on_the_same_clock() {
     tpr_s   = blacked();
     tpr_mw  = one_tower();
@@ -243,6 +249,7 @@ fn test_the_player_rebuilds_it_on_the_same_clock() {
 // and which no assertion about "it came back" can see.  A tower whose
 // charge was reset comes back black-free and never fires, because a
 // firing interval is 1.5 ticks and it is permanently a hair short.
+#test
 fn test_the_rebuild_leaves_the_charge_alone() {
     trl_s = blacked();
 
@@ -264,6 +271,7 @@ fn test_the_rebuild_leaves_the_charge_alone() {
 // ⚠ And the same thing end to end: a rebuilt tower actually SHOOTS.
 // The charge assertion above is exact and this is what it is for — a
 // tower that came back and cannot fire is the whole failure mode.
+#test
 fn test_a_rebuilt_tower_fires_again() {
     tar_s   = blacked();
     tar_mw  = one_tower();
@@ -296,6 +304,7 @@ fn test_a_rebuilt_tower_fires_again() {
 // and the one that makes T2's swap a cycle rather than a convenience.
 // Without it a player tops a tower up mid-wave and the timing decision
 // disappears.
+#test
 fn test_a_firing_tower_refuses_repair() {
     taf_s = wave_state_empty();
     for _ in 0..10 { tower_spend_shot(taf_s.towers, 4, 0); }
@@ -314,6 +323,7 @@ fn test_a_firing_tower_refuses_repair() {
 // budget never refills with nobody in the world; this is the same
 // promise for the magazine, and it is what keeps repair a decision the
 // player makes with their position.
+#test
 fn test_an_unattended_black_tower_never_recovers() {
     tau_s   = blacked();
     tau_mw  = one_tower();
@@ -334,6 +344,7 @@ fn test_an_unattended_black_tower_never_recovers() {
 // A vehicle standing too far away is not standing at the tower.  Reach
 // is 1 — the tower's own footprint — so (6, 0) is two hexes out and
 // does nothing.
+#test
 fn test_out_of_reach_repairs_nothing() {
     tor_s   = blacked();
     tor_mw  = one_tower();
@@ -376,6 +387,7 @@ fn test_out_of_reach_repairs_nothing() {
 //
 // Stored on the vehicle instead, this reads green everywhere else and
 // silently discards a rebuild exactly when a base can least afford it.
+#test
 fn test_a_second_crew_member_finishes_what_the_first_started() {
     tas_s   = blacked();
     tas_mw  = one_tower();
@@ -411,6 +423,7 @@ fn test_a_second_crew_member_finishes_what_the_first_started() {
 // turn and a crew that was not in the tick at all both finish
 // eventually, and "the tower came back" cannot tell either from a
 // working one.
+#test
 fn test_three_crew_rebuild_it_three_times_as_fast() {
     ttc_s   = blacked();
     ttc_mw  = one_tower();
@@ -433,6 +446,7 @@ fn test_three_crew_rebuild_it_three_times_as_fast() {
 // ⚠ A wrecked crew member repairs nothing, the same filter
 // `wave_blockers` and `wave_provoked` apply.  A downed helper lying
 // against a tower is debris.
+#test
 fn test_a_wreck_repairs_nothing() {
     twr_s   = blacked();
     twr_mw  = one_tower();
@@ -455,6 +469,7 @@ fn test_a_wreck_repairs_nothing() {
 // ⚠ **A tower nobody blacked is untouched**, and a vehicle parked
 // beside a healthy one is doing nothing at all — which is what keeps
 // every pre-T1 scenario in the suite reading the same.
+#test
 fn test_a_healthy_tower_is_left_alone() {
     tah_s   = wave_state_empty();
     tah_mw  = one_tower();
@@ -475,6 +490,7 @@ fn test_a_healthy_tower_is_left_alone() {
 // ⚠ **The magazine is never over-full.**  Repair sets shots to zero and
 // nothing subtracts past it, so no tower can hold more than the budget
 // — the clamp-on-the-write rule `wallet.loft` keeps for the same reason.
+#test
 fn test_the_magazine_never_exceeds_the_budget() {
     tmn_s = blacked();
 

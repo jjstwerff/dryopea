@@ -103,6 +103,7 @@ fn spawn_at_twelve() -> MarkerWorld {
 // W0 recorded the immunity; this asserts it, so that anyone who rounds
 // `pre_walk_standstill` to a whole count of seconds fails here and
 // reads why.
+#test
 fn test_the_window_does_not_divide_the_tick_exactly() {
     ttw_ticks = PRE_WALK_SECONDS / TICK_SECONDS;
     assert(ttw_ticks == 7.5, "5.0 s is 7.5 ticks: {ttw_ticks}");
@@ -116,6 +117,7 @@ fn test_the_window_does_not_divide_the_tick_exactly() {
 // The two rows in `numbers.json` are one number seen from both ends —
 // § enemy_regular.pre_walk_standstill and § wave_system.pre_walk_
 // visibility_interval — and the engine carries one constant.
+#test
 fn test_the_constant_is_the_designs_five_seconds() {
     assert(PRE_WALK_SECONDS == 5.0, "five seconds: {PRE_WALK_SECONDS}");
 }
@@ -130,6 +132,7 @@ fn test_the_constant_is_the_designs_five_seconds() {
 // marker after eight" is also true of a wave that never moves at all,
 // and "it moved by tick nine" is true of one with no window.  Both
 // halves together are the window.
+#test
 fn test_a_wave_stands_for_eight_ticks_then_steps() {
     taw_pw  = corridor();
     taw_mw  = spawn_at_twelve();
@@ -167,6 +170,7 @@ fn test_a_wave_stands_for_eight_ticks_then_steps() {
 // This is the assertion a cosmetic window fails.  A rendering flag
 // leaves both clocks identical; a simulation fact separates them by the
 // window and by nothing else.
+#test
 fn test_the_window_costs_the_wave_eight_ticks() {
     twc_pal = pal();
 
@@ -216,6 +220,7 @@ fn arrival_tick(state: WaveState, pal: vector<GroundType>) -> integer {
 // This is what separates "the window costs the enemy time" from "the
 // window is a shield": a player who spends it building or repositioning
 // is spending it on a wave that can already be shot at.
+#test
 fn test_a_tower_kills_it_where_it_stands() {
     tat_pw  = corridor();
     tat_mw  = spawn_at_twelve();
@@ -246,6 +251,7 @@ fn test_a_tower_kills_it_where_it_stands() {
 //
 // The wall is one hex from the marker, so the enemy is blocked from its
 // very first tick and would chew immediately without the guard.
+#test
 fn test_a_standing_enemy_chews_nothing() {
     tas_pw = painted_empty();
     for tas_q in 0..=14 { paint(tas_pw, tas_q, 0, as_u8(GRASS)); }
@@ -277,6 +283,7 @@ fn test_a_standing_enemy_chews_nothing() {
 // `spawn_wave`.  W1's schedule is the other door, and a scenario that
 // got a window from a `.keys` script but not from the schedule would
 // measure a game the player never plays.
+#test
 fn test_the_schedule_gives_its_wave_a_window_too() {
     tsg_pw  = corridor();
     tsg_mw  = spawn_at_twelve();
@@ -306,6 +313,7 @@ fn test_the_schedule_gives_its_wave_a_window_too() {
 //
 // ⚠ `enemies distinct` in a `.keys` script is red for `WINDOW_TICKS`
 // longer than it used to be, and this is why.
+#test
 fn test_a_stacked_wave_stands_then_unstacks() {
     tsw_pw  = corridor();
     tsw_mw  = spawn_at_twelve();
@@ -338,6 +346,7 @@ fn test_a_stacked_wave_stands_then_unstacks() {
 // ⚠ **A hand-built `Enemy` has no window**, which is the zero-neutral
 // rule holding: every `Enemy { … }` literal in the suite predates this
 // field and must keep meaning "a robot that walks".
+#test
 fn test_a_hand_built_enemy_walks_at_once() {
     thb_pw  = corridor();
     thb_mw  = spawn_at_twelve();

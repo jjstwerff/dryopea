@@ -90,6 +90,7 @@ fn play(state: WaveState, pw: PaintedWorld, n: integer) {
 // The climb: a bigger number, not a new rule
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_boost_clearance_is_exactly_a_wall() {
     assert(VEHICLE_BOOST_CLIMB_METRES == 3.0,
            "numbers.json § hover_clearance_boost: {VEHICLE_BOOST_CLIMB_METRES}");
@@ -97,6 +98,7 @@ fn test_the_boost_clearance_is_exactly_a_wall() {
            "and a wall_high is 5.0, so it stays out of reach");
 }
 
+#test
 fn test_a_boosting_vehicle_climbs_what_an_idle_one_cannot() {
     tab = wave_state_empty();
     vehicle_place(tab.player, 9, 0);
@@ -115,6 +117,7 @@ fn test_a_boosting_vehicle_climbs_what_an_idle_one_cannot() {
 // exactly the boost clearance and is crossed; a 5.0 m `wall_high` is
 // not.  Without the second half a boost that ignored height entirely
 // would pass the first.
+#test
 fn test_it_crosses_a_wall_and_never_a_wall_high() {
     tic_w = wave_state_empty();
     vehicle_place(tic_w.player, 9, 0);
@@ -138,6 +141,7 @@ fn test_it_crosses_a_wall_and_never_a_wall_high() {
 
 // Without a boost the same drive stops dead — the control that says
 // crossing was the boost and not the drive.
+#test
 fn test_the_same_drive_unboosted_stops_at_the_wall() {
     tsd = wave_state_empty();
     vehicle_place(tsd.player, 9, 0);
@@ -153,6 +157,7 @@ fn test_the_same_drive_unboosted_stops_at_the_wall() {
 // assertion because "it got up there and could not get down" is the
 // obvious way this mechanic breaks, and `passable.loft`'s asymmetry is
 // the only thing preventing it.
+#test
 fn test_a_boost_that_expires_on_the_wall_leaves_a_way_down() {
     tab_pw = walled(WALL);
     tab_s  = wave_state_empty();
@@ -178,6 +183,7 @@ fn test_a_boost_that_expires_on_the_wall_leaves_a_way_down() {
 // exactly three, and three of them sum to 1.9999999999999998 — so a
 // bare `> 0.0` gives a fourth.  This is the assertion that sees it;
 // no test about crossing a wall could.
+#test
 fn test_a_boost_lasts_exactly_three_ticks() {
     tab_pw = walled(WALL);
     tab_s  = wave_state_empty();
@@ -197,6 +203,7 @@ fn test_a_boost_lasts_exactly_three_ticks() {
 
 // ⚠ The cooldown is armed as the boost EXPIRES, so the gap between
 // boosts is the full five seconds and not three.
+#test
 fn test_the_cooldown_starts_when_the_boost_ends() {
     tcs_pw = walled(WALL);
     tcs_s  = wave_state_empty();
@@ -220,6 +227,7 @@ fn test_the_cooldown_starts_when_the_boost_ends() {
     assert(vehicle_boost_ready(tcs_s.player), "and the eighth is");
 }
 
+#test
 fn test_a_boost_is_refused_while_one_is_running_or_cooling() {
     tab_pw = walled(WALL);
     tab_s  = wave_state_empty();
@@ -233,6 +241,7 @@ fn test_a_boost_is_refused_while_one_is_running_or_cooling() {
 
 // ⚠ A boost burns whether or not it got you anywhere — which is what
 // makes spending it at the wrong moment a mistake a player can make.
+#test
 fn test_a_boost_spent_against_a_wall_high_is_still_spent() {
     tas_pw = walled(WALL_HIGH);
     tas_s  = wave_state_empty();
@@ -245,6 +254,7 @@ fn test_a_boost_spent_against_a_wall_high_is_still_spent() {
     assert(!vehicle_boosting(tas_s.player), "and the boost is gone anyway");
 }
 
+#test
 fn test_a_run_with_no_player_cannot_boost() {
     tar = wave_state_empty();
     assert(!vehicle_boost_ready(tar.player), "there is nobody to boost");
@@ -259,6 +269,7 @@ fn test_a_run_with_no_player_cannot_boost() {
 // perimeter reaches the kill zone, clears the ramp the tower is
 // building, and comes home — which makes clearing a decision with a
 // cost rather than a one-way commitment.
+#test
 fn test_a_crew_boosts_out_clears_up_and_comes_home() {
     tac_pw = walled(WALL);
     tac_s  = wave_state_empty();
@@ -305,6 +316,7 @@ fn test_a_crew_boosts_out_clears_up_and_comes_home() {
 // The verb
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_boost_verb_crosses_a_wall() {
     ttb_src =
         "do toggle_mode\ndo cycle_kind\nclick 0 0\ndo toggle_mode\n"
@@ -322,6 +334,7 @@ fn test_the_boost_verb_crosses_a_wall() {
 // ⚠ The verb is stricter than the key: a script that says `boost` is
 // CLAIMING one starts, and a claim that quietly did not happen leaves
 // every assertion after it measuring an unboosted run.
+#test
 fn test_the_boost_verb_refuses_what_the_key_would_ignore() {
     ttv_a = script_run(editor_state_new(PALETTE), "boost", SHOTS);
     assert(!ttv_a.ok && ttv_a.message.contains("no vehicle"), "{ttv_a.message}");

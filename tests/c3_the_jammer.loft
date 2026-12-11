@@ -105,6 +105,7 @@ fn purse(state: WaveState) -> Wallet { state.wallet }
 // ─── The switch itself ──────────────────────────────────────────
 
 // @DRY-120 — a core is jamming until somebody turns it off
+#test
 fn test_a_fresh_core_is_jamming() {
     j = jammer_new();
     assert(jammer_on(j), "a new jammer is on");
@@ -121,6 +122,7 @@ fn test_a_fresh_core_is_jamming() {
 // waves, no income, and a suite full of scenarios measuring a game
 // nobody plays — green, because a base where nothing happens breaks no
 // assertion that was written about a base where something does.
+#test
 fn test_a_partial_literal_lands_on_a_jamming_core() {
     bare: WaveState = WaveState { };
     assert(jammer_on(bare.jammer),
@@ -134,6 +136,7 @@ fn test_a_partial_literal_lands_on_a_jamming_core() {
 // ⚠ `@X099` is the reason: the jammer forbids operating anything
 // remotely, so a core you could switch off from across the map would be
 // the first exception to the sentence the whole game is built on.
+#test
 fn test_the_switch_needs_the_player_at_the_core() {
     tsn_s = wave_state_empty();
     assert(!wave_jammer_switch(tsn_s, core()),
@@ -160,6 +163,7 @@ fn test_the_switch_needs_the_player_at_the_core() {
 // The lit half is the control this reading cannot do without: without
 // it, "no waves arrived" is satisfied by a marker nobody could provoke,
 // a list nobody armed, or a band nothing can walk down.
+#test
 fn test_a_dark_core_sends_no_wave_and_a_lit_one_does() {
     tdc_pw = band();
     tdc_mw = spawn_far();
@@ -185,6 +189,7 @@ fn test_a_dark_core_sends_no_wave_and_a_lit_one_does() {
 // ⚠ It PAUSES rather than cancels.  The lull is spent inside
 // `wave_schedule_step`, so a list switched off mid-run picks up where
 // it stopped rather than starting over or being lost.
+#test
 fn test_switching_back_on_resumes_the_list() {
     tsb_pw = band();
     tsb_mw = spawn_far();
@@ -212,6 +217,7 @@ fn test_switching_back_on_resumes_the_list() {
 // kill zone that bodies are ramping shut (`ENEMY_MOVEMENT.md` § Bodies
 // are terrain); taking that away would make the switch a trap.  What it
 // costs is the points.
+#test
 fn test_a_dark_core_clears_the_heap_and_pays_nothing() {
     tdp_pw = band();
 
@@ -240,6 +246,7 @@ fn test_a_dark_core_clears_the_heap_and_pays_nothing() {
 // because `spawn.loft` pays the player and the crew at two sites, and
 // the way two copies of one rule drift is a crew that goes on being
 // paid after the core went dark.
+#test
 fn test_the_crew_are_not_paid_either() {
     tcp_pw = band();
     tcp_s  = wave_state_empty();
@@ -258,6 +265,7 @@ fn test_the_crew_are_not_paid_either() {
 // ⚠ And the rate door itself, both ways — the one place the guard
 // lives, so it is worth reading directly rather than only through a
 // played base.
+#test
 fn test_the_rate_door_answers_zero_only_when_dark() {
     on  = jammer_new();
     off = jammer_new();
@@ -282,6 +290,7 @@ fn test_the_rate_door_answers_zero_only_when_dark() {
 // already cut off is still walking to the core and still draining the
 // wallet.  A switch that made them walk away would have retired the
 // mechanic the game is named after.
+#test
 fn test_the_switch_stops_the_supply_and_not_the_siege() {
     tss_pw = band();
 
@@ -312,6 +321,7 @@ fn test_the_switch_stops_the_supply_and_not_the_siege() {
 // ⚠⚠ **The same road is scenery or a wave, and now the SWITCH decides
 // as well as the geography** — `@M053`'s pair, run again with the base
 // sitting on the road both times and only the core changing.
+#test
 fn test_a_dark_core_takes_nobodys_errand() {
     tdt_pw = band();
     tdt_mw = marker_empty();
@@ -347,6 +357,7 @@ fn test_a_dark_core_takes_nobodys_errand() {
 // inside the bubble and being cut off were the same question — the
 // mover asked the geometry, and it was right because everything inside
 // had already been cut off.  A dark core separates them.
+#test
 fn test_a_dark_bubble_is_crossed_rather_than_converged_on() {
     tdb_pw = long_band();
     tdb_mw = marker_empty();
@@ -378,6 +389,7 @@ fn test_a_dark_bubble_is_crossed_rather_than_converged_on() {
 // anybody has taken a step, which is the position a mover would have
 // tested for itself.  A sweep placed after the movers cuts a robot a
 // whole tick early, and this is what would see it.
+#test
 fn test_the_cut_lands_on_the_tick_the_robot_arrives() {
     tcl_pw = long_band();
     tcl_s  = wave_state_empty();
@@ -405,6 +417,7 @@ fn test_the_cut_lands_on_the_tick_the_robot_arrives() {
 // old inline version could only reach one taking a hex this tick.  That
 // is a correction rather than a side effect: what cuts a robot off is
 // being inside the bubble, not walking while there.
+#test
 fn test_a_standing_robot_inside_the_bubble_is_cut() {
     tsr_pw = band();
     tsr_s  = wave_state_empty();
@@ -469,6 +482,7 @@ fn worth(off_at: integer, horizon: integer) -> WaveState {
 // ⚠ Pinned EXACTLY rather than as a band.  A run whose numbers drift is
 // a run whose meaning has changed, and the message carries every
 // reading so the new one is on screen when it does.
+#test
 fn test_what_the_switch_is_worth() {
     never = worth(1000, 90);
     early = worth(20, 90);
@@ -489,6 +503,7 @@ fn test_what_the_switch_is_worth() {
 // HAND-MAINTAINED — without a row there, two runs that differ only in
 // whether the core is jamming read as identical, and every capture gate
 // in `plans/18` is green over a state it cannot see.
+#test
 fn test_state_diff_sees_the_jammer() {
     a = wave_state_empty();
     b = wave_state_empty();
@@ -505,6 +520,7 @@ fn test_state_diff_sees_the_jammer() {
 // ⚠ And the emitter writes it, or a captured situation replays with the
 // core back on — which would restart the waves in a fixture that was
 // captured with them stopped.
+#test
 fn test_the_emitter_writes_a_dark_core() {
     tew_pal = pal();
     tew_pw  = band();

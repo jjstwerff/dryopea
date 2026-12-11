@@ -50,6 +50,7 @@ const PALETTE_PATH: text = "examples/palette.json";
 // this repo was sized against staying at zero.
 //
 // @DRY-001 — a palette kind's colour, as the GL uniform carries it
+#test
 pub fn test_a_palette_colour_survives_the_uniform_round_trip() {
     tp_pal = load_palette(PALETTE_PATH);
     assert(len(tp_pal) == 12, "the palette holds {len(tp_pal)} kinds, expected 12");
@@ -74,6 +75,7 @@ pub fn test_a_palette_colour_survives_the_uniform_round_trip() {
 // palette entry added next year is covered by this before it is drawn.
 //
 // @DRY-002 — every 8-bit channel is a fixed point of the round trip
+#test
 pub fn test_every_byte_is_a_fixed_point_of_the_conversion() {
     for te_b in 0..256 {
         te_f = ((te_b as float) / 255.0) ?? -1.0;
@@ -90,6 +92,7 @@ pub fn test_every_byte_is_a_fixed_point_of_the_conversion() {
 // `examples/palette.json` carries and what `render.loft` inlines.
 //
 // @DRY-003 — the colour table the GL path draws with is the palette's
+#test
 pub fn test_the_gl_colour_is_the_palettes_colour() {
     tg_grass = ground_gl_colour(5);
     // ⚠ The extra parentheses are load-bearing: `?? 0 == 0x4c` binds as
@@ -120,6 +123,7 @@ pub fn test_the_gl_colour_is_the_palettes_colour() {
 // stops being true — silently, and only for maps with a hole in them.
 //
 // @DRY-004 — the GL gate's background is outside the palette
+#test
 pub fn test_the_clear_colour_is_not_a_palette_colour() {
     tc_pal = load_palette(PALETTE_PATH);
     for tc_k in 0..len(tc_pal) {
@@ -144,6 +148,7 @@ pub fn test_the_clear_colour_is_not_a_palette_colour() {
 // that loads no entries, must FAIL rather than pass vacuously.
 //
 // @DRY-005 — the GL gate's own preconditions
+#test
 pub fn test_the_gate_refuses_an_empty_sweep() {
     // No such directory.
     tr_a = gl_gate_all("tests/gl_no_such_dir", "tests/actual", PALETTE_PATH);
@@ -173,6 +178,7 @@ pub fn test_the_gate_refuses_an_empty_sweep() {
 // say so rather than sweeping nothing and calling it green.
 //
 // @DRY-006 — naming a fixture that does not exist
+#test
 pub fn test_naming_a_missing_fixture_is_a_failure() {
     tn = gl_gate_all("tests/gl", "tests/actual", PALETTE_PATH, "no-such-fixture");
     assert(tn.message != "", "a fixture name that matches nothing reported green");
@@ -189,6 +195,7 @@ pub fn test_naming_a_missing_fixture_is_a_failure() {
 // repo means.
 //
 // @DRY-007 — the gate photographs from the overview preset
+#test
 pub fn test_the_gate_camera_is_the_overview_preset() {
     tgc = gl_gate_camera();
     assert(tgc.elevation == CAMERA_OVERVIEW_ELEVATION,
@@ -219,6 +226,7 @@ pub fn test_the_gate_camera_is_the_overview_preset() {
 // stated where it can be read.
 //
 // @DRY-008 — the painted region outruns the frustum
+#test
 pub fn test_the_fixture_paints_past_the_frustum() {
     tf_pal = load_palette(PALETTE_PATH);
     tf_pw  = painted_empty();
@@ -253,6 +261,7 @@ pub fn test_the_fixture_paints_past_the_frustum() {
 // there because `.keys` has no verb for either.
 //
 // @DRY-009 — the landmark hexes are flat, so their centroid is centred
+#test
 pub fn test_the_landmark_hexes_stand_on_nothing() {
     tl_pal = load_palette(PALETTE_PATH);
 
@@ -282,6 +291,7 @@ pub fn test_the_landmark_hexes_stand_on_nothing() {
 // landmark?
 //
 // @DRY-010 — a mirrored world moves a landmark far past the tolerance
+#test
 pub fn test_a_mirrored_landmark_is_far_outside_the_tolerance() {
     tm_pal = load_palette(PALETTE_PATH);
     tm_pw  = painted_empty();

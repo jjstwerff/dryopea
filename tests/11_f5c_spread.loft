@@ -127,6 +127,7 @@ fn play(s: WaveState, pw: PaintedWorld, ticks: integer) {
 // It is what F3 chose to store distances FOR — a baked direction per
 // cell could only ever have answered its head.
 
+#test
 fn test_off_the_axis_two_neighbours_are_closer() {
     tot_f = field_for(ENEMY_KIND_REGULAR, field_world());
     tot_s = flow_steps(tot_f, 8, 4);
@@ -140,6 +141,7 @@ fn test_off_the_axis_two_neighbours_are_closer() {
     assert(tot_b.q == 7 && tot_b.r == 4, "then (7, 4), got ({tot_b.q}, {tot_b.r})");
 }
 
+#test
 fn test_on_the_axis_exactly_one_is() {
     ton_f = field_for(ENEMY_KIND_REGULAR, field_world());
     assert(len(flow_steps(ton_f, 8, 0)) == 1,
@@ -147,6 +149,7 @@ fn test_on_the_axis_exactly_one_is() {
     assert(len(flow_steps(ton_f, 0, 4)) == 1, "and so does the other axis");
 }
 
+#test
 fn test_every_offered_step_is_exactly_one_closer() {
     teo_f = field_for(ENEMY_KIND_REGULAR, field_world());
     for teo_q in 0..=8 {
@@ -160,6 +163,7 @@ fn test_every_offered_step_is_exactly_one_closer() {
     }
 }
 
+#test
 fn test_the_arrow_is_the_head_of_the_ordering() {
     tah_f = field_for(ENEMY_KIND_REGULAR, field_world());
     for tah_q in 0..=8 {
@@ -173,6 +177,7 @@ fn test_the_arrow_is_the_head_of_the_ordering() {
     }
 }
 
+#test
 fn test_the_ordering_is_empty_where_there_is_nowhere_to_go() {
     teg_f = field_for(ENEMY_KIND_REGULAR, field_world());
     assert(len(flow_steps(teg_f, 0, 0)) == 0, "nothing is closer than the core");
@@ -183,6 +188,7 @@ fn test_the_ordering_is_empty_where_there_is_nowhere_to_go() {
 // THE GATE: two enemies that want one hex end on two
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_two_that_want_one_hex_take_two_different_ones() {
     ttw_pw = field_world();
     ttw_s  = wave_of(2, 8, 4);
@@ -206,6 +212,7 @@ fn test_two_that_want_one_hex_take_two_different_ones() {
 // waits.  Without this, the test above would read as "an enemy always
 // finds another way", which is not what F5c does — and it is the
 // measurement that says a corridor could never have gated this phase.
+#test
 fn test_where_there_is_no_beside_the_second_waits() {
     twb_pw = corridor(12);
     twb_s  = wave_of(2, 12, 0);
@@ -229,6 +236,7 @@ fn test_where_there_is_no_beside_the_second_waits() {
 // roster — which is why `occupancy` counts occupants rather than
 // holding a boolean set.
 
+#test
 fn test_a_wave_spawns_stacked_and_walks_itself_apart() {
     tas_pw = field_world();
     tas_s  = wave_of(4, 8, 4);
@@ -242,6 +250,7 @@ fn test_a_wave_spawns_stacked_and_walks_itself_apart() {
            "and four ticks later nobody shares a hex — {tas_after.n} on ({tas_after.q}, {tas_after.r})");
 }
 
+#test
 fn test_no_two_share_a_hex_on_any_tick_of_a_whole_wave() {
     tnt_pw  = field_world();
     tnt_s   = wave_of(4, 8, 4);
@@ -260,6 +269,7 @@ fn test_no_two_share_a_hex_on_any_tick_of_a_whole_wave() {
 // The core is not an exception.  It is the hex every enemy is walking
 // to, so it is where stacking would show first — and a rule with a
 // hole at the destination would have no visible effect at all.
+#test
 fn test_the_core_hex_holds_exactly_one() {
     tch_pw = corridor(12);
     tch_s  = wave_of(3, 12, 0);
@@ -286,6 +296,7 @@ fn test_the_core_hex_holds_exactly_one() {
 // until F7, the desire field after it — which is where F1b left four
 // enemies standing on ONE hex in front of the wall.
 
+#test
 fn test_four_at_a_wall_face_stand_on_four_hexes() {
     tfw_pw = walled_corridor();
     tfw_s  = wave_of(4, 12, 0);
@@ -322,6 +333,7 @@ fn test_four_at_a_wall_face_stand_on_four_hexes() {
 // LENGTH needs an equal-distance sidestep — a second steering rule, and
 // nobody has built it.  The name of this test no longer names a phase,
 // because it is no longer waiting for one.
+#test
 fn test_the_wall_queue_is_on_one_line_and_stays_there() {
     twq_pw = walled_corridor();
     twq_s  = wave_of(4, 12, 0);
@@ -337,6 +349,7 @@ fn test_the_wall_queue_is_on_one_line_and_stays_there() {
 // Occupancy is a movement constraint and never a target
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_blocked_enemy_never_moves_away_from_the_core() {
     tbe_pw  = field_world();
     tbe_s   = wave_of(5, 8, 4);
@@ -385,6 +398,7 @@ fn test_a_blocked_enemy_never_moves_away_from_the_core() {
 // class) with roster index only as a last resort between enemies that
 // are interchangeable.
 
+#test
 fn test_the_same_wave_reversed_lands_identically() {
     tsw_pw = field_world();
     tsw_a  = wave_state_empty();
@@ -417,6 +431,7 @@ fn test_the_same_wave_reversed_lands_identically() {
 // A jam is where order would show if it were going to.  Nine enemies
 // on a field wide enough to fork and narrow enough to merge, played
 // both ways round.
+#test
 fn test_a_jam_is_order_independent_too() {
     taj_pw = field_world();
     taj_a  = wave_state_empty();
@@ -460,6 +475,7 @@ fn test_a_jam_is_order_independent_too() {
 // into the space just vacated and advances in lockstep.  This test is
 // that measurement, kept.
 
+#test
 fn test_a_column_advances_in_lockstep() {
     tal_pw  = corridor(12);
     tal_s   = wave_state_empty();
@@ -482,6 +498,7 @@ fn test_a_column_advances_in_lockstep() {
 // The occupancy rule on its own
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_hex_counts_its_occupants() {
     tho = occupancy_empty();
     assert(!occupancy_taken(tho, 1, 2), "nobody anywhere");
@@ -498,6 +515,7 @@ fn test_a_hex_counts_its_occupants() {
     assert(!occupancy_taken(tho, 1, 2), "and now it is free");
 }
 
+#test
 fn test_leaving_a_hex_nobody_holds_is_a_no_op() {
     tln = occupancy_empty();
     occupancy_leave(tln, 5, 5);
@@ -506,6 +524,7 @@ fn test_leaving_a_hex_nobody_holds_is_a_no_op() {
            "a negative count would read as free — a lone enemy ticks against an EMPTY occupancy");
 }
 
+#test
 fn test_stacked_names_the_hex_it_found() {
     tsn_s = wave_of(3, 8, 4);
     tsn_o = wave_occupancy(tsn_s);
@@ -514,6 +533,7 @@ fn test_stacked_names_the_hex_it_found() {
            "a fault names its hex: {tsn_h.n} on ({tsn_h.q}, {tsn_h.r})");
 }
 
+#test
 fn test_a_dead_enemy_holds_no_hex() {
     tde_s = wave_of(2, 8, 4);
     // ⚠ Indexed here rather than through `nth`, which returns a COPY —
@@ -528,6 +548,7 @@ fn test_a_dead_enemy_holds_no_hex() {
 // The scenario, and the red half of the instrument
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_they_do_not_stack_plays_green() {
     tdn_s = editor_state_new(PALETTE);
     editor_state_attach(tdn_s,
@@ -541,6 +562,7 @@ fn test_they_do_not_stack_plays_green() {
     assert(alive_count(tdn.play.wave) == 3, "three enemies forked and arrived");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/they-do-not-stack.keys").exists(),
            "the test above would pass against an empty file");
@@ -573,6 +595,7 @@ const SPREAD_WORLD: text = `
     drag 0 4 8 4
 `;
 
+#test
 fn test_distinct_is_red_the_moment_a_wave_spawns() {
     tdr = script_run(editor_state_new(PALETTE),
         "{SPREAD_WORLD}\nwave 3\nenemies distinct", "tests/actual");
@@ -582,6 +605,7 @@ fn test_distinct_is_red_the_moment_a_wave_spawns() {
            "and it names the hex: {tdr.message}");
 }
 
+#test
 fn test_and_green_once_they_have_walked() {
     tag = script_run(editor_state_new(PALETTE),
         "{SPREAD_WORLD}\nwave 3\ntick 11\nenemies distinct", "tests/actual");
@@ -590,6 +614,7 @@ fn test_and_green_once_they_have_walked() {
     assert(tag.checks == 1, "one measurement, and it passed");
 }
 
+#test
 fn test_distinct_over_no_enemies_is_an_error() {
     tde = script_run(editor_state_new(PALETTE),
         "{SPREAD_WORLD}\nenemies distinct", "tests/actual");
@@ -598,6 +623,7 @@ fn test_distinct_over_no_enemies_is_an_error() {
     assert(tde.message.contains("no live enemies"), "{tde.message}");
 }
 
+#test
 fn test_an_unknown_enemies_check_is_an_error() {
     tau = script_run(editor_state_new(PALETTE),
         "{SPREAD_WORLD}\nwave 3\nenemies spread", "tests/actual");

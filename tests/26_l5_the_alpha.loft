@@ -386,6 +386,7 @@ fn lag_mean(r: const Reading) -> float {
 // counts in one test function are RANKED: the four rows below are one
 // claim about one subject, so three separate assertions would leave
 // three of them unmaintained the moment the first one failed.
+#test
 pub fn test_the_alpha_is_the_bank_read_as_a_fraction() {
     ta_clk = clock_new(TICK_STEP_UNITS);
 
@@ -421,6 +422,7 @@ pub fn test_the_alpha_is_the_bank_read_as_a_fraction() {
 // unit short of its step is the largest alpha reachable, and it is
 // asserted to be both under 1.0 and *near* it.  Without the second half
 // this is green for a `clock_alpha` that returns 0.0 always.
+#test
 pub fn test_the_alpha_cannot_reach_one() {
     tc_clk = clock_new(TICK_STEP_UNITS);
     clock_restore(tc_clk, TICK_STEP_UNITS - 1);
@@ -440,6 +442,7 @@ pub fn test_the_alpha_cannot_reach_one() {
 
 // The game's door is the clock's own number — through the seam, on a
 // live session, so a `play_alpha` reading some other field cannot pass.
+#test
 pub fn test_the_games_door_is_the_clocks_own_alpha() {
     tg_s  = play_field();
     tg_ps = live();
@@ -461,6 +464,7 @@ pub fn test_the_games_door_is_the_clocks_own_alpha() {
 
 // ⚠ An EDIT session banks no time, so its alpha stands still — the same
 // number gates the clock, the camera and this.
+#test
 pub fn test_an_edit_frames_alpha_stands_still() {
     te_s  = play_field();
     te_ps = live();
@@ -499,6 +503,7 @@ fn live() -> PlayState {
 // The L5 row asks that *"the vehicle drawn at alpha moves on >200 of 240
 // frames un-eased"*.  This is that reading, taken beside the reading for
 // the policy it is meant to rule out.
+#test
 pub fn test_the_row_s_own_threshold_lands_on_the_boundary() {
     tr_lerp = sweep_cruise(POLICY_LERP);
     tr_hex  = sweep_cruise(POLICY_HEX);
@@ -621,6 +626,7 @@ fn sweep_screen(policy: integer, camera: integer) -> Screen {
 // The 2x2 is what makes that readable, and it is also its own control:
 // each camera policy is smooth for exactly one of the two points, so
 // neither row can be green by the instrument reading nothing.
+#test
 pub fn test_the_ease_moves_the_jump_onto_the_thing_it_follows() {
     tj_raw   = sweep_screen(POLICY_HEX, CAM_RAW);
     tj_eased = sweep_screen(POLICY_HEX, CAM_EASED);
@@ -647,6 +653,7 @@ pub fn test_the_ease_moves_the_jump_onto_the_thing_it_follows() {
 // eases toward the mover's HEX, so its target is still a step function
 // and the eye still lurches on the tick — see § A camera that follows
 // what is drawn.
+#test
 pub fn test_alpha_takes_most_of_the_jump_off_the_mover() {
     tk_hex   = sweep_screen(POLICY_HEX,  CAM_EASED);
     tk_lerp  = sweep_screen(POLICY_LERP, CAM_EASED);
@@ -672,6 +679,7 @@ pub fn test_alpha_takes_most_of_the_jump_off_the_mover() {
 // replacement for it either — **it is what the target ease was standing
 // in for**, and applying it in one place and not the other leaves a
 // seventh of the fault behind.
+#test
 pub fn test_a_camera_that_follows_what_is_drawn_has_nothing_left_to_lurch_about() {
     td_eased = sweep_screen(POLICY_LERP, CAM_EASED);
     td_drawn = sweep_screen(POLICY_LERP, CAM_DRAWN);
@@ -700,6 +708,7 @@ pub fn test_a_camera_that_follows_what_is_drawn_has_nothing_left_to_lurch_about(
 // it: the number is still the right size for what it was chosen to do
 // (the azimuth's 180 degree reversal), and § What L5 did not change says
 // why nothing moves.
+#test
 pub fn test_the_ease_rate_was_derived_for_a_continuous_mover() {
     tw_pal = pal();
     tw_pw  = field_pw();
@@ -734,6 +743,7 @@ pub fn test_the_ease_rate_was_derived_for_a_continuous_mover() {
 // The textbook answer, and at a 2/3 s step it is the most expensive one
 // on the axis nobody prices: it draws the tick that has ALREADY
 // happened, so it is a whole step behind for ever.
+#test
 pub fn test_interpolating_costs_a_whole_tick_of_lag() {
     ti_r = sweep_cruise(POLICY_LERP);
     ti_step = tick_travel();
@@ -750,6 +760,7 @@ pub fn test_interpolating_costs_a_whole_tick_of_lag() {
 // simulation's hex at a tick boundary IS the continuous position at that
 // instant — so stepping forward by alpha lands on the truth rather than
 // guessing at it.
+#test
 pub fn test_extrapolating_is_exact_while_the_velocity_holds() {
     tx_r = sweep_cruise(POLICY_EXTRA);
     tx_step = tick_travel();
@@ -765,6 +776,7 @@ pub fn test_extrapolating_is_exact_while_the_velocity_holds() {
 // the stop.**  The mover's first step is a change too: `prev` was `cur`
 // while it stood still, so the drawn point is on the hex — and one
 // frame later it is a whole tick's travel ahead of it.
+#test
 pub fn test_extrapolating_jumps_a_whole_step_when_the_velocity_changes() {
     tv_r = sweep_cruise(POLICY_EXTRA);
     tv_step = tick_travel();
@@ -779,6 +791,7 @@ pub fn test_extrapolating_jumps_a_whole_step_when_the_velocity_changes() {
 // frame, from wherever the extrapolation had reached.  At a 2/3 s step
 // that snap is most of two hexes, and it happens on exactly the frame
 // the player let go.
+#test
 pub fn test_extrapolating_snaps_back_when_the_mover_stops() {
     ts_pal = pal();
     ts_pw  = field_pw();
@@ -829,6 +842,7 @@ pub fn test_extrapolating_snaps_back_when_the_mover_stops() {
 // ⚠ The third policy is the one dryopea already ships — on the camera.
 // Applied to the mover it is smooth, needs no previous state, and lags
 // between the other two.
+#test
 pub fn test_easing_the_mover_lags_between_the_other_two() {
     tz_ease  = sweep_cruise(POLICY_EASE);
     tz_lerp  = sweep_cruise(POLICY_LERP);
@@ -849,6 +863,7 @@ pub fn test_easing_the_mover_lags_between_the_other_two() {
 // is the only one of the four that is not smooth, and it is the one with
 // no lag at a tick boundary.  Without this row every reading above could
 // be a sweep that never moved the vehicle.
+#test
 pub fn test_drawing_the_hex_is_the_only_policy_that_is_not_smooth() {
     th_r = sweep_cruise(POLICY_HEX);
     th_step = tick_travel();

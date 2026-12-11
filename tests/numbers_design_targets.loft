@@ -149,6 +149,7 @@ fn ticks_to_empty(n: integer) -> integer {
     tte_t
 }
 
+#test
 fn test_five_nibblers_empty_the_budget_in_forty_seconds() {
     tfn = seconds(ticks_to_empty(5));
 
@@ -160,6 +161,7 @@ fn test_five_nibblers_empty_the_budget_in_forty_seconds() {
 // rate is per-ENEMY rather than a constant.**  One nibbler is five
 // times as long, so "keeping enemies AWAY" is a real lever and not
 // flavour text.
+#test
 fn test_and_one_nibbler_takes_five_times_as_long() {
     ton = seconds(ticks_to_empty(1));
 
@@ -177,6 +179,7 @@ fn test_and_one_nibbler_takes_five_times_as_long() {
 // Worth gating rather than noting, because it is the fact that makes
 // `wave_list`'s later entries readable, and it would silently change
 // the moment anything let an eighth enemy reach the core.
+#test
 fn test_the_drain_saturates_at_the_cores_own_footprint() {
     tds_seven = ticks_to_empty(7);
     tds_ten   = ticks_to_empty(10);
@@ -227,6 +230,7 @@ fn ticks_to_breach(n: integer, rows: integer) -> integer {
 // (plan 12 B3), and one robot at 1 HP/s is the arithmetic — so this
 // target says what a single attacker costs and deliberately says
 // nothing about a wave.
+#test
 fn test_a_lone_robot_needs_a_hundred_seconds_to_break_a_wall() {
     tal = seconds(ticks_to_breach(1, 2));
 
@@ -244,6 +248,7 @@ fn test_a_lone_robot_needs_a_hundred_seconds_to_break_a_wall() {
 // contradiction of it: the number is right, the word "rare" describes
 // the lone case, and a player who seals a perimeter against a WAVE
 // should expect a breach in half a minute.
+#test
 fn test_but_a_wave_breaks_one_in_a_third_of_that() {
     tbw_five   = seconds(ticks_to_breach(5, 2));
     tbw_lone   = seconds(ticks_to_breach(1, 2));
@@ -258,6 +263,7 @@ fn test_but_a_wave_breaks_one_in_a_third_of_that() {
 // decision rather than a countdown: past a handful of attackers the
 // wall does not fall any faster, because only so many can reach the
 // hex that is closest to breaking.
+#test
 fn test_the_breach_clock_saturates_with_attackers() {
     tbc_five     = ticks_to_breach(5, 2);
     tbc_thirteen = ticks_to_breach(13, 2);
@@ -279,6 +285,7 @@ fn test_the_breach_clock_saturates_with_attackers() {
 //                 towers across the wave."
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_regular_is_a_three_shot_kill() {
     tar = ENEMY_REGULAR_HP / TOWER_DAMAGE_PER_SHOT;
 
@@ -286,6 +293,7 @@ fn test_a_regular_is_a_three_shot_kill() {
            "NUMBERS.md § Design targets says a regular is a 3-shot kill; the numbers say {tar}");
 }
 
+#test
 fn test_a_towers_dps_is_ten_a_second() {
     tat = TOWER_DAMAGE_PER_SHOT / TOWER_FIRE_INTERVAL_S;
 
@@ -296,6 +304,7 @@ fn test_a_towers_dps_is_ten_a_second() {
 // what "pace towers across the wave" costs in practice: one tower
 // cannot clear `wave_list`'s second wave of eight and its third of
 // twelve without a repair between them.
+#test
 fn test_a_full_magazine_is_thirty_seconds_and_ten_kills() {
     tfm_seconds = (TOWER_SHOT_BUDGET as float) * TOWER_FIRE_INTERVAL_S;
     tfm_kills   = (TOWER_SHOT_BUDGET as float) * TOWER_DAMAGE_PER_SHOT / ENEMY_REGULAR_HP;
@@ -316,6 +325,7 @@ fn test_a_full_magazine_is_thirty_seconds_and_ten_kills() {
 // design intends to break that coupling (`DESIGN.md` § Speed must NOT
 // be tied to the tick), and this is one of the places that will go red
 // when it does.
+#test
 fn test_an_enemy_covers_one_and_a_half_hexes_a_second() {
     tae_pw = painted_empty();
     for tae_q in -3..=12 { paint(tae_pw, tae_q, 0, as_u8(GRASS)); }
@@ -350,6 +360,7 @@ fn test_an_enemy_covers_one_and_a_half_hexes_a_second() {
 // pins the constants to the figures `docs/NUMBERS.md` quotes.  It is
 // the cheapest available stand-in for the loader, and it goes red the
 // moment somebody tunes one side only.
+#test
 fn test_the_constants_are_the_documented_figures() {
     assert(WALLET_STARTING_POINTS == 200.0, "economy.starting_budget_first_base");
     assert(NIBBLE_POINTS_PER_SECOND == 1.0, "enemy_regular.damage_to_core_wallet");

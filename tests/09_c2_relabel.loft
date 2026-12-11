@@ -77,6 +77,7 @@ fn axial_neighbour(h: const Hex, d: integer) -> Hex {
 
 // ─── The bijection ──────────────────────────────────────────────
 
+#test
 fn test_the_relabel_round_trips_both_ways() {
     for trr_r in -SWEEP..=SWEEP {
         for trr_q in -SWEEP..=SWEEP {
@@ -92,6 +93,7 @@ fn test_the_relabel_round_trips_both_ways() {
 // Two hexes must never become one.  This is the data-loss shape: a
 // relabel that collides silently merges painted cells, and the map
 // still loads.
+#test
 fn test_the_relabel_never_collides() {
     // Painted into the real sparse layer, which is keyed by (q, r) —
     // so a collision shows up as a hex that is not there, exactly the
@@ -114,6 +116,7 @@ fn test_the_relabel_never_collides() {
 // ─── What it preserves ──────────────────────────────────────────
 
 // The strong one.  Every pair, both metrics, same answer.
+#test
 fn test_the_relabel_preserves_distance() {
     for tpd_r1 in -PAIRS..=PAIRS {
         for tpd_q1 in -PAIRS..=PAIRS {
@@ -135,6 +138,7 @@ fn test_the_relabel_preserves_distance() {
 // The phase's own Verify, over the wider window: neighbours stay
 // neighbours.  Implied by distance, checked separately because it is
 // the property a reader will look for.
+#test
 fn test_every_axial_neighbour_stays_a_neighbour() {
     for tan_r in -SWEEP..=SWEEP {
         for tan_q in -SWEEP..=SWEEP {
@@ -157,6 +161,7 @@ fn test_every_axial_neighbour_stays_a_neighbour() {
 // both row parities on purpose: `hex_grid`'s neighbour table is
 // parity-dependent, so a permutation that held only on even rows
 // would be exactly the failure that hides.
+#test
 fn test_the_direction_permutation_is_uniform_and_correct() {
     for tdp_r in -SWEEP..=SWEEP {
         for tdp_q in -SWEEP..=SWEEP {
@@ -173,6 +178,7 @@ fn test_the_direction_permutation_is_uniform_and_correct() {
     }
 }
 
+#test
 fn test_the_direction_permutation_round_trips() {
     for tdr_d in 0..6 {
         assert(relabel_direction_back(relabel_direction(tdr_d)) == tdr_d,
@@ -189,6 +195,7 @@ fn test_the_direction_permutation_round_trips() {
 
 // A marker read off disk carries `direction: u8`, and a corrupt one
 // must land on a real direction rather than fail the whole map.
+#test
 fn test_an_out_of_range_direction_folds() {
     for tor_d in 0..6 {
         assert(relabel_direction(tor_d + 6) == relabel_direction(tor_d),
@@ -216,6 +223,7 @@ fn test_an_out_of_range_direction_folds() {
 // longer executable and lives in `plans/09` § C2 shipped, where it
 // was measured.  What stays here is the half that still has a
 // subject: where the relabel of that step lands NOW.
+#test
 fn test_the_picture_moves_by_a_mirror_and_a_rotation() {
     tpm_old = Hex { q: 0, r: 0 };
     tpm_south = axial_neighbour(tpm_old, 0);
@@ -244,6 +252,7 @@ fn test_the_picture_moves_by_a_mirror_and_a_rotation() {
 // The obvious wrong relabel — leave the labels alone — must break
 // adjacency.  It is the exact mistake someone makes on the reasoning
 // "axial and offset are both (q, r), so the data is already fine".
+#test
 fn test_the_identity_relabel_is_not_adjacency_preserving() {
     tir_broken = 0;
     tir_total  = 0;
@@ -276,6 +285,7 @@ fn test_the_identity_relabel_is_not_adjacency_preserving() {
 // rows and THOSE moved.  Measuring "breaks attributed to the source
 // row" therefore reports even-row damage and looks like the claim is
 // false.  Measure the labels instead.
+#test
 fn test_a_parity_free_relabel_moves_only_odd_rows() {
     tpf_bad_even = 0;
     tpf_bad_odd  = 0;
@@ -298,6 +308,7 @@ fn test_a_parity_free_relabel_moves_only_odd_rows() {
 // …and the damage it does is real: a map relabelled that way is no
 // longer the same map.  Attributed to nothing in particular, because
 // the previous test already located it.
+#test
 fn test_a_parity_free_relabel_breaks_the_map() {
     tpb_broken = 0;
     for tpb_r in -8..=8 {

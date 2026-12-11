@@ -47,6 +47,7 @@ fn core_at(q: integer, r: integer) -> Hex { Hex { q: q, r: r } }
 // ⚠ The two ends of `@M068` walked all the way through: a sortie cut
 // short carries 200.0 and one played out carries 225.3, and the NEXT
 // base opens 25.3 points richer for it.
+#test
 fn test_a_sortie_carried_out_opens_the_next_base() {
     tso_cut  = manifest_of(wallet_new(), [], core_at(0, 0));
 
@@ -76,6 +77,7 @@ fn test_a_sortie_carried_out_opens_the_next_base() {
 // ⚠ The opening ledger is CLEAN.  A wallet that carried the last
 // base's `spent` across would open a base part-way through its own
 // budget, and every assertion about the budget above would still hold.
+#test
 fn test_the_next_base_opens_with_a_clean_ledger() {
     tcl_w = wallet_new();
     wallet_drain(tcl_w, 140.0);
@@ -98,6 +100,7 @@ fn test_the_next_base_opens_with_a_clean_ledger() {
 // may ask it twice (`plans/28` S3).  That is safe only because the
 // consumer BUILDS a wallet rather than crediting one: opening twice
 // gives two independent 425.3-point bases and never one at 650.6.
+#test
 fn test_opening_twice_gives_two_bases_and_not_one_rich_one() {
     tot_w = wallet_new();
     wallet_earn(tot_w, 25.3);
@@ -126,6 +129,7 @@ fn test_opening_twice_gives_two_bases_and_not_one_rich_one() {
 // The crew column is real, and it stays in the manifest.  `@X290`: a
 // crew member has no identity outside one run's roster, so a count that
 // crossed would carry the number while losing the people.
+#test
 fn test_the_crew_are_recorded_and_do_not_cross() {
     tcc_crew = [helper_new(0, 0), helper_new(0, 1), helper_new(9, 9)];
     tcc_m    = manifest_of(wallet_new(), tcc_crew, core_at(0, 0));
@@ -149,6 +153,7 @@ fn test_the_crew_are_recorded_and_do_not_cross() {
 // in their crew columns open identical bases.  A consumer that had
 // quietly priced a boarded helper would fail this and no arithmetic
 // assertion above would notice.
+#test
 fn test_two_manifests_differing_only_in_crew_open_the_same_base() {
     tdm_alone = manifest_of(wallet_new(), [helper_new(9, 9)], core_at(0, 0));
     tdm_full  = manifest_of(wallet_new(),

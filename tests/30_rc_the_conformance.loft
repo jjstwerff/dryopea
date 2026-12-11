@@ -215,6 +215,7 @@ fn rc_nowhere() -> Hex { Hex { q: 0 - 1, r: 0 - 1 } }
 // ─── ⚠⚠ THE GATE — every mob, every tick, over the corpus ───────
 
 // @DRY-166 — every mob on a cycle is where its rule says it is
+#test
 fn test_every_mob_on_a_cycle_is_where_its_rule_says() {
     tem_seen  = 0;
     tem_hex   = 0;
@@ -274,6 +275,7 @@ fn test_every_mob_on_a_cycle_is_where_its_rule_says() {
 }
 
 // @DRY-167 — a deviated body keeps its PHASE and loses its HEX
+#test
 fn test_a_deviated_body_keeps_its_phase_and_loses_its_hex() {
     // ⚠⚠ **THE CONTROL THAT SEPARATES THE TWO CLAIMS.**  Without a
     // corpus that can deviate a body, *hex equality* and *phase
@@ -303,6 +305,7 @@ fn test_a_deviated_body_keeps_its_phase_and_loses_its_hex() {
 }
 
 // @DRY-168 — the bubble is the one exit, and it empties the gate
+#test
 fn test_a_mob_the_bubble_took_leaves_the_gate() {
     // ⚠⚠ **Site 5 of the twelve, and the reading is the COUNT.**  The
     // core moves from 45 hexes out to 4, so `wave_cutoff` takes every
@@ -329,6 +332,7 @@ fn test_a_mob_the_bubble_took_leaves_the_gate() {
 }
 
 // @DRY-169 — nothing in the shipped corpus is on a cycle, and it is inert
+#test
 fn test_a_roster_with_no_routine_is_the_game_it_always_was() {
     // ⚠⚠ **The phase's inertness, asserted rather than promised.**  Every
     // `Enemy { … }` literal in the tree omits `route`, so [loft#914]'s
@@ -408,6 +412,7 @@ fn rc_live(pw: PaintedWorld, er: const Errand, role: integer, kind: u8,
 }
 
 // @DRY-170 — a mob nothing blocked has NO slip, and a guard patrols
+#test
 fn test_nothing_blocked_it_so_nothing_slipped() {
     // ⚠⚠ **THE GATE THE CONFORMANCE TEST STRUCTURALLY CANNOT BE.**  A
     // mover that charged `slip` for the ticks a guard DWELLS at its post
@@ -449,6 +454,7 @@ fn test_nothing_blocked_it_so_nothing_slipped() {
 }
 
 // @DRY-171 — a mob that stood is exactly that late, and nothing more
+#test
 fn test_a_mob_that_stood_is_exactly_that_late() {
     // ⚠ The pre-walk window (plan 16 W2) is TIME a mob did not spend
     // walking, so it is `slip` and nothing else — and the reading is an

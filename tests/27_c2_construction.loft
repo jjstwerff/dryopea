@@ -69,6 +69,7 @@ fn ticks_to_build(p: vector<GroundType>, pw: PaintedWorld, bl: BuildLayer,
 //
 // ⚠ `numbers.json` § `wall.build_time_wall` is **10 s**, and
 // `TICK_SECONDS` is 2/3 s, so 100 HP at 10 HP/s is **15 ticks**.
+#test
 fn test_one_helper_builds_a_wall_in_the_designed_time() {
     p = pal();
     pw = ground();
@@ -86,6 +87,7 @@ fn test_one_helper_builds_a_wall_in_the_designed_time() {
 // four are four times — the same claim `plans/14` H2 makes for salvage,
 // and the reason `build_at` picks the most ADVANCED order rather than
 // the nearest.
+#test
 fn test_n_helpers_are_n_times_as_fast() {
     p = pal();
     one  = 0;
@@ -110,6 +112,7 @@ fn test_n_helpers_are_n_times_as_fast() {
 
 // A `wall_high` owes twice the work, so it takes twice as long — the
 // whole of `numbers.json` § build_time_wall_high, with no second rule.
+#test
 fn test_wall_high_takes_twice_as_long() {
     p = pal();
     pw = ground();
@@ -125,6 +128,7 @@ fn test_wall_high_takes_twice_as_long() {
 // A helper builds what it stands on or beside, and nothing further —
 // `DESIGN.md` § Position triggers, the same rule that makes a parked
 // vehicle repair a tower.
+#test
 fn test_a_helper_builds_within_reach_and_no_further() {
     p = pal();
     pw = ground();
@@ -147,6 +151,7 @@ fn test_a_helper_builds_within_reach_and_no_further() {
 // ⚠ It picks the MOST ADVANCED site in reach, so a crew converges and
 // half-built walls do not accumulate.  A wall that is 90% built stops
 // nothing.
+#test
 fn test_a_builder_finishes_what_is_started() {
     p = pal();
     pw = ground();
@@ -166,6 +171,7 @@ fn test_a_builder_finishes_what_is_started() {
 
 // A wrecked helper builds nothing — the same sentence `helper_salvage`
 // writes.
+#test
 fn test_a_wrecked_helper_builds_nothing() {
     p = pal();
     pw = ground();
@@ -187,6 +193,7 @@ fn test_a_wrecked_helper_builds_nothing() {
 // ⚠ The order is REMOVED as well as painted: an order left standing on
 // a hex that now holds a wall would fail `order_fault`'s own
 // `buildable` test for ever.
+#test
 fn test_a_finished_order_becomes_ground_that_stops_a_robot() {
     p = pal();
     pw = ground();
@@ -213,6 +220,7 @@ fn test_a_finished_order_becomes_ground_that_stops_a_robot() {
 // roster cannot build against a wall an earlier one just raised — the
 // tick's *consequences land last* rule, which is what keeps roster
 // order out of the result.
+#test
 fn test_nothing_appears_until_the_consequence_stage() {
     p = pal();
     pw = ground();
@@ -237,6 +245,7 @@ fn test_nothing_appears_until_the_consequence_stage() {
 // ⚠⚠ A structure the simulation has and the window does not is the
 // defect `@M048` measured.  `mesh_watch_dirty` reads the painted layer
 // since C2, so a wall raised by the crew is one dirty hex.
+#test
 fn test_the_renderer_sees_the_wall_the_crew_raised() {
     p = pal();
     pw = ground();
@@ -261,6 +270,7 @@ fn test_the_renderer_sees_the_wall_the_crew_raised() {
 // ⚠ The whole thing, driven by `wave_tick` rather than by calling the
 // pieces — because the phase's claim is about the GAME, and a gate that
 // only exercises the functions cannot see a wiring mistake in the tick.
+#test
 fn test_a_crew_builds_a_wall_over_a_played_run() {
     p = pal();
     s = editor_state_new(PALETTE);
@@ -284,6 +294,7 @@ fn test_a_crew_builds_a_wall_over_a_played_run() {
 
 // ⚠ And a run with NO crew builds nothing, which is what makes the
 // reading above about the crew rather than about the clock.
+#test
 fn test_a_run_with_no_crew_builds_nothing() {
     p = pal();
     s = editor_state_new(PALETTE);

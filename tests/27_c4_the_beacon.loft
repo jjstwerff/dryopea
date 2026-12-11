@@ -60,6 +60,7 @@ fn core() -> Hex { Hex { q: 0, r: 0 } }
 // ─── Buying one ─────────────────────────────────────────────────
 
 // @DRY-105 — a beacon costs 100 points, and only at the core
+#test
 fn test_a_beacon_is_bought_at_the_core() {
     s = session();
     ps = live(s);
@@ -78,6 +79,7 @@ fn test_a_beacon_is_bought_at_the_core() {
 // ⚠ Away from the core there is nothing to buy — the same press does
 // nothing at all, which is what keeps the core the ONE place points
 // leave the wallet.
+#test
 fn test_a_beacon_cannot_be_bought_anywhere_else() {
     s = session();
     ps = live(s);
@@ -92,6 +94,7 @@ fn test_a_beacon_cannot_be_bought_anywhere_else() {
 // ⚠ A wallet that cannot afford one is refused, and NOT drained — the
 // failure a `wallet_drain` before the check would produce is a player
 // who paid for nothing.
+#test
 fn test_a_wallet_that_cannot_afford_one_is_refused() {
     s = session();
     ps = live(s);
@@ -106,6 +109,7 @@ fn test_a_wallet_that_cannot_afford_one_is_refused() {
 // ─── Planting one ───────────────────────────────────────────────
 
 // @DRY-104 — a beacon dropped on legal ground becomes a tower ORDER
+#test
 fn test_a_dropped_beacon_becomes_a_tower_order() {
     p = pal();
     s = session();
@@ -128,6 +132,7 @@ fn test_a_dropped_beacon_becomes_a_tower_order() {
 // `numbers.json`'s *"failed deposit does not refund"* fair: nothing was
 // lost, so nothing needs giving back.  Dropped on a cliff it goes on
 // the ground, where the player can pick it up again.
+#test
 fn test_a_refused_drop_keeps_the_beacon() {
     p = pal();
     s = session();
@@ -152,6 +157,7 @@ fn test_a_refused_drop_keeps_the_beacon() {
 // ⚠ A hex that already carries a marker is refused, so a beacon cannot
 // be planted on the core or on a tower that already stands.  The check
 // lives in `wave_drop` because a build layer has no marker world.
+#test
 fn test_a_marked_hex_refuses_a_beacon() {
     p = pal();
     s = session();
@@ -175,6 +181,7 @@ fn test_a_marked_hex_refuses_a_beacon() {
 // ⚠ It is the same queue, the same `helper_build` and the same
 // `build_resolve` a wall goes through — the only thing `what` changes
 // is which of the two appears at the end.
+#test
 fn test_the_crew_raise_a_tower_and_a_marker_appears() {
     p = pal();
     s = session();
@@ -195,6 +202,7 @@ fn test_the_crew_raise_a_tower_and_a_marker_appears() {
 
 // ⚠ Three times a wall, which is what makes a tower a decision rather
 // than a reflex — `numbers.json` § tower.construction_time_helper.
+#test
 fn test_a_tower_takes_three_times_a_wall() {
     p = pal();
     low = order_work_units(p, BUILD_GROUND, as_u8(9));
@@ -211,6 +219,7 @@ fn test_a_tower_takes_three_times_a_wall() {
 // and a fresh order has nothing spent on it — so without the refusal a
 // player who drove across their own tower site in paint mode would
 // destroy a hundred points of beacon, silently.
+#test
 fn test_the_wall_trail_cannot_rub_out_a_tower_order() {
     p = pal();
     s = session();
@@ -234,6 +243,7 @@ fn test_the_wall_trail_cannot_rub_out_a_tower_order() {
 // The control: a GROUND order in the same spot is rubbed out by the
 // same drive.  Without it the test above passes for a trail that erases
 // nothing at all.
+#test
 fn test_but_the_trail_does_rub_out_a_wall_order() {
     p = pal();
     s = session();
@@ -254,6 +264,7 @@ fn test_but_the_trail_does_rub_out_a_wall_order() {
 // ⚠⚠ The whole ferry, driven by the game: buy at the core, carry out,
 // plant, and the crew raise it — **and the wallet is a hundred points
 // lighter for a tower that now exists.**
+#test
 fn test_the_ferry_end_to_end() {
     p = pal();
     s = session();

@@ -204,6 +204,7 @@ fn rim_towers(n: integer, radius: integer) -> MarkerWorld {
 // world it allows, has to fit in the time an enemy takes to cross one
 // hex.  Before this phase it measured **830 ms** — over budget, in the
 // only configuration the design says the game must survive.
+#test
 fn test_a_tick_at_maximum_load_fits_inside_its_budget() {
     tam_us = us_per_tick(disc(MAX_RADIUS), MAX_WAVE, MAX_RADIUS, 3);
 
@@ -225,6 +226,7 @@ fn test_a_tick_at_maximum_load_fits_inside_its_budget() {
 // Measured at this configuration, 2026-08-13: an undefended tick is
 // **167 ms** and a defended one **173 ms**, so six firing towers cost
 // **3%** — and both sit at a quarter of the 667 ms budget.
+#test
 fn test_a_defended_tick_at_maximum_load_fits_inside_its_budget() {
     tad_us = us_defended_per_tick(disc(MAX_RADIUS), MAX_WAVE, MAX_RADIUS, 3,
                                   rim_towers(TOWERS, MAX_RADIUS));
@@ -253,6 +255,7 @@ fn test_a_defended_tick_at_maximum_load_fits_inside_its_budget() {
 // four ticks, i.e. 1200%, so the threshold has 2x margin below it and
 // 24x above.  The two do not overlap, which is the same property
 // `test_per_enemy_work_does_not_scale_with_the_world` is built on.
+#test
 fn test_a_shot_traces_a_handful_of_lines_and_not_a_rosters_worth() {
     tsh_pal = pal();
     tsh_pw  = disc(20);
@@ -295,6 +298,7 @@ fn test_a_shot_traces_a_handful_of_lines_and_not_a_rosters_worth() {
 // threshold sits between them with 1.6x on either side, and it is a
 // ratio rather than a stopwatch — both halves run back to back and both
 // pay the same rebuild, so a busy machine moves them together.
+#test
 fn test_per_enemy_work_does_not_scale_with_the_world() {
     tpe_pw   = disc(20);
     tpe_few  = us_per_tick(tpe_pw, 5, 20, 4);
@@ -322,11 +326,13 @@ fn test_per_enemy_work_does_not_scale_with_the_world() {
 // a literal 1.5 that used to mean the same thing.
 const PILE_OVER_A_ROBOT: float = 2.5;
 
+#test
 fn test_the_pile_fixture_is_the_barrier_it_claims_to_be() {
     assert(PILE_OVER_A_ROBOT > CLIMB_REGULAR,
            "{PILE_OVER_A_ROBOT:3.1} m has to stop a robot, and one climbs {CLIMB_REGULAR:3.1} m");
 }
 
+#test
 fn test_a_pile_dropped_mid_wave_diverts_the_wave() {
     tpd_pw  = bypass_world();
     tpd_pal = pal();
@@ -354,6 +360,7 @@ fn test_a_pile_dropped_mid_wave_diverts_the_wave() {
 // The counter-play, and the same rule backwards: the player drives into
 // the kill zone and collects the bodies, and the route reopens on the
 // next tick with nothing to invalidate.
+#test
 fn test_collecting_the_pile_opens_the_route_again() {
     tcp_pw  = corridor(6);
     tcp_pal = pal();
@@ -377,6 +384,7 @@ fn test_collecting_the_pile_opens_the_route_again() {
 // first — which is what makes a tick a function of the state at its
 // start, and therefore what makes a scripted run repeatable at all
 // (`ENEMY_MOVEMENT.md` § The tick resolves once).
+#test
 fn test_a_change_lands_on_the_next_tick_and_not_the_one_running() {
     tcl_pw  = corridor(6);
     tcl_pal = pal();
@@ -405,6 +413,7 @@ fn test_a_change_lands_on_the_next_tick_and_not_the_one_running() {
 // height layer in play, and the layer is exactly what combat will be
 // writing while the wave walks.
 
+#test
 fn test_a_wave_over_piled_ground_is_order_independent() {
     tao_pw  = disc(8);
     tao_pal = pal();
@@ -449,6 +458,7 @@ fn test_a_wave_over_piled_ground_is_order_independent() {
 // now so that whoever builds one has the equality gate `plans/11` § F8
 // asks for, already written and already green against the reference.
 
+#test
 fn test_the_field_a_tick_uses_equals_a_fresh_build() {
     tff_pw  = bypass_world();
     tff_pal = pal();

@@ -63,6 +63,7 @@ fn one_hex(kind: integer, q: integer, r: integer) -> PaintedWorld {
 // keep the second assertion green and never learn that the first one
 // is describing a wall's TOP — which is how insects come to be up
 // there at all, and what the whole height-step rule is built on.
+#test
 fn test_a_wall_is_walkable_and_still_stops_a_robot() {
     tws_pal = load_palette(PALETTE);
     tws_w   = tws_pal[IDX_WALL] ?? GroundType {};
@@ -75,6 +76,7 @@ fn test_a_wall_is_walkable_and_still_stops_a_robot() {
 }
 
 // The same trap, said as the number that matters.
+#test
 fn test_the_fault_names_the_step_and_the_climb() {
     tfn_why = occupancy_fault(load_palette(PALETTE), one_hex(IDX_WALL, 1, 0), height_layer_empty(),
                               as_u8(ENEMY_KIND_REGULAR), 1, 0);
@@ -87,6 +89,7 @@ fn test_the_fault_names_the_step_and_the_climb() {
 // The rule is per CLASS, and it is a height step
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_an_insect_climbs_a_wall_that_stops_a_robot() {
     tai_pal = load_palette(PALETTE);
     tai_pw  = one_hex(IDX_WALL, 2, -1);
@@ -97,6 +100,7 @@ fn test_an_insect_climbs_a_wall_that_stops_a_robot() {
            "a robot does not — same hex, different class");
 }
 
+#test
 fn test_a_high_wall_is_the_anti_insect_barrier() {
     tah_pal = load_palette(PALETTE);
     tah_pw  = one_hex(IDX_WALL_HIGH, 2, -1);
@@ -112,6 +116,7 @@ fn test_a_high_wall_is_the_anti_insect_barrier() {
 // proves the constant was not mistyped; this one proves the design —
 // an insect climbs a wall and not a high one — and stays true if the
 // wall heights are ever retuned.
+#test
 fn test_the_climb_limits_reproduce_the_wall_table() {
     tcl_pal  = load_palette(PALETTE);
     tcl_wall = (tcl_pal[IDX_WALL]      ?? GroundType {}).height_override ?? 0.0;
@@ -129,6 +134,7 @@ fn test_the_climb_limits_reproduce_the_wall_table() {
 // An unknown class takes the STRICTEST limit.  The alternative — a
 // permissive default — hands a class nobody has tuned yet the run of
 // the map, and it does it silently.
+#test
 fn test_an_unknown_class_gets_the_strictest_limit() {
     assert(climb_limit(as_u8(99)) == CLIMB_REGULAR,
            "a class the table has not learned about climbs nothing");
@@ -140,6 +146,7 @@ fn test_an_unknown_class_gets_the_strictest_limit() {
 // Surface and step are two questions, and a hex must answer both
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_flat_land_holds_every_class() {
     tfl_pal = load_palette(PALETTE);
     tfl_pw  = one_hex(IDX_GRASS, 0, 0);
@@ -153,6 +160,7 @@ fn test_flat_land_holds_every_class() {
 // The step rule is not the only rule: steep rock is 0 m tall and
 // still nothing walks up it.  A predicate that had collapsed to
 // "height <= climb" would pass this hex.
+#test
 fn test_a_surface_can_refuse_a_class_at_zero_height() {
     tsc_pal = load_palette(PALETTE);
     tsc_pw  = one_hex(IDX_STEEP_ROCK, 0, 0);
@@ -166,6 +174,7 @@ fn test_a_surface_can_refuse_a_class_at_zero_height() {
 // way", it is water.  Every scenario that asserts `enemies passable`
 // has to paint the ground its enemies walk on, which is what makes
 // the assertion mean something.
+#test
 fn test_an_unpainted_hex_is_water_and_nothing_stands_on_it() {
     tuh_pal = load_palette(PALETTE);
     tuh_pw  = painted_empty();
@@ -175,6 +184,7 @@ fn test_an_unpainted_hex_is_water_and_nothing_stands_on_it() {
            "and a ground robot does not walk on the sea");
 }
 
+#test
 fn test_hex_height_reads_metres_off_the_structures() {
     thh_pal = load_palette(PALETTE);
     assert(hex_height(thh_pal, one_hex(IDX_WALL, 4, 4), height_layer_empty(), 4, 4) == 3.0,      "a wall is 3 m");
@@ -255,6 +265,7 @@ const CORE_SPAWN_AND_WALL_UNDER_THE_SPAWN: text = `
 // cannot: an enemy that STARTS on a hex its class cannot hold,
 // because the spawn marker was authored on top of a wall.  No mover
 // is involved, so no later movement phase can quietly make it green.
+#test
 fn test_an_enemy_spawned_inside_a_wall_is_a_fault() {
     tas = script_run(editor_state_new(PALETTE),
         "{CORE_SPAWN_AND_WALL_UNDER_THE_SPAWN}\nenemies passable", SHOTS);
@@ -269,6 +280,7 @@ fn test_an_enemy_spawned_inside_a_wall_is_a_fault() {
 // hex the enemy actually reaches.  Red and green from one instrument
 // is the whole point — an assertion that were always red would be as
 // useless as one that never could be.
+#test
 fn test_a_legal_walk_reads_green() {
     tlw = script_run(editor_state_new(PALETTE),
         "{CORE_SPAWN_AND_WALL}\ntick 16\nenemy 0 4 0\nenemies passable", SHOTS);
@@ -280,6 +292,7 @@ fn test_a_legal_walk_reads_green() {
 // And the consequence of the sea default, as a run rather than a
 // unit test: the same wave over an UNPAINTED world is illegal from
 // its first step, because the map is water.
+#test
 fn test_a_blank_map_is_water_under_every_enemy() {
     tbm = script_run(editor_state_new(PALETTE),
         "do toggle_mode\ndo cycle_kind\nclick 0 0\ndo cycle_kind\ndo cycle_kind\ndo cycle_kind\nclick 12 0\nwave 1\nenemies passable",
@@ -293,6 +306,7 @@ fn test_a_blank_map_is_water_under_every_enemy() {
 // The measurements refuse to pass for the wrong reason
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_passable_over_an_empty_roster_is_an_error() {
     tpe = script_run(editor_state_new(PALETTE), "enemies passable", SHOTS);
 
@@ -300,6 +314,7 @@ fn test_passable_over_an_empty_roster_is_an_error() {
     assert(tpe.message.contains("no live enemies"), "{tpe.message}");
 }
 
+#test
 fn test_an_unknown_enemies_check_is_an_error() {
     tue = script_run(editor_state_new(PALETTE), "enemies clear", SHOTS);
 
@@ -307,6 +322,7 @@ fn test_an_unknown_enemies_check_is_an_error() {
     assert(tue.message.contains("passable"), "and says what it does know: {tue.message}");
 }
 
+#test
 fn test_an_index_past_the_roster_is_an_error() {
     tip = script_run(editor_state_new(PALETTE),
         "{CORE_SPAWN_AND_WALL}\nenemy 3 12 0", SHOTS);
@@ -315,6 +331,7 @@ fn test_an_index_past_the_roster_is_an_error() {
     assert(tip.message.contains("roster holds 1"), "{tip.message}");
 }
 
+#test
 fn test_a_wrong_hex_names_where_the_enemy_actually_is() {
     // ⚠ Ten ticks, not two (plan 16 W2): eight of them are the pre-walk
     // window, so the enemy has walked two and is at (10, 0).
@@ -325,6 +342,7 @@ fn test_a_wrong_hex_names_where_the_enemy_actually_is() {
     assert(twh.message.contains("(10, 0)"), "naming what it measured: {twh.message}");
 }
 
+#test
 fn test_the_new_measurements_check_their_arguments() {
     tnm_a = script_run(editor_state_new(PALETTE), "enemy 0 0", SHOTS);
     assert(!tnm_a.ok && tnm_a.message.contains("<index>"), "{tnm_a.message}");
@@ -349,6 +367,7 @@ fn test_the_new_measurements_check_their_arguments() {
 // is plan 08's five, and a phase's scenario should go red in its own
 // plan's test file.
 
+#test
 fn test_enemies_walk_the_ground_plays_green() {
     tew_s = editor_state_new(PALETTE);
     editor_state_attach(tew_s,
@@ -362,6 +381,7 @@ fn test_enemies_walk_the_ground_plays_green() {
     assert(alive_count(tew.play.wave) == 3, "three enemies walked the whole corridor");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/enemies-walk-the-ground.keys").exists(),
            "the test above would pass against an empty file");

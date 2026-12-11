@@ -77,6 +77,7 @@ fn probe_map(name: text) -> integer {
 
 // ─── The three authored maps ────────────────────────────────────
 
+#test
 fn test_where_a_base_can_land_on_each_map() {
     tw_a = probe_map("starter_01");
     tw_b = probe_map("crossroads_02");
@@ -92,6 +93,7 @@ fn test_where_a_base_can_land_on_each_map() {
 // accepted everything would count the sea.  `the_gap_03` is the map
 // whose whole lesson is *the gap is the only way through for anybody*
 // (BACKLOG C10), so it must have ground a core cannot stand on.
+#test
 fn test_the_probe_can_say_no() {
     tp_pal = pal_at(PALETTE);
     tp_s   = editor_state_new(PALETTE);

@@ -114,6 +114,7 @@ fn a_downed_crew_member() -> WaveState {
 // Where a wreck may be delivered
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_core_is_a_wrecks_only_destination() {
     assert(cargo_destination_ok(CARGO_WRECK, at(0, 0), core()),
            "the core itself");
@@ -128,6 +129,7 @@ fn test_the_core_is_a_wrecks_only_destination() {
 // ⚠ An unknown kind has NO destination rather than every destination —
 // a kind added without a rule would otherwise be depositable anywhere,
 // which consumes it silently.
+#test
 fn test_an_unknown_kind_has_nowhere_to_go() {
     assert(!cargo_destination_ok(9 as u8, at(0, 0), core()),
            "an unnamed kind is not deliverable to the core");
@@ -137,6 +139,7 @@ fn test_an_unknown_kind_has_nowhere_to_go() {
 // ⚠⚠ The phase: fetched, delivered, and back after exactly 90 ticks
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_delivered_wreck_starts_a_recovery() {
     tad_s = a_downed_crew_member();
     vehicle_place(tad_s.player, 6, 0);
@@ -163,6 +166,7 @@ fn test_a_delivered_wreck_starts_a_recovery() {
 // ⚠⚠ **The count.**  60.0 s over a `1 / 1.5` s tick is exactly 90, and
 // a bare `> 0.0` in `helper_recover_tick` gives 91.  Every other
 // assertion in this file is green under both.
+#test
 fn test_recovery_takes_exactly_ninety_ticks() {
     trt_s  = a_downed_crew_member();
     trt_pw = band();
@@ -188,6 +192,7 @@ fn test_recovery_takes_exactly_ninety_ticks() {
 // It rejoins WHOLE and at the core — a helper that came back on its
 // last HP would wreck again to the next stray attacker, and the roster
 // would decay across a run however well it was played.
+#test
 fn test_it_rejoins_whole_and_at_the_core() {
     tir_s  = a_downed_crew_member();
     tir_pw = band();
@@ -210,6 +215,7 @@ fn test_it_rejoins_whole_and_at_the_core() {
 }
 
 // And it WORKS again — the point of getting it back.
+#test
 fn test_a_recovered_helper_goes_back_to_work() {
     trw_s  = a_downed_crew_member();
     trw_pw = band();
@@ -242,6 +248,7 @@ fn test_a_recovered_helper_goes_back_to_work() {
 // **The negative control plan 14 H4's invariant gate names.**  Nobody
 // fetches it, and 200 ticks later — more than twice the recovery clock
 // — it is still lying where it fell.
+#test
 fn test_a_wreck_nobody_fetches_never_comes_back() {
     twn_s  = a_downed_crew_member();
     twn_pw = band();
@@ -259,6 +266,7 @@ fn test_a_wreck_nobody_fetches_never_comes_back() {
 
 // ⚠ Carrying it around is not delivering it: a player who drives the
 // wreck across the map and parks does not get a crew member back.
+#test
 fn test_carrying_it_about_recovers_nobody() {
     tca_s  = a_downed_crew_member();
     tca_pw = band();
@@ -277,6 +285,7 @@ fn test_carrying_it_about_recovers_nobody() {
 // ⚠ **A drop that is not AT the core is just a drop** — the destination
 // decides, so the same action one hex too far out puts a crew member on
 // the ground instead of retrieving them.
+#test
 fn test_a_drop_two_hexes_out_is_only_a_drop() {
     tdt_s  = a_downed_crew_member();
     vehicle_place(tdt_s.player, 6, 0);
@@ -303,6 +312,7 @@ fn test_a_drop_two_hexes_out_is_only_a_drop() {
 
 // `DESIGN.md` § 9: *"player **or another helper** drives to the wreck"*
 // — the shared chassis again, and it needs no code of its own.
+#test
 fn test_a_crewmate_can_carry_one_home() {
     tcc_s  = a_downed_crew_member();
     tcc_pw = band();
@@ -321,6 +331,7 @@ fn test_a_crewmate_can_carry_one_home() {
 
 // ⚠ A wreck cannot carry a wreck — `alive` again, and it is the same
 // sentence that stops it driving and clearing.
+#test
 fn test_a_wreck_cannot_do_the_fetching() {
     twc_s = a_downed_crew_member();
     twc_s.crew += [helper_new(6, 0)];
@@ -334,6 +345,7 @@ fn test_a_wreck_cannot_do_the_fetching() {
 
 // ⚠ And a run with no player in it cannot fetch either — the same
 // `Vehicle.parked` rule, one layer up.
+#test
 fn test_a_run_with_no_player_cannot_fetch() {
     trp_s = a_downed_crew_member();
 
@@ -349,6 +361,7 @@ fn test_a_run_with_no_player_cannot_fetch() {
 // destroyed, leaves a wreck; the player drives out, fetches it, brings
 // it home; ninety ticks later the crew is whole again.  Nothing in this
 // test reaches past `wave_tick` except the two halves of the one key.
+#test
 fn test_the_whole_arc_from_a_loss_to_a_full_roster() {
     twa_pw = corridor();
     twa_s  = wave_state_empty();
@@ -403,6 +416,7 @@ fn source_of(path: text) -> text {
 // depends on somebody having driven out and fetched the wreck, which is
 // § 9's *"retrieval is the only way back"* asserted against the game
 // rather than against a unit.
+#test
 fn test_without_the_retrieval_the_roster_stays_one_short() {
     twr_src = source_of(SCENARIO);
     assert(twr_src.contains("take player\ncargo 1 1\n"),
@@ -425,6 +439,7 @@ fn test_without_the_retrieval_the_roster_stays_one_short() {
 // the same number `test_recovery_takes_exactly_ninety_ticks` measures
 // directly, so a change to the timer cannot pass one and fail the other
 // unnoticed.
+#test
 fn test_the_scenario_pins_the_ninety_tick_clock() {
     tsp_src = source_of(SCENARIO);
     assert(tsp_src.contains("tick 89\nroster 0 0\n"),

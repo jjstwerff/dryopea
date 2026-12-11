@@ -29,6 +29,7 @@ const E4_SAVE: text = "tests/actual/01_e4_saveload.json";
 
 // ─── palette_index_of (name → index lookup) ────────────────────
 
+#test
 fn test_palette_index_of_known() {
     tpi_pal = load_palette("examples/palette.json");
     assert(palette_index_of(tpi_pal, "sea")   == 0, "sea is index 0");
@@ -36,6 +37,7 @@ fn test_palette_index_of_known() {
     assert(palette_index_of(tpi_pal, "wall")  == 9, "wall is index 9");
 }
 
+#test
 fn test_palette_index_of_missing() {
     tpim_pal = load_palette("examples/palette.json");
     assert(palette_index_of(tpim_pal, "nonexistent_kind") == -1, "missing → -1");
@@ -44,6 +46,7 @@ fn test_palette_index_of_missing() {
 
 // ─── paint_to_mapfile (hash → MapFile) ─────────────────────────
 
+#test
 fn test_paint_to_mapfile_basic() {
     tptm_w = painted_empty();
     paint(tptm_w, 0, 0, 5 as u8);
@@ -62,6 +65,7 @@ fn test_paint_to_mapfile_basic() {
     assert(tptm_mf.cam_zoom == 2, "cam_zoom");
 }
 
+#test
 fn test_paint_to_mapfile_resolves_names() {
     tpmn_w = painted_empty();
     paint(tpmn_w, 5, 7, 5 as u8);   // grass
@@ -84,6 +88,7 @@ fn test_paint_to_mapfile_resolves_names() {
 
 // ─── save + load round-trip ────────────────────────────────────
 
+#test
 fn test_save_load_round_trip() {
     tslr_w = painted_empty();
     paint(tslr_w, 0, 0, 5 as u8);   // grass
@@ -105,6 +110,7 @@ fn test_save_load_round_trip() {
     assert(tslr_mf2.cam_zoom == 2, "cam_zoom round-trips");
 }
 
+#test
 fn test_round_trip_recovers_kinds() {
     trtk_w = painted_empty();
     paint(trtk_w, 0, 0, 5 as u8);
@@ -126,6 +132,7 @@ fn test_round_trip_recovers_kinds() {
 
 // ─── mapfile_to_painted edge cases ─────────────────────────────
 
+#test
 fn test_unknown_kind_is_skipped() {
     // A MapFile with a bogus kind name shouldn't paint the bad
     // entry; valid neighbours still paint.
@@ -148,6 +155,7 @@ fn test_unknown_kind_is_skipped() {
     assert(lookup_painted(tuks_w, 2, 0) == 9 as u8, "wall at (2,0)");
 }
 
+#test
 fn test_save_overwrites_existing_file() {
     // Saving twice should replace the file contents, not append.
     tso_w = painted_empty();
@@ -167,6 +175,7 @@ fn test_save_overwrites_existing_file() {
 
 // ─── JSON cast lenient on extras (regression for @P366) ────────
 
+#test
 fn test_load_ignores_unknown_json_keys() {
     // Hand-craft JSON with an extra top-level key the struct
     // doesn't declare.  Under @P366's lenient-ignore, this must

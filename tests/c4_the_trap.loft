@@ -96,6 +96,7 @@ fn walker(state: WaveState, q: integer, r: integer, kind: integer) {
 
 // @DRY-125 — a plate is armed until something sets it off, and once
 // spent it stays spent until somebody works on it
+#test
 fn test_a_plate_fires_once() {
     ts = trap_state_empty();
     assert(trap_armed(ts, 4, 0), "a plate nobody has touched is armed");
@@ -112,6 +113,7 @@ fn test_a_plate_fires_once() {
 // every plate anybody ever placed would arrive inert — and a suite
 // where no trap ever fires breaks no assertion that was written about
 // a base where one does.
+#test
 fn test_a_partial_literal_lands_on_an_armed_plate() {
     bare: TrapCharge = TrapCharge { };
     assert(!bare.spent,
@@ -124,6 +126,7 @@ fn test_a_partial_literal_lands_on_an_armed_plate() {
 // ⚠ **The blast is a robot's whole HP**, and the literal cannot be
 // derived at file scope ([loft#962]), so the relation is asserted here
 // — the shape `tests/20_a3` uses for `TOWER_FOOTPRINT_M`.
+#test
 fn test_the_blast_is_a_robots_whole_hp() {
     assert(TRAP_DAMAGE == ENEMY_REGULAR_HP,
            "a plate kills what it catches: {TRAP_DAMAGE} vs {ENEMY_REGULAR_HP}");
@@ -136,6 +139,7 @@ fn test_the_blast_is_a_robots_whole_hp() {
 // takes the tower's — so the two constants have to stay equal, and the
 // duration has to stay a whole number of ticks or `plans/26` L3's whole
 // family of rounding defects comes back.
+#test
 fn test_re_arming_is_the_servicing_rate() {
     assert(TRAP_REARM_UNITS == TOWER_REPAIR_UNITS,
            "one servicing rate: {TRAP_REARM_UNITS} vs {TOWER_REPAIR_UNITS}");
@@ -187,6 +191,7 @@ fn stood_on(kind: integer, from: integer, ticks: integer, mw: MarkerWorld,
 // ⚠ A plate that asked `occupancy_taken` would read ARMED here, with
 // the scout walking on to the core — and the suite would be green,
 // because nothing else in the repo asks anything about (4, 0).
+#test
 fn test_a_scout_sets_off_a_plate_it_never_stands_on() {
     tas_mw = trap_at(4, 0);
     tas_s  = wave_state_empty();
@@ -209,6 +214,7 @@ fn test_a_scout_sets_off_a_plate_it_never_stands_on() {
 // and the defect is invisible to the class every other test in the
 // repo walks.  That is `HARD_WON_RULES.md` § THE INSTRUMENT IS A
 // CROSS-PRODUCT with the axis and the subject swapped.
+#test
 fn test_a_regular_robot_stands_on_everything_it_crosses() {
     tar_mw = trap_at(4, 0);
     tar_s  = wave_state_empty();
@@ -231,6 +237,7 @@ fn test_a_regular_robot_stands_on_everything_it_crosses() {
 //
 // ⚠ Swept over every class, at the shipped tick, through the shipped
 // release function — the cross-product `tests/26_l0` asks for.
+#test
 fn test_no_class_may_out_stride_the_blast() {
     tns_kinds: vector<integer> = [ENEMY_KIND_REGULAR, ENEMY_KIND_SCOUT,
                                   ENEMY_KIND_MINER, ENEMY_KIND_HARVESTER,
@@ -263,6 +270,7 @@ fn test_no_class_may_out_stride_the_blast() {
 // DISTANCE and not about who moved where — the one on the plate is what
 // sets it off, because `wave_occupancy` counts a robot standing on a
 // hex as having trodden on it.
+#test
 fn test_the_blast_is_a_disc_of_one() {
     tbd_pw = band();
     tbd_mw = trap_at(6, 0);
@@ -289,6 +297,7 @@ fn test_the_blast_is_a_disc_of_one() {
 // ⚠ **A spent plate is inert.**  Nothing about the second robot's
 // arrival is different except that the charge has already gone, which
 // is the whole of *does not automatically reset*.
+#test
 fn test_a_spent_plate_lets_the_next_one_through() {
     tsp_pw = band();
     tsp_mw = trap_at(6, 0);
@@ -310,6 +319,7 @@ fn test_a_spent_plate_lets_the_next_one_through() {
 // the rule and the implementation are one fact.  A trap that maimed the
 // crew driving out to service it would make the one act the mechanic
 // exists for unplayable.
+#test
 fn test_a_hovering_vehicle_does_not_set_one_off() {
     thv_pw = band();
     thv_mw = trap_at(4, 0);
@@ -338,6 +348,7 @@ fn test_a_hovering_vehicle_does_not_set_one_off() {
 // the game keeps (`spawn.loft::wave_rearm`).  The exact tick matters:
 // 20 s is exactly thirty ticks, and plan 26 L3's whole family of
 // defects was durations that came back one short.
+#test
 fn test_re_arming_takes_thirty_ticks_of_presence() {
     tra_pw = band();
     tra_mw = trap_at(4, 0);
@@ -361,6 +372,7 @@ fn test_re_arming_takes_thirty_ticks_of_presence() {
 // ⚠ **An armed plate refuses the work**, which is what stops a vehicle
 // parked on a live trap banking twenty seconds of nothing and re-arming
 // it the instant it fires.
+#test
 fn test_nobody_works_on_an_armed_plate() {
     tnw_pw = band();
     tnw_mw = trap_at(4, 0);
@@ -379,6 +391,7 @@ fn test_nobody_works_on_an_armed_plate() {
 // `wave_repair` reads it out of — a plate that could be re-armed
 // one-handed while ferrying a tower-top would be the exception that
 // makes every other job's rule look arbitrary.
+#test
 fn test_a_carrier_cannot_re_arm() {
     tcc_pw = band();
     tcc_mw = trap_at(4, 0);
@@ -400,6 +413,7 @@ fn test_a_carrier_cannot_re_arm() {
 // (BACKLOG C1) — `repair` is the skill, because re-arming is servicing
 // a device rather than raising one, and nothing new was added to the
 // lattice for it.
+#test
 fn test_a_trained_mechanic_re_arms_sooner() {
     ttm_pw = band();
     ttm_mw = trap_at(4, 0);
@@ -427,6 +441,7 @@ fn test_a_trained_mechanic_re_arms_sooner() {
 // `wave_repair` had to be corrected for, and the same shape of mistake
 // is available here: every helper in the roster charged a tick of work
 // whether or not there was a spent plate within reach.
+#test
 fn test_nobody_tires_re_arming_nothing() {
     tnt_pw = band();
     tnt_mw = trap_at(4, 0);
@@ -455,6 +470,7 @@ fn test_nobody_tires_re_arming_nothing() {
 // it** — `wave_traps` runs after the movers and `wave_rearm` after
 // that, so the two can never see the same tick's charge.  The rule a
 // rebuilt tower follows: it fires first in the NEXT tick.
+#test
 fn test_a_plate_re_armed_this_tick_fires_next_tick() {
     tpr_pw = band();
     tpr_mw = trap_at(4, 0);
@@ -623,6 +639,7 @@ fn worth(at: integer, ferry: boolean, guard: integer) -> Outcome {
 // three waves at tick 150, so that is not what happened here.  Which of
 // B7's two channels it is — the ramp, or the column pushed off its axis
 // by the heap — this measurement does not separate.
+#test
 fn test_a_plate_fired_once_buys_nothing() {
     none = worth(NOWHERE, false, NOWHERE);
     once = worth(7, false, NOWHERE);
@@ -658,6 +675,7 @@ fn test_a_plate_fired_once_buys_nothing() {
 // −3, the presence alone is worth +20, and the two together are +106.
 // What the trip buys is a plate that fires **three times** instead of
 // once, which is `@X108`'s whole argument made a number.
+#test
 fn test_the_mechanic_is_the_trip_back() {
     none   = worth(NOWHERE, false, NOWHERE);
     once   = worth(7, false, NOWHERE);
@@ -693,6 +711,7 @@ fn test_the_mechanic_is_the_trip_back() {
 // ⚠⚠ That is `DESIGN.md` § What kind of game this is with nothing left
 // to argue about: the advantage is real, it is in the player's hands,
 // and reaching it costs exactly what makes it worth reaching.
+#test
 fn test_one_hex_decides_the_trip() {
     in_gate = worth(6, true, NOWHERE);
     at_face = worth(7, true, NOWHERE);

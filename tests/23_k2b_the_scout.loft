@@ -145,6 +145,7 @@ fn banked_by(kind: integer, units: integer, n: integer) -> integer {
 //   scout 2.5 hex/s -> 5.4 ticks ->  6
 //   robot 1.5 hex/s -> 9.0 ticks ->  9
 //   miner 1.0 hex/s -> 13.5 ticks -> 14
+#test
 fn test_three_classes_walk_nine_hexes_on_three_clocks() {
     ttc_scout = ticks_to_walk(ENEMY_KIND_SCOUT,   12, 3);
     ttc_robot = ticks_to_walk(ENEMY_KIND_REGULAR, 12, 3);
@@ -167,6 +168,7 @@ fn test_three_classes_walk_nine_hexes_on_three_clocks() {
 // The same claim as a RATIO, which survives a change of timestep where
 // the three tick counts above do not.  ±1 tick, because a hex is
 // released whole and the last partial one has to land somewhere.
+#test
 fn test_the_clocks_are_the_ratio_of_the_rates() {
     tcr_scout = ticks_to_walk(ENEMY_KIND_SCOUT, 12, 3) as float;
     tcr_miner = ticks_to_walk(ENEMY_KIND_MINER, 12, 3) as float;
@@ -197,6 +199,7 @@ fn test_the_clocks_are_the_ratio_of_the_rates() {
 // three hexes behind.  The gap has to OPEN, at 1.5 hexes a tick's worth
 // of difference.  Hoist the speed and it stays exactly three, whichever
 // of the two values got hoisted.
+#test
 fn test_the_gap_between_a_scout_and_a_miner_opens() {
     trp_pal = pal();
     trp_pw  = corridor(30);
@@ -222,6 +225,7 @@ fn test_the_gap_between_a_scout_and_a_miner_opens() {
 // list a damage rate and no speed, so they walk at the regular's pace.
 // A lookup that answered the scout's 2.5 for every small robot passes
 // every other assertion in this file.
+#test
 fn test_two_roles_still_walk_at_the_regulars_pace() {
     ttr_robot     = ticks_to_walk(ENEMY_KIND_REGULAR,   12, 3);
     ttr_harvester = ticks_to_walk(ENEMY_KIND_HARVESTER, 12, 3);
@@ -237,6 +241,7 @@ fn test_two_roles_still_walk_at_the_regulars_pace() {
 // touch it — worth a line, because `enemy_speed`'s fallback is what
 // keeps it true and a fallback of 0.0 would have parked the whole tier
 // silently.
+#test
 fn test_an_unlisted_class_keeps_the_baseline() {
     tul_insect = ticks_to_walk(ENEMY_KIND_INSECT, 12, 3);
     tul_robot  = ticks_to_walk(ENEMY_KIND_REGULAR, 12, 3);
@@ -255,6 +260,7 @@ fn test_an_unlisted_class_keeps_the_baseline() {
 // goes through `enemy_step` against the world as it stands right then.
 // So a wall it would have "stepped over" in one 2-hex stride stops it
 // exactly where it stops a robot.
+#test
 fn test_the_ground_stops_a_two_hex_stride() {
     tgs_pal = pal();
     tgs_pw  = corridor(12);
@@ -280,6 +286,7 @@ fn test_the_ground_stops_a_two_hex_stride() {
 // 15 HP stub, so the leader eats the obstacle this test is built on and
 // walks home, and the assertion reads like a stride that skipped its
 // check.  A harvester takes 2.7 HP in the same eight ticks.
+#test
 fn test_a_scout_does_not_stride_through_a_companion() {
     tsc_pal = pal();
     tsc_pw  = corridor(12);
@@ -315,6 +322,7 @@ fn test_a_scout_does_not_stride_through_a_companion() {
 // So this is the same experiment with the classes in it: zero the
 // epsilon and these two assertions go red on their own, which is what
 // turns an unreachable branch into a guard the roster depends on.
+#test
 fn test_the_epsilon_is_reachable_from_a_shipped_class() {
     // 2.5 hex/s over 60 ticks of 1/1.5 s is exactly 100 hexes.  Without
     // the guard the repeating fraction sums a hair short and this lands
@@ -342,6 +350,7 @@ fn test_the_epsilon_is_reachable_from_a_shipped_class() {
 // takes 0.0 today and `enemy_speed`'s fallback is the regular's rather
 // than zero, so this is a statement about the BANK: it has no division
 // in it, so a zero rate is not a special case, it is just no progress.
+#test
 fn test_a_class_at_zero_never_advances_and_never_divides() {
     tcz_e = westbound(9, ENEMY_KIND_REGULAR);
     for _ in 0..50 {
@@ -369,6 +378,7 @@ fn test_a_class_at_zero_never_advances_and_never_divides() {
 
 const SHOTS: text = "shots";
 
+#test
 fn test_the_three_speeds_scenario_plays_green() {
     tts_s = editor_state_new(PALETTE);
     editor_state_attach(tts_s,
@@ -381,6 +391,7 @@ fn test_the_three_speeds_scenario_plays_green() {
            "it made {tts_r.checks} measurements, expected 28");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/three-speeds-one-corridor.keys").exists(),
            "three-speeds-one-corridor.keys is on disk");

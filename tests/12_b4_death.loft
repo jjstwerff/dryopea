@@ -118,6 +118,7 @@ fn first(state: WaveState) -> Enemy {
 // gotchas), and every `Enemy { … }` in the suite predates B4 — so the
 // neutral value has to be the ZERO one.  Store HP remaining and each
 // of those literals spawns a corpse.
+#test
 fn test_an_enemy_built_without_mentioning_hp_is_unhurt() {
     tae = Enemy { q: 1, r: 0, kind: robot(), heading: 3 as u8, alive: true };
 
@@ -126,6 +127,7 @@ fn test_an_enemy_built_without_mentioning_hp_is_unhurt() {
            "so it is at full HP: {enemy_hp(tae)}");
 }
 
+#test
 fn test_hurting_an_enemy_accumulates() {
     tha_e = westbound(4, 0);
     enemy_hurt(tha_e, TOWER_SHOT_DAMAGE);
@@ -136,6 +138,7 @@ fn test_hurting_an_enemy_accumulates() {
     assert(tha_e.alive, "and it is still on its feet");
 }
 
+#test
 fn test_hp_floors_at_zero_rather_than_going_negative() {
     thf_e = westbound(4, 0);
     enemy_hurt(thf_e, ENEMY_REGULAR_HP * 10.0);
@@ -145,6 +148,7 @@ fn test_hp_floors_at_zero_rather_than_going_negative() {
 
 // ⚠ **`hit` lands damage; only a TICK kills.**  One death path, so the
 // tower B5 builds and the verb a script types cannot drift apart.
+#test
 fn test_hurting_an_enemy_does_not_kill_it() {
     thd_s = one_robot(4);
     enemy_hurt(thd_s.enemies[0] ?? Enemy {}, ENEMY_REGULAR_HP);
@@ -161,6 +165,7 @@ fn test_hurting_an_enemy_does_not_kill_it() {
 
 // `plans/12` § Invariant gate, stated in the unit the tower will
 // actually fire in: 30 HP, 10 HP a shot.
+#test
 fn test_thirty_hp_survives_two_shots_and_dies_on_the_third() {
     tts_pw = corridor(6);
     tts_s  = one_robot(4);
@@ -179,6 +184,7 @@ fn test_thirty_hp_survives_two_shots_and_dies_on_the_third() {
     assert(!first(tts_s).alive, "and the roster says so");
 }
 
+#test
 fn test_a_death_leaves_a_body_where_the_enemy_ended_its_tick() {
     tad_pw = corridor(6);
     tad_s  = one_robot(4);
@@ -199,6 +205,7 @@ fn test_a_death_leaves_a_body_where_the_enemy_ended_its_tick() {
 
 // The other half of the same effect, and the one a "clear the flag"
 // implementation would pass on its own: the hex is FREE.
+#test
 fn test_a_death_frees_the_hex_it_fell_on() {
     tdf_pw = corridor(6);
     tdf_s  = one_robot(4);
@@ -214,6 +221,7 @@ fn test_a_death_frees_the_hex_it_fell_on() {
 // ⚠ **The negative control the plan names.**  A setter instead of an
 // accumulator caps every heap at one body, and the mechanic the whole
 // design rests on — a kill zone that ramps itself shut — never fires.
+#test
 fn test_two_deaths_on_one_hex_stack() {
     ttd_pw = corridor(6);
     ttd_s  = wave_state_empty();
@@ -236,6 +244,7 @@ fn test_two_deaths_on_one_hex_stack() {
 // An insect leaves a different material, which is the one thing about
 // a death that IS per class — and the reason B1 stored a source that
 // nothing read yet.
+#test
 fn test_an_insect_leaves_carapace_and_a_robot_leaves_wreckage() {
     tai_pw = corridor(6);
     tai_s  = wave_state_empty();
@@ -253,6 +262,7 @@ fn test_an_insect_leaves_carapace_and_a_robot_leaves_wreckage() {
 // as a wall breaking (B2) and for the same reason: a hex raised
 // mid-loop would change passability for the enemies the roster visited
 // later and not for the ones it visited first.
+#test
 fn test_the_body_lands_after_everybody_has_moved() {
     tbl_pw = corridor(6);
     tbl_s  = wave_state_empty();
@@ -299,6 +309,7 @@ fn ramp_of(n: integer) -> boolean {
         && can_step(pal(), ro_pw, ro_hl, robot(), hex(3, 0), hex(2, 0))
 }
 
+#test
 fn test_two_to_four_dead_robots_get_the_next_one_over_a_wall() {
     assert(!ramp_of(0), "no bodies, no ramp — a wall stops a robot");
     assert(!ramp_of(1), "one is not enough to shorten a 3 m step");
@@ -311,6 +322,7 @@ fn test_two_to_four_dead_robots_get_the_next_one_over_a_wall() {
 // keeps growing stops being a ramp — the enemy cannot get onto its own
 // dead any more — so a player who farms one chokepoint forever is not
 // building a staircase, they are building a second wall.
+#test
 fn test_but_five_is_a_heap_the_next_one_cannot_climb() {
     assert(!ramp_of(5), "five bodies is a 2.5 m step and a robot climbs 2.0");
     assert(!ramp_of(8), "and it only gets worse");
@@ -320,6 +332,7 @@ fn test_but_five_is_a_heap_the_next_one_cannot_climb() {
 // body — `numbers.json` § enemy_regular.height, the standing figure —
 // two bodies and four bodies land exactly on the band's endpoints and
 // there is no interior at all.  B0 flagged it; B4 chose 0.5.
+#test
 fn test_the_body_height_leaves_room_on_both_sides_of_the_band() {
     tbh_lo = WALL_METRES - CLIMB_REGULAR;      // 1.0 m — the floor
     tbh_hi = CLIMB_REGULAR;                    // 2.0 m — the ceiling
@@ -337,6 +350,7 @@ fn test_the_body_height_leaves_room_on_both_sides_of_the_band() {
 // ⚠ `ENEMY_MOVEMENT.md` § Bodies are terrain, point 1, as a run rather
 // than as a sentence: enemies die at the chokepoint, so the chokepoint
 // is where they pile, and the pile is what shuts it.
+#test
 fn test_a_chokepoint_closes_itself_on_its_own_dead() {
     tac_pw = corridor(12);
     // A one-hex-wide corridor IS the chokepoint: (3, 0) is the hex
@@ -392,6 +406,7 @@ const A_CORRIDOR_AND_A_WAVE: text = `
 // scripted `damage`*.  The pair is the evidence — the same script with
 // and without the killing blow — because "one alive" is what an
 // unhurt wave reads too.
+#test
 fn test_count_alive_falls_when_a_scripted_hit_lands() {
     tca_a = script_run(editor_state_new(PALETTE),
         "{A_CORRIDOR_AND_A_WAVE}\nwave 1\ntick 10\nhit 0 20\ntick 1\ncount alive 1 1\npile 9 0 0.0 0.0",
@@ -407,6 +422,7 @@ fn test_count_alive_falls_when_a_scripted_hit_lands() {
 
 // ⚠ The verb lands damage and the TICK kills, stated as a run: with no
 // `tick` between the hit and the count, the wave is still alive.
+#test
 fn test_a_hit_with_no_tick_after_it_kills_nobody() {
     tah = script_run(editor_state_new(PALETTE),
         "{A_CORRIDOR_AND_A_WAVE}\nwave 1\ntick 10\nhit 0 30\ncount alive 1 1",
@@ -415,6 +431,7 @@ fn test_a_hit_with_no_tick_after_it_kills_nobody() {
     assert(tah.ok, "{script_describe(tah)}");
 }
 
+#test
 fn test_hit_checks_its_arguments() {
     thc_a = script_run(editor_state_new(PALETTE), "hit 0", SHOTS);
     assert(!thc_a.ok && thc_a.message.contains("<hp>"), "{thc_a.message}");

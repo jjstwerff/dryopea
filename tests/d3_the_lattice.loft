@@ -120,6 +120,7 @@ fn hops(skill: text, target: text) -> integer {
 // Six substrings, one per statistic, in the archive's own words — so an
 // edit to `gameplay.data` fails HERE rather than quietly invalidating
 // `PROGRESSION.md` § P2a.
+#test
 fn test_the_archive_still_says_what_the_table_says() {
     tas_src = file(ARCHIVE).content() ?? "";
     assert(tas_src != "", "the archive is readable");
@@ -148,6 +149,7 @@ fn test_the_archive_still_says_what_the_table_says() {
 
 // ⚠ **24 edges, no exceptions, nothing declared-but-unused in either
 // direction** — `PROGRESSION.md`'s own sentence, asserted.
+#test
 fn test_every_skill_has_two_statistics_and_every_statistic_four_skills() {
     tes_edges = 0;
     for tes_s in stat_names() {
@@ -186,6 +188,7 @@ fn test_every_skill_has_two_statistics_and_every_statistic_four_skills() {
 // ⚠ It is asserted as an ECCENTRICITY per skill rather than as a single
 // diameter, because a diameter of 2 with one skill at 3 would still read
 // "2" from the wrong end.
+#test
 fn test_the_lattice_has_no_dead_ends() {
     for tld_a in skill_names() {
         tld_ecc = 0;
@@ -206,6 +209,7 @@ fn test_the_lattice_has_no_dead_ends() {
 // ⚠ **The one-hop counts are 6 for ten skills and 5 for two**, which is
 // the doc's table read back.  ⚠ A count alone cannot see WHICH two, so
 // the pair is named.
+#test
 fn test_ten_skills_permeate_to_six_and_two_to_five() {
     ttp_five: vector<text> = [];
     for ttp_k in skill_names() {
@@ -223,6 +227,7 @@ fn test_ten_skills_permeate_to_six_and_two_to_five() {
 // pair** — both are observe + stamina, which is why both reach five
 // instead of six.  ⚠ `PROGRESSION.md` calls it a finding for dryopea:
 // practising one advances the other exactly as much as practising it.
+#test
 fn test_combat_and_scout_are_the_only_twins() {
     ttw_pairs = 0;
     for ttw_a in skill_names() {
@@ -256,6 +261,7 @@ fn test_combat_and_scout_are_the_only_twins() {
 // a number existed for, and none of them knows about a statistic.  ⚠
 // This gate therefore protects the DESIGN's arithmetic, not a shipped
 // mechanism — and it is what a shipped one would have to satisfy.
+#test
 fn test_the_three_built_skills_are_in_the_lattice() {
     for tbs_k in ["build", "repair", "scout"] {
         assert(holds(skill_names(), tbs_k),
@@ -301,6 +307,7 @@ fn shares_a_stat_with(a: const vector<text>, b: const vector<text>) -> boolean {
 
 // ⚠⚠ **The starting pair share NOTHING, and the third cluster is what
 // says that is a property rather than an accident.**
+#test
 fn test_the_starting_pair_is_two_complementary_clusters() {
     ttp_eng = cluster_of("engineer");
     ttp_fld = cluster_of("field hand");
@@ -328,6 +335,7 @@ fn test_the_starting_pair_is_two_complementary_clusters() {
 // no mechanism for it.
 //
 // ⚠ A cluster's CORE is the skill made of exactly its two statistics.
+#test
 fn test_the_pairs_core_skills_are_the_ones_the_game_has_built() {
     // engineer: plan + tinker  →  repair
     assert(holds(stats_of("repair"), "plan") && holds(stats_of("repair"), "tinker"),
@@ -354,6 +362,7 @@ fn test_the_pairs_core_skills_are_the_ones_the_game_has_built() {
 // building is a CAPABILITY every helper has.  ⚠ It still leans the
 // engineer's way, which is the right kind of accident: `build` hangs off
 // `plan`, one of the engineer's two.
+#test
 fn test_building_is_a_capability_that_leans_engineer() {
     assert(holds(stats_of("build"), "plan"),
            "`build` hangs off `plan`, the engineer's statistic");

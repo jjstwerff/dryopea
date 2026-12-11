@@ -133,6 +133,7 @@ fn assert_sound(cl: const CargoLayer, crew: integer, when: text) {
 // A layer with nothing in it
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_fresh_layer_carries_nothing() {
     taf_cl = cargo_empty();
 
@@ -148,6 +149,7 @@ fn test_a_fresh_layer_carries_nothing() {
 // CARRIER.**  "Nobody" and "an owner" are one field here, and a
 // `cargo_held_by(cl, BLOCKER_NONE)` that answered an object would hand
 // every grounded object to a caller asking who holds it.
+#test
 fn test_nobody_is_not_a_carrier() {
     tni_cl = cargo_empty();
     cargo_spawn(tni_cl, CARGO_WRECK, 0, 4, 0);
@@ -170,6 +172,7 @@ fn test_nobody_is_not_a_carrier() {
 // the object is in two places, and a second carrier can take the copy.
 // Remove without adding and it goes to 0, which is a crew member
 // deleted.  "The carrier is holding it" is green in both.
+#test
 fn test_a_pickup_moves_nothing_in_or_out_of_the_world() {
     tap_cl = cargo_empty();
     cargo_spawn(tap_cl, CARGO_WRECK, 0, 4, 0);
@@ -187,6 +190,7 @@ fn test_a_pickup_moves_nothing_in_or_out_of_the_world() {
 }
 
 // And a drop is the same statement backwards.
+#test
 fn test_a_drop_moves_nothing_in_or_out_of_the_world() {
     tad_cl = cargo_empty();
     cargo_spawn(tad_cl, CARGO_WRECK, 0, 4, 0);
@@ -207,6 +211,7 @@ fn test_a_drop_moves_nothing_in_or_out_of_the_world() {
 // ⚠ **The slot rule, and it is checked in ONE place** — a carrier whose
 // hands are full takes nothing, and learns so from the answer.  Without
 // this, everything else in this file stays green.
+#test
 fn test_a_full_hand_takes_nothing() {
     tfh_cl = cargo_empty();
     cargo_spawn(tfh_cl, CARGO_WRECK, 0, 4, 0);
@@ -228,6 +233,7 @@ fn test_a_full_hand_takes_nothing() {
 // "Same as player"**, so the rule is the CHASSIS's and every crew
 // member is held to it — the shared-chassis rule plan 14 H1 and H2 make
 // for driving and clearing, arriving for carrying.
+#test
 fn test_the_slot_rule_is_the_whole_crews() {
     tsr_cl = cargo_empty();
     for tsr_k in 0..4 { cargo_spawn(tsr_cl, CARGO_WRECK, tsr_k, 4, 0); }
@@ -254,6 +260,7 @@ fn test_the_slot_rule_is_the_whole_crews() {
 // `carry.loft` refuses the hash-keyed-by-hex shape every other runtime
 // layer uses, on the grounds that two objects on one hex is reachable.
 // This is that state, handled directly: both are there, both come back.
+#test
 fn test_two_objects_share_a_hex_and_both_survive() {
     tto_cl = cargo_empty();
     cargo_spawn(tto_cl, CARGO_WRECK, 0, 6, 0);
@@ -274,6 +281,7 @@ fn test_two_objects_share_a_hex_and_both_survive() {
 
 // ⚠ Ties break by INDEX, not by distance — the older object first — so
 // a scripted run is repeatable without a second ordering rule.
+#test
 fn test_the_older_object_is_taken_first() {
     tto2_cl = cargo_empty();
     cargo_spawn(tto2_cl, CARGO_WRECK, 0, 5, 0);   // one hex away
@@ -287,6 +295,7 @@ fn test_the_older_object_is_taken_first() {
 // Reach — the chassis's, and it covers its own hex
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_reach_covers_its_own_hex_and_one_beside() {
     trc_cl = cargo_empty();
     cargo_spawn(trc_cl, CARGO_WRECK, 0, 4, 0);
@@ -300,6 +309,7 @@ fn test_reach_covers_its_own_hex_and_one_beside() {
 }
 
 // A carried object is NOT on the ground, so nobody else can find it.
+#test
 fn test_a_carried_object_is_not_lying_anywhere() {
     tca_cl = cargo_empty();
     cargo_spawn(tca_cl, CARGO_WRECK, 0, 4, 0);
@@ -319,6 +329,7 @@ fn test_a_carried_object_is_not_lying_anywhere() {
 // ⚠ A deposit is the ONLY route out of the world, and it keeps the
 // record — the slot is an identity, so consuming is a state rather than
 // a removal (the rule `WaveState.crew` follows for a wrecked helper).
+#test
 fn test_a_deposit_is_the_only_way_out() {
     tdo_cl = cargo_empty();
     cargo_spawn(tdo_cl, CARGO_WRECK, 0, 4, 0);
@@ -336,6 +347,7 @@ fn test_a_deposit_is_the_only_way_out() {
 
 // ⚠ A spent object is not a free slot to reuse: a later pickup must not
 // resurrect it, which is what a scan that forgot `CARGO_GONE` would do.
+#test
 fn test_a_spent_object_never_comes_back() {
     tsp_cl = cargo_empty();
     cargo_spawn(tsp_cl, CARGO_WRECK, 0, 4, 0);
@@ -353,6 +365,7 @@ fn test_a_spent_object_never_comes_back() {
 
 // ⚠ **Losing a crew member is two effects at one site**: the helper
 // goes down (plan 14 H3) AND a carryable wreck appears where it stood.
+#test
 fn test_a_wrecked_helper_leaves_something_to_fetch() {
     twh_pw = corridor();
     twh_s  = wave_state_empty();
@@ -377,6 +390,7 @@ fn test_a_wrecked_helper_leaves_something_to_fetch() {
 
 // ⚠ A run in which nobody dies produces no cargo at all — the negative
 // control for "the wreck line fires on something else".
+#test
 fn test_a_run_with_no_losses_has_no_cargo() {
     trn_pw = band();
     trn_s  = wave_state_empty();
@@ -394,6 +408,7 @@ fn test_a_run_with_no_losses_has_no_cargo() {
 // and its OWN wreck lands on the same hex.  Two objects, one hex,
 // neither lost — under a hash keyed by hex one of them is a crew member
 // deleted from the run with no fault raised anywhere.
+#test
 fn test_a_carrier_that_wrecks_leaves_both_on_the_hex() {
     tcw_pw = corridor();
     tcw_s  = wave_state_empty();
@@ -431,6 +446,7 @@ fn test_a_carrier_that_wrecks_leaves_both_on_the_hex() {
 // (plan 13 V5) and its load does NOT come with it — otherwise the
 // retrieval you failed to make succeeds by being destroyed, which is
 // strictly better play than driving back.
+#test
 fn test_the_players_load_stays_on_the_battlefield() {
     tpl_pw = corridor();
     tpl_s  = wave_state_empty();
@@ -461,6 +477,7 @@ fn test_the_players_load_stays_on_the_battlefield() {
 // ⚠ A carried object's position is kept TRUE rather than left stale
 // until it is put down — otherwise a drop puts it back where it was
 // picked up, which is a retrieval that silently undoes itself.
+#test
 fn test_cargo_travels_with_its_carrier() {
     tct_pw = band();
     tct_s  = wave_state_empty();
@@ -488,6 +505,7 @@ fn test_cargo_travels_with_its_carrier() {
 }
 
 // A helper's load travels too — the chassis rule again.
+#test
 fn test_a_helpers_load_travels_with_it() {
     thl_pw = band();
     thl_s  = wave_state_empty();
@@ -513,6 +531,7 @@ fn test_a_helpers_load_travels_with_it() {
 // after every single step the layer is sound and the count is what it
 // was.  A single pickup is green under all three wrong implementations;
 // a sequence is not.
+#test
 fn test_conservation_holds_over_a_whole_sequence() {
     tch_pw = band();
     tch_s  = wave_state_empty();

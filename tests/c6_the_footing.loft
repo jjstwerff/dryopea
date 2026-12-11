@@ -88,6 +88,7 @@ fn lone_wall(ring: integer) -> PaintedWorld {
 // ratio is against `grass`, because `numbers.json`'s 100 was measured on
 // grass and `BROKEN_GROUND` is already this file's answer to *the
 // default ground*.
+#test
 fn test_the_slope_ladder_is_a_hardness_ladder() {
     ttl_pal = pal_at(PALETTE);
     assert(ground_footing(ttl_pal, as_u8(SAND))  == FOOTING_BRITTLE,
@@ -106,6 +107,7 @@ fn test_the_slope_ladder_is_a_hardness_ladder() {
 // same distinction `structure_kind_hp` draws with the same value.  Every
 // one of these carries a null `slope`, so none of them is stone anybody
 // could cut.
+#test
 fn test_only_ground_offers_a_footing() {
     tog_pal = pal_at(PALETTE);
     for tog_k in [SEA, WATER, WALL, WALL_HIGH, GROUND_RUBBLE] {
@@ -118,6 +120,7 @@ fn test_only_ground_offers_a_footing() {
 }
 
 // ⚠ The three grades have names, so a failing script says which.
+#test
 fn test_a_footing_has_a_name() {
     assert(footing_name(FOOTING_BRITTLE)  == "brittle",  "brittle");
     assert(footing_name(FOOTING_ORDINARY) == "ordinary", "ordinary");
@@ -133,6 +136,7 @@ fn test_a_footing_has_a_name() {
 // stub wall is `WALL_HP * BRACE_FACTOR_STUB` = 15 on grass, and the rock
 // under it is what moves it — half on sand, double on anything from a
 // hill up.
+#test
 fn test_the_rock_decides_the_wall() {
     trd_pal  = pal_at(PALETTE);
     trd_base = WALL_HP * BRACE_FACTOR_STUB;
@@ -155,6 +159,7 @@ fn test_the_rock_decides_the_wall() {
 // One rock hex touching a wall is enough; the mean or the minimum would
 // have made a standing wall get WEAKER when the wall beside it broke,
 // because a break paints `BROKEN_GROUND` where a wall used to be.
+#test
 fn test_the_crew_cut_the_best_stone_within_reach() {
     tbs_pal = pal_at(PALETTE);
     tbs_pw  = lone_wall(SAND);
@@ -177,6 +182,7 @@ fn test_the_crew_cut_the_best_stone_within_reach() {
 // ⚠ A wall with nothing to be cut from is ORDINARY, never zero — which
 // is what kept the corpus still: 14 of its 102 wall hexes are ends
 // reaching into unpainted sea.
+#test
 fn test_a_wall_with_no_ground_in_reach_is_ordinary() {
     tng_pal = pal_at(PALETTE);
     tng_pw  = painted_empty();
@@ -200,6 +206,7 @@ fn test_a_wall_with_no_ground_in_reach_is_ordinary() {
 // ⚠ It scales the KIND's figure, so a `wall_high` on rock is worth
 // twice a `wall_high` on grass exactly as a `wall` is — one rule, and
 // no second table per structure kind.
+#test
 fn test_it_scales_every_structure_kind() {
     tse_pal = pal_at(PALETTE);
     tse_g = lone_wall(GRASS);
@@ -216,6 +223,7 @@ fn test_it_scales_every_structure_kind() {
 // ⚠ Ground is not a structure, so nothing here gives grass HP — the
 // guard `structure_max_hp` has always had, restated because this phase
 // added a factor in front of it.
+#test
 fn test_footing_never_gives_the_ground_hp() {
     tfg_pal = pal_at(PALETTE);
     tfg_pw  = lone_wall(ROCK);
@@ -241,6 +249,7 @@ fn test_footing_never_gives_the_ground_hp() {
 // "a broken wall leaves the default ground" simplification showing
 // through a sharper number, exactly as `wallet.loft`'s newest-deposit
 // rule does — not something this phase introduced.
+#test
 fn test_a_break_can_only_raise_a_footing() {
     tbr_pal = pal_at(PALETTE);
     tbr_pw  = lone_wall(SAND);
@@ -276,6 +285,7 @@ fn test_a_break_can_only_raise_a_footing() {
 // only raise a footing) and would read ordinary anyway.  What gates
 // THEIR ground is the exact `hp 5 0` each one takes before a single
 // robot arrives: 50 on sand, 200 on rock.
+#test
 fn test_no_scenario_written_before_c6_is_founded_on_anything_else() {
     tec_pal   = pal_at(PALETTE);
     tec_walls = 0;

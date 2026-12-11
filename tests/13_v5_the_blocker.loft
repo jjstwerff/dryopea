@@ -103,6 +103,7 @@ fn play(state: WaveState, pw: PaintedWorld, n: integer) {
 // The ledger: a fresh vehicle is a healthy one
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_vehicle_built_without_mentioning_damage_is_whole() {
     tav = Vehicle { };
 
@@ -111,6 +112,7 @@ fn test_a_vehicle_built_without_mentioning_damage_is_whole() {
            "so it is at full HP: {vehicle_hp(tav)}");
 }
 
+#test
 fn test_hurting_accumulates_and_floors_at_zero() {
     thf = vehicle_empty();
     vehicle_hurt(thf, 30.0);
@@ -130,6 +132,7 @@ fn test_hurting_accumulates_and_floors_at_zero() {
 // The negative control, and the one that decides whether this mechanic
 // is a rule about parking or a rule about MAPS.  An enemy with room to
 // pass simply passes.
+#test
 fn test_in_the_open_an_enemy_goes_round_and_nobody_is_hurt() {
     tio_pw = band();
     tio_s  = wave_state_empty();
@@ -148,6 +151,7 @@ fn test_in_the_open_an_enemy_goes_round_and_nobody_is_hurt() {
 // ⚠ It went round rather than through: the vehicle's hex is never
 // stepped on.  Without this a vehicle that blocked NOTHING would pass
 // the test above for the wrong reason.
+#test
 fn test_an_enemy_never_walks_through_the_player() {
     tan_pw = band();
     tan_s  = wave_state_empty();
@@ -167,6 +171,7 @@ fn test_an_enemy_never_walks_through_the_player() {
 // ⚠ In a CHOKEPOINT it is a liability — and that is the same rule
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_in_a_corridor_there_is_no_way_round_and_the_player_pays() {
     tic_pw = corridor();
     tic_s  = wave_state_empty();
@@ -185,6 +190,7 @@ fn test_in_a_corridor_there_is_no_way_round_and_the_player_pays() {
 // ⚠ **The rate, and it is per ATTACKER** — `numbers.json` §
 // enemy_regular.damage_to_blocker, five times what the same robot does
 // to a wall.  Measured over one tick so no arithmetic accumulates.
+#test
 fn test_the_rate_is_five_hp_a_second_per_attacker() {
     ttr_pw = corridor();
     ttr_s  = wave_state_empty();
@@ -205,6 +211,7 @@ fn test_the_rate_is_five_hp_a_second_per_attacker() {
 // Two in the queue behind it, and only the FRONT one is blocked by the
 // player — the one behind is blocked by its companion, and companions
 // are never attacked.  So the rate does not double.
+#test
 fn test_only_the_enemy_the_player_is_actually_blocking_attacks() {
     too_pw = corridor();
     too_s  = wave_state_empty();
@@ -223,6 +230,7 @@ fn test_only_the_enemy_the_player_is_actually_blocking_attacks() {
 // player was and nothing is attacked at all — `occupancy.loft`'s rule,
 // and the reason the blocker exception needed its own predicate rather
 // than reusing occupancy.
+#test
 fn test_a_companion_in_the_way_is_never_attacked() {
     tac_pw = corridor();
     tac_s  = wave_state_empty();
@@ -246,6 +254,7 @@ fn test_a_companion_in_the_way_is_never_attacked() {
 // HP at 5 HP/s is twenty seconds, so a player who parks in a corridor
 // to hold a wave back is destroyed on a clock they can compute — which
 // is what makes it a positioning MISTAKE rather than a tactic.
+#test
 fn test_a_parked_player_is_destroyed_on_a_twenty_second_clock() {
     tap_pw = corridor();
     tap_s  = wave_state_empty();
@@ -275,6 +284,7 @@ fn test_a_parked_player_is_destroyed_on_a_twenty_second_clock() {
 // starts the launch countdown, with driving out the only way to
 // cancel; that half is NOT built, so today the player simply
 // rematerialises in front of the wave.  See `plans/13` § V5.
+#test
 fn test_a_destroyed_vehicle_respawns_at_the_core_whole() {
     tad_pw = corridor();
     tad_s  = wave_state_empty();
@@ -298,6 +308,7 @@ fn test_a_destroyed_vehicle_respawns_at_the_core_whole() {
 
 // A run with nobody in it is untouched by all of this — the same
 // negative control every phase of this plan carries.
+#test
 fn test_a_run_with_no_player_has_no_blocker() {
     tar_pw = corridor();
     tar_s  = wave_state_empty();
@@ -314,6 +325,7 @@ fn test_a_run_with_no_player_has_no_blocker() {
 // The verb
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_hull_verb_reads_the_players_health() {
     tth = script_run(editor_state_new(PALETTE),
                      "park 0 0\nhull 100.0 100.0", SHOTS);
@@ -323,6 +335,7 @@ fn test_the_hull_verb_reads_the_players_health() {
 
 // ⚠ `hull` and `hp` are different questions and the runner keeps them
 // apart: one is the player, the other is a hex's structure.
+#test
 fn test_the_hull_verb_refuses_a_run_with_no_player() {
     ttv_a = script_run(editor_state_new(PALETTE), "hull 100.0 100.0", SHOTS);
     assert(!ttv_a.ok && ttv_a.message.contains("no vehicle"), "{ttv_a.message}");

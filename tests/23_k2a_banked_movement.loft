@@ -160,6 +160,7 @@ fn walked(pw: PaintedWorld, from: integer, dt: integer, n: integer) -> integer {
 // The identity: a tick is still exactly one hex
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_tick_still_releases_exactly_one_hex() {
     // ⚠ The carry is asserted EXACTLY zero, not nearly zero.  "Nearly"
     // is what the corpus would tolerate for a hundred ticks and then
@@ -176,6 +177,7 @@ fn test_a_tick_still_releases_exactly_one_hex() {
     }
 }
 
+#test
 fn test_the_mover_still_walks_one_hex_a_tick() {
     // The corridor from (12, 0): ten ticks is ten hexes, which is what
     // `tests/12_b0_probe.loft` measures for one tick and what every
@@ -203,6 +205,7 @@ fn test_the_mover_still_walks_one_hex_a_tick() {
 // the assertion the epsilon version could not make at all.
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_carry_short_of_a_hex_releases_nothing() {
     // One unit short of a whole hex, with no time banked at all — so
     // this is a statement about the BOUNDARY rather than about the
@@ -217,6 +220,7 @@ fn test_a_carry_short_of_a_hex_releases_nothing() {
            + "({bank_progress(tcs_e.bank)})");
 }
 
+#test
 fn test_a_carry_of_exactly_a_hex_releases_it_and_keeps_nothing() {
     // ⚠ The half the float version could not state.  `bank_restore`
     // refuses a carry AT a whole unit — that is a state `bank_gain`
@@ -237,6 +241,7 @@ fn test_a_carry_of_exactly_a_hex_releases_it_and_keeps_nothing() {
            + "exact bank has no residue to defer");
 }
 
+#test
 fn test_a_slower_class_used_to_need_the_guard() {
     // 1.0 hex/s over the real timestep is two thirds of a hex a tick,
     // so sixty ticks is exactly forty hexes.  ⚠ These three numbers are
@@ -265,6 +270,7 @@ fn test_a_slower_class_used_to_need_the_guard() {
 // The timestep is a CHOICE now
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_shorter_timestep_loses_nothing() {
     // ⚠ The remainder is KEPT, so the average is exact rather than
     // merely close — which is the whole property a shorter simulation
@@ -283,6 +289,7 @@ fn test_a_shorter_timestep_loses_nothing() {
     assert(tsl_tenth == 30, "300 tenth-ticks is the same 30 hexes, got {tsl_tenth}");
 }
 
+#test
 fn test_the_mover_agrees_at_half_the_timestep() {
     // The bank makes the timestep free; this is what says the MOVER
     // agrees rather than just the arithmetic.  Twenty half-ticks down
@@ -295,6 +302,7 @@ fn test_the_mover_agrees_at_half_the_timestep() {
            + "({tma_full}, 0) vs ({tma_half}, 0)");
 }
 
+#test
 fn test_a_zero_timestep_moves_nothing() {
     // No division anywhere in the bank, so a paused frame is not a
     // special case — it releases nothing and nobody moves.  ⚠ Half of
@@ -312,6 +320,7 @@ fn test_a_zero_timestep_moves_nothing() {
 // ⚠ What must NOT be banked
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_standing_enemy_banks_nothing() {
     // ⚠ `enemy_tick` asks the pre-walk window BEFORE it banks (plan 16
     // W2).  Bank first and a wave that stood eight ticks at its marker
@@ -331,6 +340,7 @@ fn test_a_standing_enemy_banks_nothing() {
            + "otherwise the window is a wind-up rather than a pause");
 }
 
+#test
 fn test_a_blocked_enemy_does_not_store_a_dash() {
     // ⚠ The opposite choice from `helper_bank`, and deliberately: a
     // helper parked against a wall goes on accumulating so its average
@@ -360,6 +370,7 @@ fn test_a_blocked_enemy_does_not_store_a_dash() {
            "the tick the wall comes down is worth ONE hex, not ten: ({tbe_e.q}, 0)");
 }
 
+#test
 fn test_a_dead_enemy_banks_nothing() {
     // Death is `wave_deaths`' business and the roster keeps the body,
     // so a dead enemy is ticked like any other.  It must not quietly

@@ -159,6 +159,7 @@ fn r0_crossings(name: text) -> (integer, integer, integer) {
 // ⚠ The assertion is deliberately loose — this is a PROBE and its job is
 // to produce a number, not to pin one.  What it must not do is pass
 // vacuously, so it asserts that every map offered crossings to try.
+#test
 fn test_probe_1_how_many_straight_crossings_complete() {
     tp1_names = ["starter_01", "crossroads_02", "the_gap_03"];
     tp1_total = 0;
@@ -192,6 +193,7 @@ fn test_probe_1_how_many_straight_crossings_complete() {
 
 // ⚠⚠ **WHY the blocked ones stopped**, which is what tells *the map is
 // small* from *the terrain is obstructed*.
+#test
 fn test_probe_1b_what_actually_stopped_them() {
     tp2_names = ["starter_01", "crossroads_02", "the_gap_03"];
     tp2_sea   = 0;
@@ -246,6 +248,7 @@ fn test_probe_1b_what_actually_stopped_them() {
 // looked at"*.  ⚠⚠ Under a cycle the field is read along the WHOLE LEG,
 // so the waste ratio is not the same number — which is the finding
 // rather than the cost.
+#test
 fn test_probe_4_what_a_field_costs_as_a_count() {
     tp4_names = ["starter_01", "crossroads_02", "the_gap_03"];
     tp4_say   = "";
@@ -285,6 +288,7 @@ fn test_probe_4_what_a_field_costs_as_a_count() {
 
 // ⚠⚠ **How much of a sweep a CYCLE would read, against how much the
 // bubble reads today** — the number `plans/22` priced at ~60 % waste.
+#test
 fn test_probe_4b_how_much_of_a_sweep_is_read() {
     t4b_s  = r0_load("the_gap_03");
     t4b_p  = load_palette(PAL);
@@ -320,6 +324,7 @@ fn test_probe_4b_how_much_of_a_sweep_is_read() {
 // A map with no obstruction gives 100 % completions for a reason that
 // has nothing to do with routing — so the probe has to show that these
 // maps CAN stop a walker.
+#test
 fn test_the_maps_can_stop_a_walker_at_all() {
     tms_p  = load_palette(PAL);
     tms_hl = height_layer_empty();

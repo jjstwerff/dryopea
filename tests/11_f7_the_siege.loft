@@ -171,6 +171,7 @@ fn besiege(e: Enemy, pw: PaintedWorld, ticks: integer) {
 // The pre-flight F0 said every ring world needs
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_ring_is_a_ring() {
     tri_n = 0;
     for tri_h in ring(core(), 4) {
@@ -181,6 +182,7 @@ fn test_the_ring_is_a_ring() {
     assert(tri_n == 24, "a radius-4 ring is 6 x 4 hexes, built {tri_n}");
 }
 
+#test
 fn test_the_base_is_actually_sealed() {
     tbs_f = field_for(ENEMY_KIND_REGULAR, sealed_base());
 
@@ -193,6 +195,7 @@ fn test_the_base_is_actually_sealed() {
 // The desire field: the same sweep with the climb lifted
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_the_desire_field_crosses_what_the_routing_field_stops_at() {
     tdf_pw  = sealed_base();
     tdf_rt  = field_for(ENEMY_KIND_REGULAR, tdf_pw);
@@ -209,6 +212,7 @@ fn test_the_desire_field_crosses_what_the_routing_field_stops_at() {
 // § climb_limit) and this sweep drops the climb.  Asserted rather than
 // commented, so a class that ever gains its own SURFACE rule goes red
 // here instead of quietly sharing a field it should not.
+#test
 fn test_the_desire_field_is_the_same_for_every_class() {
     tds_pw  = sealed_base();
     tds_bot = field_for(ENEMY_KIND_REGULAR, tds_pw);
@@ -225,6 +229,7 @@ fn test_the_desire_field_is_the_same_for_every_class() {
 }
 
 // The surface question survives: desire is not a licence to swim.
+#test
 fn test_the_desire_field_still_refuses_the_sea() {
     tdr_ds = desire_for(sealed_base());
 
@@ -235,6 +240,7 @@ fn test_the_desire_field_still_refuses_the_sea() {
 // THE DISCRIMINATOR: it walks the desire field, not its heading
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_besieged_enemy_walks_the_desire_field_not_its_heading() {
     tab_pw = bent_siege();
     tab_e  = enemy_at(ENEMY_KIND_REGULAR, 12, 0, 3);
@@ -252,6 +258,7 @@ fn test_a_besieged_enemy_walks_the_desire_field_not_its_heading() {
 }
 
 // The exact wall hex, named — plan 11's invariant-gate row for F7.
+#test
 fn test_and_it_names_the_wall_hex_it_attacks() {
     tan_pw = bent_siege();
     tan_e  = enemy_at(ENEMY_KIND_REGULAR, 12, 0, 3);
@@ -266,6 +273,7 @@ fn test_and_it_names_the_wall_hex_it_attacks() {
 // It never walks THROUGH what it besieges — the F1 rule still holds
 // every tick of a siege, which is what stops "it reached the wall" from
 // being satisfied by an enemy standing in it.
+#test
 fn test_a_besieging_enemy_is_never_where_it_cannot_be() {
     tbe_pw  = bent_siege();
     tbe_pal = pal();
@@ -315,6 +323,7 @@ fn distinct_targets(s: WaveState, pw: PaintedWorld) -> integer {
     len(dt_seen)
 }
 
+#test
 fn test_six_from_six_sides_attack_six_different_hexes() {
     tsf_pw = sealed_base();
     tsf_s  = six_on_the_rim();
@@ -328,6 +337,7 @@ fn test_six_from_six_sides_attack_six_different_hexes() {
 
 // Everything the wave attacks is a WALL — not a companion (F5c:
 // occupancy is never a target), not the sea, not a patch of grass.
+#test
 fn test_every_target_is_a_wall_hex_beside_its_attacker() {
     tet_pw  = sealed_base();
     tet_s   = six_on_the_rim();
@@ -357,6 +367,7 @@ fn test_every_target_is_a_wall_hex_beside_its_attacker() {
 // nearest wall handed to everybody.  This is the assertion that tells
 // them apart, and it is written as the thing that would be TRUE of the
 // wrong one.
+#test
 fn test_a_single_shared_target_would_be_the_collapse() {
     tas_pw = sealed_base();
     tas_s  = six_on_the_rim();
@@ -373,6 +384,7 @@ fn test_a_single_shared_target_would_be_the_collapse() {
 // only ever taken to a strictly closer hex.  Chewing a face along its
 // LENGTH needs an equal-distance sidestep, which is a second steering
 // rule and is deliberately not here (see the file header).
+#test
 fn test_one_face_from_one_side_is_still_a_queue() {
     tof_pw  = bent_siege();
     tof_s   = wave_state_empty();
@@ -390,6 +402,7 @@ fn test_one_face_from_one_side_is_still_a_queue() {
 // What is NOT a target
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_an_enemy_with_a_route_attacks_nothing() {
     tar_pw = disc(8, GRASS);
     tar_e  = enemy_at(ENEMY_KIND_REGULAR, 5, 0, 3);
@@ -399,6 +412,7 @@ fn test_an_enemy_with_a_route_attacks_nothing() {
     assert(tar_t.q == 5 && tar_t.r == 0, "open ground: it walks, it does not besiege");
 }
 
+#test
 fn test_an_enemy_still_walking_in_attacks_nothing() {
     taw_pw = bent_siege();
     taw_e  = enemy_at(ENEMY_KIND_REGULAR, 12, 0, 3);
@@ -410,6 +424,7 @@ fn test_an_enemy_still_walking_in_attacks_nothing() {
            "three ticks in it is still walking, not yet at anything");
 }
 
+#test
 fn test_a_dead_enemy_attacks_nothing() {
     tad_pw = bent_siege();
     tad_e  = enemy_at(ENEMY_KIND_REGULAR, 2, -1, 3);
@@ -424,6 +439,7 @@ fn test_a_dead_enemy_attacks_nothing() {
 // stopped by the sea is not besieging the sea — there is nothing there
 // to break.  A rule that returned "the hex ahead" whenever the step was
 // refused would have every coastal enemy chewing the water.
+#test
 fn test_an_enemy_at_the_waters_edge_besieges_nothing() {
     // 30 hexes out is outside the 25-hex bubble, so this is approach
     // mode: the route is the heading and the obstacle is the hex ahead.
@@ -439,6 +455,7 @@ fn test_an_enemy_at_the_waters_edge_besieges_nothing() {
 // The other half of that pair: a WALL ahead in approach mode IS a
 // target, so the rule above is refusing the sea rather than refusing
 // approach mode.
+#test
 fn test_but_a_wall_ahead_in_approach_mode_is() {
     twa_pw = painted_empty();
     for twa_q in 30..=34 { paint(twa_pw, twa_q, 0, as_u8(GRASS)); }
@@ -457,6 +474,7 @@ fn test_but_a_wall_ahead_in_approach_mode_is() {
 // The same argument `wave_fields` makes about classes: a sweep built
 // for nobody is a cost in a profile nobody can explain.
 
+#test
 fn test_no_siege_no_desire_field() {
     tns_pw = disc(8, GRASS);
     tns_s  = wave_state_empty();
@@ -467,6 +485,7 @@ fn test_no_siege_no_desire_field() {
            "everybody has a route, so nothing needs the second sweep");
 }
 
+#test
 fn test_a_siege_builds_one() {
     tsb_pw = sealed_base();
     tsb_s  = six_on_the_rim();
@@ -480,6 +499,7 @@ fn test_a_siege_builds_one() {
 // The tick still resolves once
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_siege_played_with_the_roster_reversed_lands_identically() {
     tar2_pw = sealed_base();
     tar2_a  = six_on_the_rim();
@@ -509,6 +529,7 @@ fn test_a_siege_played_with_the_roster_reversed_lands_identically() {
 // The scenario
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_a_sealed_base_plays_green() {
     tsp_s = editor_state_new(PALETTE);
     editor_state_attach(tsp_s,
@@ -521,6 +542,7 @@ fn test_a_sealed_base_plays_green() {
     assert(tsp.snaps == 1, "and took its picture");
 }
 
+#test
 fn test_the_scenario_file_is_on_disk() {
     assert(file("tests/scripts/a-sealed-base.keys").exists(),
            "the test above would pass against an empty file");
@@ -530,6 +552,7 @@ fn test_the_scenario_file_is_on_disk() {
 // The measurements refuse to pass for the wrong reason
 // ─────────────────────────────────────────────────────────────────
 
+#test
 fn test_count_targets_needs_a_core_to_besiege() {
     tct = script_run(editor_state_new(PALETTE), "count targets 0 0", SHOTS);
 
@@ -537,6 +560,7 @@ fn test_count_targets_needs_a_core_to_besiege() {
     assert(tct.message.contains("ONE core"), "{tct.message}");
 }
 
+#test
 fn test_target_checks_its_arguments() {
     tta_a = script_run(editor_state_new(PALETTE), "target 0 0", SHOTS);
     assert(!tta_a.ok && tta_a.message.contains("<index>"), "{tta_a.message}");
@@ -548,6 +572,7 @@ fn test_target_checks_its_arguments() {
     assert(!tta_c.ok && tta_c.message.contains("roster holds 0"), "{tta_c.message}");
 }
 
+#test
 fn test_an_unknown_count_subject_names_targets() {
     tuc = script_run(editor_state_new(PALETTE), "count sieges 0 0", SHOTS);
 

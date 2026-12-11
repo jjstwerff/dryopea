@@ -126,6 +126,7 @@ fn m1_quads(mq_m: const Mesh) -> integer {
 // The baseline: a column with nothing beside it owns every edge it has.
 // ⚠ On its own this is green for an unconditional quad per direction,
 // which is why it is the first of four and not the gate.
+#test
 pub fn test_a_lone_wall_owns_all_six_of_its_edges() {
     tl_pal = load_palette(PALETTE_PATH);
     tl_hl  = height_layer_empty();
@@ -142,6 +143,7 @@ pub fn test_a_lone_wall_owns_all_six_of_its_edges() {
 // edge they SHARE accounts for two of them.  It is at equal height, so
 // neither side draws it — this is what separates "one face per edge"
 // from "a quad per direction".
+#test
 pub fn test_two_walls_do_not_both_draw_the_edge_they_share() {
     tw_pal = load_palette(PALETTE_PATH);
     tw_hl  = height_layer_empty();
@@ -163,6 +165,7 @@ pub fn test_two_walls_do_not_both_draw_the_edge_they_share() {
 // quad fails here, and so does a strict `<` — a zero-area sliver at
 // every hex boundary in the world is still a quad, and it is invisible
 // in every picture.
+#test
 pub fn test_flat_ground_has_no_sides() {
     tn_pal = load_palette(PALETTE_PATH);
     tn_hl  = height_layer_empty();
@@ -183,6 +186,7 @@ pub fn test_flat_ground_has_no_sides() {
 // and 5 — the same pair of numbers, the wrong way round — and the
 // two-wall count above cannot see it, because both its columns are the
 // same height.
+#test
 pub fn test_only_the_taller_column_draws_the_step() {
     to_pal = load_palette(PALETTE_PATH);
     to_hl  = height_layer_empty();
@@ -211,6 +215,7 @@ pub fn test_only_the_taller_column_draws_the_step() {
 // instead of the neighbour's height passes every count above and buries
 // the neighbour's own top face; one that stopped at the AUTHORED height
 // instead of `hex_height` leaves a piled wall's rubble hanging in air.
+#test
 pub fn test_a_quad_spans_the_step() {
     tq_pal = load_palette(PALETTE_PATH);
 
@@ -277,6 +282,7 @@ pub fn test_a_quad_spans_the_step() {
 // is height 0 and the face IS drawn.  The failure this guards is a
 // lookup that answers "no such hex" and skips: a base with one open
 // side, exactly where the author stopped painting, and nowhere else.
+#test
 pub fn test_absent_is_zero() {
     ta_pal = load_palette(PALETTE_PATH);
     ta_hl  = height_layer_empty();
@@ -311,6 +317,7 @@ pub fn test_absent_is_zero() {
 // different things, asserted separately and then asserted to AGREE.
 // A mesh whose normals point out and whose triangles wind in draws
 // nothing under `GL_CULL_FACE`, with every normal reading healthy.
+#test
 pub fn test_a_face_points_away_from_its_column() {
     tp_pal = load_palette(PALETTE_PATH);
     tp_hl  = height_layer_empty();
@@ -383,6 +390,7 @@ pub fn test_a_face_points_away_from_its_column() {
 // centre, on BOTH row parities.  ⚠ Re-derived rather than tabulated —
 // a test that restated the six rows would certify the copy and would
 // have been green through moros#10.
+#test
 pub fn test_the_edge_corners_are_the_two_nearest_the_neighbour() {
     // Both parities: odd rows sit half a hex east, and the corner
     // relation is the one lattice fact that does NOT move with parity.
@@ -444,6 +452,7 @@ pub fn test_the_edge_corners_are_the_two_nearest_the_neighbour() {
 // produce a non-trivial reading at all?  Without it, a `paint` that
 // silently did nothing would make every count above read 0 or 6 for
 // reasons that have nothing to do with the mesher.
+#test
 pub fn test_the_fixture_is_not_degenerate() {
     td_pal = load_palette(PALETTE_PATH);
     td_hl  = height_layer_empty();
