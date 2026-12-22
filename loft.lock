@@ -77,9 +77,9 @@ source = "registry"
 
 [[package]]
 name = "gpu_gl"
-version = "0.3.9"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_gl-v0.3.9/gpu_gl-0.3.9.tar.gz"
-sha256 = "12e6bc300e12d3a89396cae8448c6ff4463ae4c53b1696595eb18393aa2ba84f"
+version = "0.3.10"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_gl-v0.3.10/gpu_gl-0.3.10.tar.gz"
+sha256 = "9020c72c0f0e117e209e8a3985ceb02c110fc0f3fa7c199f33840d3652398fad"
 source = "registry"
 deps = ["gpu"]
 
@@ -93,9 +93,9 @@ deps = ["gpu", "gpu_gl", "gpu_metal", "gpu_vulkan"]
 
 [[package]]
 name = "gpu_metal"
-version = "0.2.5"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_metal-v0.2.5/gpu_metal-0.2.5.tar.gz"
-sha256 = "632565a0af01cec89ca8e529c640040a529a753bba6d5791adc0e07e1ce3af7c"
+version = "0.2.6"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_metal-v0.2.6/gpu_metal-0.2.6.tar.gz"
+sha256 = "b14ba0c11e224e1501d77717f9fe090cef102ae97dd6830deba38ecf6b81c7b8"
 source = "registry"
 deps = ["gpu"]
 

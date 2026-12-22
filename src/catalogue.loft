@@ -129,8 +129,8 @@ pub fn cat_hover_unit() -> Part {
 // ⚠ The blade is `0.09` thick, which is § D7's own BOOM thickness rather
 // than a new number.
 fn cat_rotor(p: Part, bone: integer, rad: float) -> Part {
-  p = part_limb(p, bone, 0.0, 0.0, 0.0, LIMB_BOX, 2.0 * rad, 0.09, 0.03);
-  part_limb(p, bone, 0.0, 0.0, 0.0, LIMB_BOX, 0.09, 2.0 * rad, 0.03)
+  one = part_limb(p, bone, 0.0, 0.0, 0.0, LIMB_BOX, 2.0 * rad, 0.09, 0.03);
+  part_limb(one, bone, 0.0, 0.0, 0.0, LIMB_BOX, 0.09, 2.0 * rad, 0.03)
 }
 
 // Which bone carries what, for a caller posing a hover unit.
