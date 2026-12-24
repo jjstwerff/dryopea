@@ -159,8 +159,8 @@ fn test_a_delivered_wreck_starts_a_recovery() {
            "it is at the core: ({crew_of(tad_s, 0).q}, {crew_of(tad_s, 0).r})");
 
     // Nothing was ticked, so the clock is untouched.
-    assert(crew_of(tad_s, 0).recover == HELPER_RECOVERY_SECONDS,
-           "with the full clock: {crew_of(tad_s, 0).recover}");
+    assert(fixstep::timer_left(crew_of(tad_s, 0).recover) == HELPER_RECOVERY_UNITS,
+           "with the full clock: {fixstep::timer_left(crew_of(tad_s, 0).recover)}");
 }
 
 // ⚠⚠ **The count.**  60.0 s over a `1 / 1.5` s tick is exactly 90, and
@@ -210,7 +210,7 @@ fn test_it_rejoins_whole_and_at_the_core() {
     assert(helper_hp(tir_h) == HELPER_HP, "at full HP: {helper_hp(tir_h)}");
     assert(tir_h.q == 0 && tir_h.r == 0,
            "standing at the core: ({tir_h.q}, {tir_h.r})");
-    assert(tir_h.recover == 0.0, "with the clock cleared: {tir_h.recover}");
+    assert(!fixstep::timer_running(tir_h.recover), "with the clock cleared: {fixstep::timer_left(tir_h.recover)}");
     assert(len(tir_s.crew) == 1, "and in its own roster slot");
 }
 
