@@ -2036,11 +2036,12 @@ pub fn errand_step(e: Enemy, fields: const vector<ErrandField>,
         // (`@FR-E-Slip`, § A HEX WALKED AWAY FROM YOUR ANCHOR COSTS
         // TWO).  ⚠ Every step that is not a detour answers 0 or 1
         // exactly as it always did.
-        e.route.slip += es2_cost
+        es2_slip = es2_cost
             * errand_hex(e, fields, occ, blockers, pal, pw, hl, cl,
                          es2_row, es2_rate,
                          cycle_walked(es2_rate, now - e.route.slip) + es2_done,
                          now);
+        e.route.slip += es2_slip;
         es2_left -= 1;
         es2_done += 1;
         // ⚠⚠ **A ROUND THAT HAS ENDED STOPS HERE, AND A MOVER THAT
