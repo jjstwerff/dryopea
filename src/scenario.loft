@@ -87,6 +87,7 @@ pub fn scenario_map_arg(args: vector<text>) -> text {
     for sm_a in args {
         if sm_a == "" { continue; }
         if sm_a.starts_with(SCENARIO_ARG) { continue; }
+        if sm_a.starts_with("world=") { continue; }
         return sm_a;
     }
     ""

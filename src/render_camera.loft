@@ -633,3 +633,12 @@ pub fn camera_rig_step(rig: CameraRig, v: const Vehicle,
     rig.rested = camera_at_rest(rig.cam, crs_want, crs_az, crs_free);
     if rig.rested { camera_snap(rig.cam, crs_want, crs_az, crs_free); }
 }
+
+// The same rig behind a RIDER, whose place and heading are its own rather
+// than a hex and the hex it drives to (`ride.loft`).
+pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: float,
+                       pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float) {
+    crr_want = vec3(x, y, z + CAMERA_TARGET_HEIGHT_METRES);
+    camera_ease_pose(rig.cam, crr_want, heading + 180.0, dt);
+    camera_ease_boom(rig.cam, camera_boom_free(pal, pw, hl, rig.cam, rig.boom), dt);
+}

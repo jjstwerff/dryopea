@@ -75,6 +75,10 @@
 //                              masonry, cargo or spoil — every name
 //                              `emit.loft` can WRITE.  Accumulates;
 //                              never saved
+//   level <q> <r> <m>          the LAND at a hex lies this high, in
+//                              metres above the sea (plan 35 W1).  Set,
+//                              not added; saved with the map; an ERROR
+//                              on sea, which has no land to lift
 //   clear <q> <r>              take the whole pile away, leaving the
 //                              hex exactly as the map paints it — the
 //                              layer's defining property (plan 12 B1)
@@ -156,6 +160,9 @@
 //   pile <q> <r> <lo> <hi>     metres of rubble on a hex — the other
 //                              half of a break, and the half that says
 //                              the breach is a way IN
+//   height <q> <r> <lo> <hi>   how high a hex stands in all: its land,
+//                              what is built on it and what is piled on
+//                              that (plan 35 W1)
 //   wallet <lo> <hi>           POINTS LEFT in the run's budget — the
 //                              only end state dryopea has, since the
 //                              core is invulnerable (plan 12 B6).
@@ -767,6 +774,22 @@ fn script_measure(s: EditorState, run: ScriptRun, tok: vector<text>) -> text {
         return measure_float(run, "pile ({sm_pq}, {sm_pr})",
                              height_rise(run.play.wave.heights, sm_pq, sm_pr),
                              sm_plo ?? 0.0, sm_phi ?? 0.0);
+    }
+
+    // How high a hex stands in all — the number every climb and every
+    // sight line is judged on.
+    if sm_cmd == "height" {
+        if sm_argc != 4 { return "height needs <q> <r> <lo> <hi>"; }
+        sm_gv = script_ints(tok, 2);
+        if len(sm_gv) != 2 { return "height: <q> and <r> must be integers"; }
+        sm_glo = sm_a3 as float?;
+        sm_ghi = sm_a4 as float?;
+        if sm_glo == null || sm_ghi == null { return "height: <lo> and <hi> must be numbers"; }
+        sm_gq = sm_gv[0] ?? 0;
+        sm_gr = sm_gv[1] ?? 0;
+        return measure_float(run, "height ({sm_gq}, {sm_gr})",
+                             hex_height(s.picker.palette, s.pw, run.play.wave.heights, sm_gq, sm_gr),
+                             sm_glo ?? 0.0, sm_ghi ?? 0.0);
     }
 
     // Points LEFT in the run's budget.  Plan 12 B6, and the only
@@ -2414,6 +2437,22 @@ fn script_command(s: EditorState, run: ScriptRun, tok: vector<text>, rest: text)
         return "";
     }
 
+    // How high the LAND lies at a hex.  It is the map's, not the wave's:
+    // a saved map keeps it, and `raise` piles rubble on top of it.
+    if sc_cmd == "level" {
+        if sc_argc != 3 { return "level needs <q> <r> <metres>"; }
+        sc_lv = script_ints(tok, 2);
+        if len(sc_lv) != 2 { return "level: <q> and <r> must be integers"; }
+        sc_lm = tok[3] as float?;
+        if sc_lm == null { return "level: <metres> must be a number"; }
+        sc_lq = sc_lv[0] ?? 0;
+        sc_lr = sc_lv[1] ?? 0;
+        sc_lf = level_set(s.pw, sc_lq, sc_lr, sc_lm ?? 0.0);
+        if sc_lf != "" { return "level: {sc_lf}"; }
+        println("script: level ({sc_lq}, {sc_lr}) — the land lies at {level_at(s.pw, sc_lq, sc_lr):4.2} m");
+        return "";
+    }
+
     // Land damage on the structure at a hex, without waiting for a
     // siege to do it.
     //
@@ -3068,7 +3107,8 @@ fn script_command(s: EditorState, run: ScriptRun, tok: vector<text>, rest: text)
     if sc_cmd == "count" || sc_cmd == "kind" || sc_cmd == "marker"
     || sc_cmd == "frame" || sc_cmd == "range"
     || sc_cmd == "enemy" || sc_cmd == "enemies" || sc_cmd == "target"
-    || sc_cmd == "hp" || sc_cmd == "pile" || sc_cmd == "wallet"
+    || sc_cmd == "hp" || sc_cmd == "pile" || sc_cmd == "height"
+    || sc_cmd == "wallet"
     || sc_cmd == "ticks" || sc_cmd == "vehicle" || sc_cmd == "hull"
     || sc_cmd == "helper" || sc_cmd == "cargo" || sc_cmd == "roster"
     || sc_cmd == "launched"

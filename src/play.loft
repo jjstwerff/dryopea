@@ -108,6 +108,7 @@ use fixstep::*;
 use spawn::*;
 use poi::*;
 use render_camera::*;
+use ride::*;
 use build::*;
 
 // ─── State ──────────────────────────────────────────────────────
@@ -228,6 +229,9 @@ pub struct PlayState {
     // is safe because **a POI does not move** (`@FR-E-Place-State`) and
     // its reach does not change with its state (`@X304`).
     pub reach: vector<integer>,
+
+    // The player seen and steered from behind (`ride.loft`), when `on`.
+    pub rider: Rider,
 }
 
 pub fn play_state_new() -> PlayState {
@@ -253,6 +257,7 @@ pub fn play_state_new() -> PlayState {
         // scenario today — and `poi_step` returns before it reads
         // anything when the roster of mobs is empty.
         reach:    [],
+        rider:    rider_off(),
     }
 }
 
@@ -541,7 +546,8 @@ fn play_actions(ps: PlayState, s: EditorState, input: const EditorInput) {
     // vehicle's CURRENT hex is what makes the result frame-rate
     // independent: the frame decides where to aim, `vehicle_tick`
     // decides how fast.
-    pa_head = play_heading(input);
+    // A rider is moved every frame by `play_step_units`, not by an order.
+    pa_head = if ps.rider.on { (0.0, 0.0) } else { play_heading(input) };
     if pa_head.0 != 0.0 || pa_head.1 != 0.0 {
         pa_to = play_steer_target(ps.wave.player, pa_head.0, pa_head.1);
         vehicle_drive(ps.wave.player, pa_to.q, pa_to.r);
@@ -862,7 +868,18 @@ pub fn play_step_units(ps: PlayState, s: EditorState, input: EditorInput,
     // the gap, firing an edge the player never made.  The same rule
     // `editor_step`'s own `s.prev` keeps, and for the same reason.
     ps.prev = editor_input_copy(input);
+    if ps.rider.on && input.in_playing {
+        psu_go = play_heading(input);
+        ride_step(ps.rider, ps.wave.player, s.picker.palette, s.pw, ps.wave.heights,
+                  -psu_go.1, -psu_go.0, play_seconds_from_units(units));
+    }
     ps_ticks = play_advance_units(ps, s, units);
+
+    if ps.rider.on {
+        camera_rig_ride(ps.cam, ps.rider.x, ps.rider.y, ps.rider.z, ps.rider.heading,
+                        s.picker.palette, s.pw, ps.wave.heights, play_seconds_from_units(units));
+        return ps_ticks;
+    }
 
     // ⚠⚠ **The camera is stepped on EVERY frame, and it is stepped
     // LAST.**

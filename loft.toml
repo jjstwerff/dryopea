@@ -117,3 +117,7 @@ fixstep = ">=0.1"
 # and `src/pose.loft` (plan 20 A1-A4).  The heap corruption that held A2
 # out was a STALE BINARY and not a bug in the tree (`@M038`).
 hex_body = ">=0.3"
+
+# Plan 35 W2 — the seeded land: hydrology, relief, rivers and the height of
+# any point.  crawler's terrain, extracted; dryopea adds which biome wins.
+hex_terrain = ">=0.1.9"

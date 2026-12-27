@@ -44,4 +44,8 @@ rm -f "$ROOT"/shots/*.png "$ROOT"/shots/*.json
 
 cd "$ROOT"
 
+# loft#3233: a warm per-file build can load JSON as empty after a struct is
+# added anywhere.  Drop this line when it is fixed.
+export LOFT_PER_FILE=0
+
 exec "$LOFT" --native src/validate_main.loft "$@"

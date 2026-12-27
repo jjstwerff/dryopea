@@ -52,7 +52,7 @@ pub fn paint_to_mapfile(
             // the bounds guard above already ensures the index is
             // valid; the fallback is dead code.
             ptm_pe = palette[ptm_idx] ?? palette[0];
-            ptm_ground += [GroundEntry { q: ptm_e.q, r: ptm_e.r, kind: ptm_pe.name }];
+            ptm_ground += [GroundEntry { q: ptm_e.q, r: ptm_e.r, kind: ptm_pe.name, level: ptm_e.level }];
         }
     }
     MapFile {
@@ -95,6 +95,7 @@ pub fn mapfile_to_painted(
         mtp_kind = palette_index_of(palette, mtp_e.kind);
         if mtp_kind > 0 {
             paint(mtp_out, mtp_e.q, mtp_e.r, mtp_kind as u8? ?? 0);
+            _ = level_set(mtp_out, mtp_e.q, mtp_e.r, mtp_e.level);
         }
     }
     mtp_out

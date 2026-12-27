@@ -95,6 +95,11 @@ fn emit_ground(pal: vector<GroundType>, pw: const PaintedWorld) -> text {
         }
         eg_k += 1;
     }
+    for eg_l in pw.painted {
+        if eg_l.level != 0.0 {
+            eg_out = eg_out + "level {eg_l.q} {eg_l.r} {eg_l.level}\n";
+        }
+    }
     eg_out
 }
 
@@ -563,6 +568,7 @@ fn crop_painted(pw: const PaintedWorld, centre: const Hex,
     for cp_h in pw.painted {
         if in_crop(centre, radius, cp_h.q, cp_h.r) {
             paint(cp_out, cp_h.q, cp_h.r, cp_h.kind);
+            _ = level_set(cp_out, cp_h.q, cp_h.r, cp_h.level);
         }
     }
     cp_out

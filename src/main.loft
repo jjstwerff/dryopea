@@ -157,6 +157,8 @@ use palette::*;
 use persist::*;
 use picker::*;
 use play_view::*;
+use land::*;
+use land_view::*;
 use save::*;
 use scenario::*;
 use editor_step::*;
@@ -296,6 +298,21 @@ fn main() {
         println("         {script_describe(srun)}");
     }
 
+    // A seeded world (plan 35 W5) is ridden from the first frame.
+    seed = land_arg(args);
+    world: Land? = null;
+    if seed != null {
+        println("dryopea: making world {seed} ...");
+        s.pw = painted_empty();
+        s.mw = marker_empty();
+        editor_state_attach(s, "dryopea_world_{seed}.json", "dryopea_world_{seed}_markers.json");
+        world_made = land_new(seed, palette);
+        world_no   = land_open(world_made, s, srun.play);
+        if world_no != "" { println("dryopea: {world_no}"); return; }
+        world = world_made;
+        map_label = "world {seed}";
+    }
+
     win_opened = open_window(VIEW_W, VIEW_H, "dryopea editor — {map_label}");
     if win_opened == null {
         println("dryopea: failed to open window");
@@ -351,6 +368,7 @@ fn main() {
     watch = mesh_watch_new();
     gg    = ground_gl_new(win, len(palette));
     eg    = entity_gl_new(win);
+    lv    = land_view_new(win, len(palette));
     if !ground_gl_ready(gg) || !entity_gl_ready(eg) {
         println("dryopea: the world shader did not link — play mode will draw an empty sky");
     }
@@ -504,6 +522,16 @@ fn main() {
 
         // ── Render ──────────────────────────────────────────────
 
+        if world != null && play_mode(ps) {
+            land_follow(world, s, ps);
+            land_view_sync(win, lv, world, watch, gg, eg, ps, s, palette);
+            land_view_draw(win, lv, gg, eg, ps, VIEW_W, VIEW_H);
+            win.swap();
+            cur_tex = null;
+            s.render_needed = true;
+            continue;
+        }
+
         if play_mode(ps) {
             // ── The live world (plan 19 P6) ─────────────────────
             //
@@ -569,6 +597,7 @@ fn main() {
     cur_tex = null;
     entity_gl_destroy(eg);
     ground_gl_destroy(gg);
+    land_view_destroy(lv);
 
     // Save on exit so progress isn't lost when the window closes.
     //

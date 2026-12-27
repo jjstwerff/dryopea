@@ -1,0 +1,201 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 W2 and W5 — the seeded land, and riding over it.
+
+#cwd
+
+use dryopea;
+use bindings::*;
+use editor_step::*;
+use height::*;
+use land::*;
+use land_view::*;
+use lattice::*;
+use painted::*;
+use palette::*;
+use passable::*;
+use play::*;
+use render_camera::*;
+use ride::*;
+use vehicle::*;
+use mesh3d::*;
+
+const PALETTE: text = "examples/palette.json";
+// The land is made to be run compiled; interpreted, a small world is enough.
+const CELLS: integer = 14;
+const GRASS: integer = 5;
+const WALL:  integer = 9;
+
+fn u(n: integer) -> u8 { n as u8? ?? 0 }
+
+fn keys(gas: boolean, left: boolean) -> EditorInput {
+    k_i = editor_input_empty();
+    k_i.in_playing = true;
+    k_i.in_drive_north = gas;
+    k_i.in_drive_west  = left;
+    k_i
+}
+
+// A flat field with a rider in the middle of it, heading north.
+fn field(reach: integer) -> (EditorState, PlayState) {
+    f_s = editor_state_new(PALETTE);
+    for f_r in -reach..=reach { for f_q in -reach..=reach { paint(f_s.pw, f_q, f_r, u(GRASS)); } }
+    f_p = play_state_new();
+    vehicle_place(f_p.wave.player, 0, 0);
+    play_set_mode(f_p, f_s, true);
+    ride_begin(f_p.rider, f_p.wave.player, f_s.picker.palette, f_s.pw, f_p.wave.heights);
+    (f_s, f_p)
+}
+
+fn ride(s: EditorState, ps: PlayState, frames: integer, gas: boolean, left: boolean) {
+    for _ in 0..frames { play_step(ps, s, keys(gas, left), 1.0 / 60.0); }
+}
+
+#test
+fn test_a_seed_is_one_world_and_two_seeds_are_two() {
+    ts_pal = load_palette(PALETTE);
+    ts_a = land_new(1, ts_pal, CELLS);
+    ts_b = land_new(1, ts_pal, CELLS);
+    ts_c = land_new(2, ts_pal, CELLS);
+    assert(land_fault(ts_a) == "", "it can be played on: {land_fault(ts_a)}");
+    ts_same = 0; ts_other = 0; ts_n = 0; ts_sea = 0; ts_high = 0.0;
+    for ts_r in 0..16 { for ts_q in 0..16 {
+        ts_x = land_at(ts_a, 100 + ts_q * 75, -100 - ts_r * 75);
+        ts_y = land_at(ts_b, 100 + ts_q * 75, -100 - ts_r * 75);
+        ts_z = land_at(ts_c, 100 + ts_q * 75, -100 - ts_r * 75);
+        ts_n += 1;
+        if ts_x.0 == ts_y.0 && ts_x.1 == ts_y.1 { ts_same += 1; }
+        if ts_x.0 != ts_z.0 { ts_other += 1; }
+        if ts_x.1 == 0 { ts_sea += 1; }
+        ts_high = max(ts_high, ts_x.0);
+    } }
+    assert(ts_same == ts_n, "the same seed is the same land: {ts_same} of {ts_n}");
+    assert(ts_other > ts_n / 2, "another seed is another: {ts_other} of {ts_n}");
+    assert(ts_sea > ts_n / 10 && ts_sea < ts_n * 6 / 10, "it has an ocean and land: {ts_sea} of {ts_n} sea");
+    assert(ts_high > 100.0, "and mountains: {ts_high:4.1} m");
+}
+
+#test
+fn test_opening_a_world_lands_on_dry_ground_ready_to_ride() {
+    to_pal = load_palette(PALETTE);
+    for to_seed in [4] {
+        to_w = land_new(to_seed, to_pal, CELLS);
+        to_s = editor_state_new(PALETTE);
+        to_p = play_state_new();
+        assert(land_open(to_w, to_s, to_p) == "", "world {to_seed} opens");
+        to_v = to_p.wave.player;
+        assert(play_mode(to_p) && to_p.rider.on && vehicle_present(to_v), "playing, in the seat");
+        to_k = lookup_painted(to_s.pw, to_v.q, to_v.r) as integer;
+        assert(to_k > 1, "on dry ground: kind {to_k}");
+        to_x = to_p.rider.x; to_y = to_p.rider.y;
+        ride(to_s, to_p, 180, true, false);
+        to_d = sqrt((to_p.rider.x - to_x) * (to_p.rider.x - to_x) + (to_p.rider.y - to_y) * (to_p.rider.y - to_y))?;
+        assert(to_d > 5.0, "and three seconds of driving goes somewhere: {to_d:4.1} m");
+    }
+}
+
+// The patch must be a WINDOW on the land: whichever way the vehicle came,
+// what lies under it is the same, and nothing is left behind.
+#test
+fn test_the_patch_is_the_same_land_whichever_way_you_came() {
+    tp_pal = load_palette(PALETTE);
+    tp_w = land_new(3, tp_pal, CELLS);
+    tp_s = editor_state_new(PALETTE);
+    tp_p = play_state_new();
+    assert(land_open(tp_w, tp_s, tp_p) == "", "opens");
+    tp_n0 = painted_count(tp_s.pw);
+    tp_at = Hex { q: tp_p.wave.player.q, r: tp_p.wave.player.r };
+    tp_v = &tp_p.wave.player;
+    for _ in 0..2 { tp_v.q += 7; land_follow(tp_w, tp_s, tp_p); }
+    for _ in 0..2 { tp_v.r += 6; land_follow(tp_w, tp_s, tp_p); }
+    tp_bad = 0; tp_far = 0;
+    tp_now = Hex { q: tp_v.q, r: tp_v.r };
+    for tp_h in tp_s.pw.painted {
+        tp_l = land_at(tp_w, tp_h.q, tp_h.r);
+        if tp_l.1 != tp_h.kind as integer || abs(tp_l.0 - tp_h.level) > 0.01 { tp_bad += 1; }
+        if lat_distance(tp_now, Hex { q: tp_h.q, r: tp_h.r }) > LAND_REACH { tp_far += 1; }
+    }
+    assert(tp_bad == 0 && tp_far == 0, "{tp_bad} hexes are not the land's, {tp_far} left behind");
+    tp_v.q = tp_at.q; tp_v.r = tp_at.r;
+    land_follow(tp_w, tp_s, tp_p);
+    assert(painted_count(tp_s.pw) == tp_n0, "back where it began: {painted_count(tp_s.pw)} of {tp_n0} hexes");
+    assert(land_follow(tp_w, tp_s, tp_p) == 0, "and standing still changes nothing");
+}
+
+#test
+fn test_the_rider_goes_the_way_it_heads_and_smoothly() {
+    tg = field(20);
+    ride(tg.0, tg.1, 120, true, false);
+    tg_r = tg.1.rider;
+    assert(tg_r.y > 5.0 && abs(tg_r.x) < 0.01, "W goes north from the start: ({tg_r.x:4.2}, {tg_r.y:4.2})");
+    tg_h = lat_from_metres(tg_r.x, -tg_r.y);
+    assert(tg.1.wave.player.q == tg_h.q && tg.1.wave.player.r == tg_h.r, "and the game's vehicle is under it");
+
+    // No frame moves it further than its speed allows: it never hops.
+    tg_worst = 0.0;
+    for _ in 0..120 {
+        tg_y = tg.1.rider.y;
+        play_step(tg.1, tg.0, keys(true, false), 1.0 / 60.0);
+        tg_worst = max(tg_worst, abs(tg.1.rider.y - tg_y));
+    }
+    assert(tg_worst > 0.0 && tg_worst <= VEHICLE_SPEED_HEX_PER_SECOND * HEX_FLAT_TO_FLAT / 60.0 + 0.0001,
+           "the longest frame moved {tg_worst:6.4} m");
+
+    // A turns LEFT, and W then goes that way.
+    ride(tg.0, tg.1, 49, false, true);
+    assert(abs(tg.1.rider.heading - 180.0) < 3.0, "a quarter turn left faces west: {tg.1.rider.heading:4.1}");
+    tg_x = tg.1.rider.x;
+    ride(tg.0, tg.1, 90, true, false);
+    assert(tg.1.rider.x < tg_x - 3.0, "and drives west: {tg.1.rider.x:4.1} from {tg_x:4.1}");
+}
+
+#test
+fn test_a_wall_stops_the_rider_and_a_slant_slides_along_it() {
+    tw = field(12);
+    for tw_q in -12..=12 { paint(tw.0.pw, tw_q, at_north(5), u(WALL)); }
+    ride(tw.0, tw.1, 400, true, false);
+    assert(tw.1.rider.y < 5.0 * 1.125, "it stops at the wall: y {tw.1.rider.y:4.2}");
+    assert(lookup_painted(tw.0.pw, tw.1.wave.player.q, tw.1.wave.player.r) == u(GRASS), "on the grass");
+
+    ts = field(12);
+    for ts_q in -12..=12 { paint(ts.0.pw, ts_q, at_north(5), u(WALL)); }
+    ride(ts.0, ts.1, 25, false, true);
+    ride(ts.0, ts.1, 400, true, false);
+    assert(ts.1.rider.x < -4.0, "met at a slant it goes on along: x {ts.1.rider.x:4.2}");
+}
+
+// The row `n` rows north of the middle.
+fn at_north(n: integer) -> integer {
+    if lat_to_world(Hex { q: 0, r: 1 }, 0.0).y > 0.0 { n } else { -n }
+}
+
+// The vehicle's mesh is baked at a hex, facing north; the matrix has to
+// carry its nose to where the rider heads.
+#test
+fn test_the_drawn_vehicle_faces_where_it_goes() {
+    td = rider_off();
+    td.x = 10.0; td.y = 20.0; td.z = 3.0; td.heading = 180.0;
+    td_m = ride_matrix(td, vec3(5.0, 5.0, 1.0));
+    td_n = mat4_transform(td_m, vec3(5.0, 7.0, 1.0));
+    assert(abs(td_n.x - 8.0) < 0.001 && abs(td_n.y - 20.0) < 0.001 && abs(td_n.z - 3.0) < 0.001,
+           "a nose 2 m north of its middle is 2 m west of the rider: ({td_n.x:4.2}, {td_n.y:4.2}, {td_n.z:4.2})");
+}
+
+// Triangles wound the wrong way are culled: every count is right and the
+// horizon is empty.  It happened.
+#test
+fn test_the_far_land_faces_up() {
+    tf_pal = load_palette(PALETTE);
+    tf_w = land_new(1, tf_pal, CELLS);
+    tf_v = far_bake(tf_w, land_start(tf_w), len(tf_pal), 12);
+    tf_up = 0; tf_down = 0; tf_kinds = 0;
+    for tf_k in tf_v {
+        if len(tf_k) > 0 { tf_kinds += 1; }
+        for tf_i in 0..(len(tf_k) / 6)? {
+            if (tf_k[tf_i * 6 + 5] ?? 0.0f) > 0.0f { tf_up += 1; } else { tf_down += 1; }
+        }
+    }
+    assert(tf_up > 2000 && tf_down == 0, "{tf_up} corners face up, {tf_down} do not");
+    assert(tf_kinds >= 3, "of {tf_kinds} kinds");
+}

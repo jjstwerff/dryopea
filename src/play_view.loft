@@ -107,7 +107,8 @@ pub const PLAY_SKY: integer = 0x0e1622;
 // ⚠ It remembers the KIND as well as the rise, because plan 27 C2
 // gave the run a terrain change that moves no rubble — see
 // `mesh_watch_dirty`.
-struct MeshSeen { q: integer, r: integer, metres: float, kind: u8 }
+struct MeshSeen { q: integer, r: integer, metres: float, kind: u8,
+                  level: float = 0.0 }
 
 // What the renderer has already baked into the ground.
 //
@@ -133,6 +134,11 @@ pub fn mesh_watch_new() -> MeshWatch {
 }
 
 // Has the ground been baked at all since the session went live?
+// Which tick's roster was last uploaded, -1 before the first.
+pub fn mesh_watch_roster(w: const MeshWatch) -> integer {
+    w.roster
+}
+
 pub fn mesh_watch_built(w: const MeshWatch) -> boolean {
     w.built
 }
@@ -178,7 +184,8 @@ pub fn mesh_watch_dirty(w: const MeshWatch, pw: const PaintedWorld,
     for mwd_c in hl.cells {
         mwd_s = w.seen[mwd_c.q, mwd_c.r];
         if mwd_s == null || mwd_s.metres != mwd_c.metres
-           || mwd_s.kind != lookup_painted(pw, mwd_c.q, mwd_c.r) {
+           || mwd_s.kind != lookup_painted(pw, mwd_c.q, mwd_c.r)
+           || mwd_s.level != level_at(pw, mwd_c.q, mwd_c.r) {
             mwd_out += [Hex { q: mwd_c.q, r: mwd_c.r }];
             mwd_hit += [Hex { q: mwd_c.q, r: mwd_c.r }];
         }
@@ -186,7 +193,7 @@ pub fn mesh_watch_dirty(w: const MeshWatch, pw: const PaintedWorld,
     for mwd_g in pw.painted {
         if mwd_hit[mwd_g.q, mwd_g.r] != null { continue; }
         mwd_t = w.seen[mwd_g.q, mwd_g.r];
-        if mwd_t == null || mwd_t.kind != mwd_g.kind
+        if mwd_t == null || mwd_t.kind != mwd_g.kind || mwd_t.level != mwd_g.level
            || mwd_t.metres != height_rise(hl, mwd_g.q, mwd_g.r) {
             mwd_out += [Hex { q: mwd_g.q, r: mwd_g.r }];
             mwd_hit += [Hex { q: mwd_g.q, r: mwd_g.r }];
@@ -241,7 +248,7 @@ pub fn mesh_watch_note(w: MeshWatch, pw: const PaintedWorld,
     for mwn_g in pw.painted {
         w.seen += [MeshSeen { q: mwn_g.q, r: mwn_g.r,
                               metres: height_rise(hl, mwn_g.q, mwn_g.r),
-                              kind: mwn_g.kind }];
+                              kind: mwn_g.kind, level: mwn_g.level }];
     }
     // ⚠ A pile can stand on a hex the paint does not store — sea is
     // ABSENCE (`painted.loft`), and a body falls on it just the same —

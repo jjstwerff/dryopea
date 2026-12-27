@@ -503,6 +503,9 @@ fn painted_diff(a: const PaintedWorld, b: const PaintedWorld) -> text {
         if pd_x.kind != pd_y.kind {
             return "painted ({pd_x.q}, {pd_x.r}): {pd_x.kind} vs {pd_y.kind}";
         }
+        if pd_x.level != pd_y.level {
+            return "painted ({pd_x.q}, {pd_x.r}): level {pd_x.level} vs {pd_y.level}";
+        }
     }
     if len(a.painted) != len(b.painted) {
         return "painted: {len(a.painted)} hexes vs {len(b.painted)}";

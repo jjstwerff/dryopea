@@ -10,10 +10,34 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 ## Status
 
 **OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
-set is in [`triangles/`](../../triangles/README.md).  W1 and V1 are next and do not depend
-on each other.**  Nothing in the game has changed yet: the ground is still
-flat, painted by hand, and the vehicle is still the box quadcopter of
-`cat_hover_unit`.
+set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
+height of its own.  W2 is next.**  The vehicle is
+still the box quadcopter of `cat_hover_unit`.
+
+### Handoff, 2026-12-27
+
+**`make play WORLD=1`** opens a seeded 3-D world to ride through: W/S drive, A/D
+turn, Shift boosts, Esc leaves.  Any whole number is a world.
+
+| Piece | File |
+|---|---|
+| Land height per hex (W1) | `src/painted.loft` § `level_set`, read by `passable.loft::hex_height` |
+| The seeded world and the patch that follows the vehicle (W2, W5) | `src/land.loft` |
+| Smooth riding: a place and a heading of its own | `src/ride.loft` |
+| Sun, haze, far land, sea | `src/land_view.loft` |
+
+Seen working: rides of 15 s through six seeds, from a test driver under a software
+display.  **Not verified yet**: `make play WORLD=` itself opened by a person;
+`tests/35_w5_the_ride.loft`, still being run when this was written; and the full
+suite on W2 and W5.  W1's full run had one failure, a verb list in
+`tests/09_c5a_converter.loft`, changed since.
+
+Next, in order: finish those checks; `docs/PLAYING.md`, `ARCHITECTURE.md` and
+`STATUS.md` rows for the new files; W3 (steep slopes as cliff faces); then B1, which
+must also keep what the player built when it goes out of reach.
+
+⚠ `LOFT_PER_FILE=0` is set in the Makefile and both validate scripts because of
+[loft#3233](https://github.com/loft-lang/loft/issues/3233).
 
 ## Goal
 
@@ -174,26 +198,39 @@ the coast's floating trees are not in this plan.
 
 ## Phases
 
-The two tracks are independent.  **W** is the world, **V** the vehicle.
+**The owner's order (2026-12-27, `@X369`): move through a 3-D world first, then
+basic base building, then the game elements, added and tested one at a time.**
+
+| Step | What you can do when it is done | Phases, in order |
+|---|---|---|
+| **1. Move** | `make play WORLD=<seed>`: drive over seeded hills to the sea | W1, W2, W4, W5; then W3 for the biomes and cliffs, and V1-V3 for the bike |
+| **2. Build** | put walls and towers on that ground, from the vehicle | B1 |
+| **3. Play** | waves, crew, salvage and the rest come back one at a time, each with its scenario on the new ground | W3t, W6, then `plans/ROADMAP.md` |
+
+The ground comes before its variety: W4 and W5 draw and drive plain hills with
+the biomes as colour, and W3 then replaces the plain slopes with triangles.
 
 | Phase | Effort | Verify | Status |
 |---|---|---|---|
 | **W0** — do seeded Ortler worlds hold what was asked? | S | `bash probe/w0/run.sh` | **Done** |
 | **W0b** — the editable set, turned, with contested borders | M | `bash probe/w0/run.sh` | **Done** |
-| **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill | Open |
+| **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill (`a-hill-and-a-cliff`, `tests/35_w1_the_land.loft`) | **Done** |
 | **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | Open |
 | **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Blocked on W1, W2 |
 | **W3t** — the great trees: wooded forms, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
-| **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes, trunks | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Blocked on W1 |
+| **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Blocked on W1 |
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
-| **W5** — `make play WORLD=<seed>`: pick, land, drive | M | a `.keys` scenario that lands and drives river to meadow | Blocked on W3t, W4 |
+| **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | Blocked on W2, W4 |
+| **B1** — basic base building on that ground: order walls and towers from the vehicle, seen in 3-D | M | a base built on a slope in a `.keys` scenario; its walls stand on the hill | Blocked on W5 |
 | **V1** — the hoverbike's builder and file reach dryopea as a shared library | M | built at scale 1 and at dryopea's; equal × scale | Open |
 | **V2** — it replaces `cat_hover_unit` for the player and the crew | MH | a GL fixture; entity pixels still classify with several materials | Blocked on V1 |
 | **V3** — rotors spin, the cap opens, the driver sits | M | the pose sweeps of `tests/20_a4` on the new part | Blocked on V2 |
 
-⚠ **W1 is where the simulation can break.**  A climb is judged today as the
-difference between two surfaces.  On a hill the ground itself differs, so walls,
-trenches and piles must be measured from the ground they stand on.
+**What W1 settled.**  The height is a field of the painted hex, so sea cannot have
+one, painting keeps it, and maps save it.  It is stored in steps of 1/256 m: with
+heights taken as they come, rounding made a 3 m wall unclimbable for an insect at
+60 of 29 999 altitudes tried.  ⚠ Robots with no way up stand at a cliff's foot for
+ever, as they do at sea, so W3 must give every cliff a way up.
 
 ⚠ **V2 meets `@X074`**: entities are drawn in one flat colour per class, which is
 what lets the GL gate classify every pixel.  The bike has a body, glass, a seat,

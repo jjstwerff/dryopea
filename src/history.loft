@@ -34,6 +34,10 @@ pub struct PaintedDelta {
     pub r:        integer,
     pub old_kind: integer,
     pub new_kind: integer,
+    // The land's height on either side.  Erasing a hex loses its level,
+    // so undoing the erase has to know it.
+    pub old_level: float = 0.0,
+    pub new_level: float = 0.0,
 }
 
 // One marker change: (q, r) went from `(old_present, old_kind,
@@ -153,6 +157,7 @@ pub fn history_undo(h: History, pw: PaintedWorld, mw: MarkerWorld) -> boolean {
     if hu_entry == null { return false; }
     for hu_pd in hu_entry.painted {
         paint(pw, hu_pd.q, hu_pd.r, hu_pd.old_kind as u8? ?? 0);
+        if hu_pd.old_kind != 0 { _ = level_set(pw, hu_pd.q, hu_pd.r, hu_pd.old_level); }
     }
     for hu_md in hu_entry.markers {
         if hu_md.old_present {
@@ -179,6 +184,7 @@ pub fn history_redo(h: History, pw: PaintedWorld, mw: MarkerWorld) -> boolean {
     if hr_entry == null { return false; }
     for hr_pd in hr_entry.painted {
         paint(pw, hr_pd.q, hr_pd.r, hr_pd.new_kind as u8? ?? 0);
+        if hr_pd.new_kind != 0 { _ = level_set(pw, hr_pd.q, hr_pd.r, hr_pd.new_level); }
     }
     for hr_md in hr_entry.markers {
         if hr_md.new_present {
@@ -208,12 +214,15 @@ pub fn paint_and_record(
 ) {
     par_old = lookup_painted(pw, q, r);
     if par_old != new_kind {
+        par_level = level_at(pw, q, r);
         paint(pw, q, r, new_kind);
         stroke.painted += [PaintedDelta {
             q:        q,
             r:        r,
             old_kind: par_old as integer,
             new_kind: new_kind as integer,
+            old_level: par_level,
+            new_level: level_at(pw, q, r),
         }];
     }
 }
@@ -397,16 +406,19 @@ pub fn reload_and_record(
 
     // Painted: current → loaded.  Iterate current (everything
     // that's about to change or disappear) and loaded (everything
-    // that's about to appear); the kind comparison skips no-op
+    // that's about to appear); comparing kind and level skips no-op
     // hexes.
     for rar_cp in pw_current.painted {
         rar_loaded_k = lookup_painted(pw_loaded, rar_cp.q, rar_cp.r);
-        if rar_loaded_k != rar_cp.kind {
+        rar_loaded_l = level_at(pw_loaded, rar_cp.q, rar_cp.r);
+        if rar_loaded_k != rar_cp.kind || rar_loaded_l != rar_cp.level {
             rar_entry.painted += [PaintedDelta {
                 q:        rar_cp.q,
                 r:        rar_cp.r,
                 old_kind: rar_cp.kind as integer,
                 new_kind: rar_loaded_k as integer,
+                old_level: rar_cp.level,
+                new_level: rar_loaded_l,
             }];
         }
     }
@@ -421,6 +433,7 @@ pub fn reload_and_record(
                 r:        rar_lp.r,
                 old_kind: 0,
                 new_kind: rar_lp.kind as integer,
+                new_level: rar_lp.level,
             }];
         }
     }
@@ -505,6 +518,7 @@ pub fn clear_and_record(
             r:        car_pe.r,
             old_kind: car_pe.kind as integer,
             new_kind: 0,
+            old_level: car_pe.level,
         }];
     }
     for car_me in mw.markers {

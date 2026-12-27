@@ -32,6 +32,10 @@ pub struct PaintedHex {
     pub q:    integer,
     pub r:    integer,
     pub kind: u8,
+    // How high the LAND lies here, in metres above the sea (plan 35 W1);
+    // what the kind and the rubble add stands on top of it.
+    // ⚠ Written by `level_set` only: it snaps, see there.
+    pub level: float = 0.0,
 }
 
 // The world container — a hash must be a struct field (loft idiom)
@@ -47,12 +51,50 @@ pub fn painted_empty() -> PaintedWorld {
 
 // Paint a hex.  Painting sea (type 0) ERASES the entry to keep the
 // storage sparse — sea is implicit on a miss.
+//
+// ⚠ Painting over a hex KEEPS its level: a wall built on a hill, and
+// the ground it breaks to, stand at the height the hill has.  Erasing
+// to sea drops it with the entry.
 pub fn paint(w: PaintedWorld, q: integer, r: integer, kind: u8) {
     if kind == 0 as u8 {
         w.painted[q, r] = null;        // remove
     } else {
-        w.painted[q, r] = PaintedHex { q: q, r: r, kind: kind };
+        pt_e = &w.painted[q, r];
+        if pt_e == null {
+            w.painted[q, r] = PaintedHex { q: q, r: r, kind: kind };
+        } else {
+            pt_e.kind = kind;
+        }
     }
+}
+
+// Land lies at whole multiples of this, about 4 mm.
+//
+// ⚠ A power of two, so that a level and what stands on it add WITHOUT
+// rounding.  An insect climbs exactly a wall (3.0 m), and with levels
+// taken as they come `(1.4 + 3.0) - 1.4` is more than 3.0: the same
+// wall would be climbable or not by its altitude.
+pub const LEVEL_STEPS_PER_METRE: float = 256.0;
+
+// Set how high the land lies at (q, r).  Why it may not — "" when done.
+//
+// Sea has no land to lift: it is the absent entry, so there is nowhere
+// to keep a level, and a height nobody can see is refused by name.
+pub fn level_set(w: PaintedWorld, q: integer, r: integer, metres: float) -> text {
+    ls_e = &w.painted[q, r];
+    if ls_e == null { return "no ground at ({q}, {r}) to give a height — it is sea"; }
+    ls_e.level = (round(metres * LEVEL_STEPS_PER_METRE) / LEVEL_STEPS_PER_METRE)?;
+    ""
+}
+
+// How high the land lies at (q, r); the sea is at 0.
+//
+// ⚠ Not how high the hex STANDS — that is `passable.loft::hex_height`,
+// and it is the one reader the simulation and the renderer share.  This
+// is for what stores, copies and compares worlds.
+pub fn level_at(w: const PaintedWorld, q: integer, r: integer) -> float {
+    la_e = w.painted[q, r];
+    if la_e == null { 0.0 } else { la_e.level }
 }
 
 // Look up a hex.  Returns the palette index; 0 (sea) on miss.

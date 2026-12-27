@@ -321,8 +321,10 @@ pub fn painted_kind_name(pal: vector<GroundType>, pw: PaintedWorld,
     pkn_e.name
 }
 
-// How high the AUTHORED ground at a hex stands, in metres, with no
-// runtime on it — 0.0 for land, which is what flat ground IS.
+// How high the painted KIND stands over the land it is on, in metres,
+// with no runtime on it — 0.0 for ground.  ⚠ Not the land's own height:
+// `damage.loft` makes a broken wall's heap from this, and a wall on a
+// hill leaves no bigger one.
 //
 // ⚠⚠ **Two terms, and they point OPPOSITE WAYS.**  A structure stands
 // UP by its `height_override` and water sits DOWN by its `drop`
@@ -446,12 +448,11 @@ pub fn hex_surface_index(pal: vector<GroundType>, pw: PaintedWorld, hl: const He
 // `height_override` swallows the wall, so piling debris onto one would
 // LOWER it.  See § Two questions again.
 //
-// The third source — terrain shape — waits on plan 02's slope solver
-// and lands as one more term here, which is the whole reason this is
-// a sum rather than a lookup.
+// The LAND's own height is the third term (plan 35 W1), and this is the
+// only place the game reads it.
 pub fn hex_height(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                   q: integer, r: integer) -> float {
-    painted_height_of(pal, pw, q, r) + height_rise(hl, q, r)
+    level_at(pw, q, r) + painted_height_of(pal, pw, q, r) + height_rise(hl, q, r)
 }
 
 // ─── The line over the top: what stands in the way of a SIGHT ───
@@ -701,10 +702,9 @@ pub fn climb_ok(from_height: float, to_height: float, climb: float) -> boolean {
 // The height of the LOWEST hex a class could have stepped from — the
 // floor around (q, r).
 //
-// `0.0` when nothing standable adjoins it, which is the world's own
-// base level: an island hex is measured against sea level, exactly as
-// F1's absolute rule measured every hex.  That fallback is what keeps
-// a one-hex test world meaning what it meant.
+// The hex's own LAND when nothing standable adjoins it: an island is
+// measured against the ground it is on, so a wall there is still a
+// wall's step and bare rock at 50 m is still none.
 //
 // Not per class today: `walk_ground` is a property of the GROUND and
 // every enemy class reads the same field.  The day a class reads
@@ -722,7 +722,7 @@ pub fn hex_floor(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLaye
             hf_any = true;
         }
     }
-    if !hf_any { return 0.0; }
+    if !hf_any { return level_at(pw, q, r); }
     hf_lowest
 }
 

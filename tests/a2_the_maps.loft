@@ -459,7 +459,7 @@ fn test_the_flats_is_room_and_it_is_closed() {
             }
             if !ttf_g.walk_vehicle || !ttf_g.walk_ground { ttf_shut += 1; }
             if !ttf_g.buildable { ttf_wild += 1; }
-            if abs(painted_height_of(ttf_pal, ttf_s.pw, ttf_q, ttf_r)) > 0.001 {
+            if abs(hex_height(ttf_pal, ttf_s.pw, ttf_hl, ttf_q, ttf_r)) > 0.001 {
                 ttf_step += 1;
             }
         }

@@ -58,7 +58,7 @@ fn test_every_real_script_round_trips() {
                "{tes_f} does not survive there and back");
         tes_n += 1;
     }
-    assert(tes_n == 78, "all seventy-eight scripts were converted, got {tes_n}");
+    assert(tes_n == 79, "all seventy-nine scripts were converted, got {tes_n}");
 }
 
 // A conversion that changed nothing would round-trip perfectly too.
@@ -329,6 +329,8 @@ fn test_the_schema_covers_the_vocabulary() {
         // ⚠ `plans/32` L3 — `land <q> <r> [seed]`.  The hex is the PICK;
         // the optional seed is not a coordinate and must not be rewritten.
         "land",
+        // `plans/35` W1 — a hex and a height in metres.
+        "level", "height",
     ];
     tsc_plain: vector<text> = [
         "echo", "do", "hold", "step", "palette", "snap", "wave",

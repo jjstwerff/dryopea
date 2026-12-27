@@ -30,6 +30,7 @@ pub struct GroundEntry {
     pub q:    integer,
     pub r:    integer,
     pub kind: text,
+    pub level: float = 0.0,   // metres above the sea; absent in older maps
 }
 
 // The save record.  Six top-level fields; vector last.

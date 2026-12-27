@@ -249,3 +249,14 @@ NATIVE backend `load_palette` answers 0 entries — a silent `text as
 vector<Struct>` miscompile, filed in
 [`QUESTIONS_FOR_LOFT.md`](../QUESTIONS_FOR_LOFT.md) — which no test could
 see, because `loft test` runs the interpreter only.
+
+## A native run answers wrong right after a struct changed
+
+Seen 2026-12-27 (loft 2026.12.20261224), adding a field to `PaintedHex`: the next
+`scripts/validate.sh` said *palette loaded 0 entries*, about a file nobody had
+touched.  The same source built in a fresh checkout was green.  The native build had
+reused a compiled piece from before the change.
+
+**Move `src/.loft/` aside and run again** before looking for a defect.  It is a
+cache, and gitignored.  Filed as
+[loft#3233](https://github.com/loft-lang/loft/issues/3233); `LOFT_PER_FILE=0` avoids it.

@@ -47,4 +47,8 @@ rm -f "$ROOT"/shots/gl-*.png
 
 cd "$ROOT"
 
+# loft#3233: a warm per-file build can load JSON as empty after a struct is
+# added anywhere.  Drop this line when it is fixed.
+export LOFT_PER_FILE=0
+
 exec xvfb-run -a "$LOFT" --native src/gl_gate_main.loft "$@"

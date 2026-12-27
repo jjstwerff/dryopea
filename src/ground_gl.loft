@@ -133,7 +133,7 @@ pub const GROUND_GL_U_COLOR: text = "uColor";
 // The GPU-side ground: the program, and one upload cache per kind.
 pub struct GroundGl {
     program: Shader?,
-    sets:    vector<GroupMeshes>,
+    pub sets:    vector<GroupMeshes>,
 }
 
 // Compile the shader and open one cache per palette kind.

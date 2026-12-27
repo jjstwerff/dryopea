@@ -453,6 +453,7 @@ block in [`DESIGN_HISTORY.md`](DESIGN_HISTORY.md) §§ 4-5.
 | `@X366` | **It is an alien world: triangles hold the GREAT TREES, whose trunks grow horizontally.**  [`plans/35`](../plans/35-the-alpine-world/README.md), owner 2026-12-27.  `DESIGN.md` § Trees as terrain laid on the triangle biomes: a wooded form of a biome, its trunk crossing a side at a point that side owns, so it bridges the river there and can be the way up a cliff |
 | `@X367` | **The triangles are an EDITABLE SET, each drawn once and TURNED onto the map.**  [`plans/35`](../plans/35-the-alpine-world/README.md), owner 2026-12-27.  Files in [`triangles/`](../triangles/README.md): biomes, cliffs and trunks, laid over each other.  Three turns, each also mirrored: cliffs turn uphill, trunks turn freely.  What turning saves goes to variants |
 | `@X368` | **Some biomes WIN from others and creep into them, so no triangle's straight side shows.**  [`plans/35`](../plans/35-the-alpine-world/README.md), owner 2026-12-27.  Every biome has its own rank and a creep; the winner is read from the point on the map alone, and a river's land follows the river's curve |
+| `@X369` | **THE ORDER: move through a 3-D world, then basic base building, then game elements one at a time, each tested as it comes.**  [`plans/35`](../plans/35-the-alpine-world/README.md) § Phases, owner 2026-12-27 |
 
 ---
 

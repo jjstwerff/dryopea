@@ -10,6 +10,10 @@
 #                   present; auto-saves on exit.  WASD pan, scroll zoom,
 #                   1-9 0 - = palette select, Ctrl+S save, Esc exit.
 #
+#   make play WORLD=1
+#                   Ride through a seeded 3-D world; any whole number is a
+#                   world.  W/S drive, A/D turn, Shift boosts, Esc exit.
+#
 #   make play MAP=starter_01
 #                   Same, but edits the named map at
 #                   maps/starter_01.json + maps/starter_01_markers.json
@@ -143,18 +147,22 @@ help:
 # with a clear message if the loft binary is missing — install loft,
 # or set LOFT_BIN.  Pass `MAP=<name>` to edit a named map under maps/
 # instead of the default single-slot save.
+# loft#3233: a warm per-file build can load JSON as empty after a struct is
+# added anywhere.  Drop this line when it is fixed.
+export LOFT_PER_FILE = 0
+
 play:
 	@command -v $(LOFT_BIN) >/dev/null 2>&1 || { \
 	  echo "ERROR: loft binary not found: $(LOFT_BIN)"; \
 	  echo "Install loft, or set LOFT_BIN."; exit 2; }
-	$(LOFT_BIN) --native src/main.loft $(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP)))
+	$(LOFT_BIN) --native src/main.loft $(if $(WORLD),world=$(WORLD),$(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP))))
 
 # Release-optimised native play target (--ship).
 play-native:
 	@command -v $(LOFT_BIN) >/dev/null 2>&1 || { \
 	  echo "ERROR: loft binary not found: $(LOFT_BIN)"; \
 	  echo "Install loft, or set LOFT_BIN."; exit 2; }
-	$(LOFT_BIN) --ship src/main.loft $(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP)))
+	$(LOFT_BIN) --ship src/main.loft $(if $(WORLD),world=$(WORLD),$(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP))))
 
 # Full test suite.  Delegates to scripts/test.sh (single source of
 # truth for the invocation — that script also cleans tests/actual/

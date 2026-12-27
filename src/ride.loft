@@ -1,0 +1,120 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// RIDING — the player's vehicle steered from behind, smoothly (plan 35 W5).
+//
+// The simulation moves the vehicle whole hexes a tick, which is right for a
+// tower defence seen from above and wrong for a rider: from the seat it is a
+// hop every two thirds of a second.  A `Rider` is the same vehicle with a
+// place and a heading of its own.  It moves every frame, W and S along the
+// heading and A and D turning it.
+//
+// ⚠ **The rules stay the simulation's.**  Entering a hex asks
+// `passable.loft::can_hover` with the vehicle's own climb, its speed is
+// `vehicle_speed`, and after every frame the vehicle's hex IS the hex the
+// rider is over, so crew, enemies and building see it where it is drawn.
+
+use lattice::*;
+use painted::*;
+use palette::*;
+use height::*;
+use passable::*;
+use vehicle::*;
+use render_camera::*;
+use mesh3d::*;
+use fixstep::*;
+
+pub const RIDE_TURN_DEGREES: float = 110.0;  // a second, at full lock
+const RIDE_EASE:  float = 3.0;               // how fast speed takes hold
+const RIDE_LIFT:  float = 7.0;               // how fast it follows the ground up and down
+const RIDE_STRIDE: float = 0.35;             // metres; under half a hex, so no hex is jumped
+
+// Where the rider is, in the camera's frame: x east, y NORTH, z up.
+pub struct Rider {
+    pub on:      boolean,
+    pub x:       float,
+    pub y:       float,
+    pub z:       float,     // the ground under it, eased
+    pub heading: float,     // degrees, 0 east, counter-clockwise: 90 is north
+    pub speed:   float,     // metres a second along the heading
+}
+
+pub fn rider_off() -> Rider {
+    Rider { on: false, x: 0.0, y: 0.0, z: 0.0, heading: 90.0, speed: 0.0 }
+}
+
+fn ride_hex(x: float, y: float) -> Hex { lat_from_metres(x, -y) }
+
+// Take the seat: the rider is where the vehicle is.
+pub fn ride_begin(rd: Rider, v: const Vehicle, pal: vector<GroundType>,
+                  pw: PaintedWorld, hl: const HeightLayer) {
+    rb = lat_to_world(Hex { q: v.q, r: v.r }, hex_height(pal, pw, hl, v.q, v.r));
+    rd.on = true;
+    rd.x = rb.x;
+    rd.y = rb.y;
+    rd.z = rb.z;
+    rd.speed = 0.0;
+}
+
+// One frame.  `gas` and `turn` are -1 .. 1; a positive turn is to the left.
+pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
+                 hl: const HeightLayer, gas: float, turn: float, dt: float) {
+    if !rd.on || !vehicle_present(v) || dt <= 0.0 { return; }
+
+    // The simulation moved it (a respawn at the core): follow.
+    rs_was = ride_hex(rd.x, rd.y);
+    if rs_was.q != v.q || rs_was.r != v.r { ride_begin(rd, v, pal, pw, hl); }
+
+    rd.heading += turn * RIDE_TURN_DEGREES * dt;
+    if rd.heading >= 360.0 { rd.heading -= 360.0; }
+    if rd.heading < 0.0 { rd.heading += 360.0; }
+    rd.speed = approach(rd.speed, gas * vehicle_speed(v) * HEX_FLAT_TO_FLAT, RIDE_EASE, dt);
+
+    rs_a  = rd.heading * CAM_PI / 180.0;
+    rs_go = rd.speed * dt;
+    rs_n  = 1 + (floor(abs(rs_go) / RIDE_STRIDE) as integer);
+    rs_dx = (cos(rs_a) * rs_go / (rs_n as float))?;
+    rs_dy = (sin(rs_a) * rs_go / (rs_n as float))?;
+    for _ in 0..rs_n {
+        if ride_to(rd, v, pal, pw, hl, rs_dx, rs_dy) { continue; }
+        // Against a cliff or a wall it slides along instead of sticking.
+        rs_to = ride_hex(rd.x + rs_dx, rd.y + rs_dy);
+        rs_h  = lat_to_world(Hex { q: v.q, r: v.r }, 0.0);
+        rs_w  = lat_to_world(rs_to, 0.0);
+        rs_nx = ((rs_w.x - rs_h.x) / HEX_FLAT_TO_FLAT)?;
+        rs_ny = ((rs_w.y - rs_h.y) / HEX_FLAT_TO_FLAT)?;
+        rs_in = rs_dx * rs_nx + rs_dy * rs_ny;
+        if !ride_to(rd, v, pal, pw, hl, rs_dx - rs_in * rs_nx, rs_dy - rs_in * rs_ny) {
+            rd.speed = 0.0;
+            break;
+        }
+    }
+    rd.z = approach(rd.z, hex_height(pal, pw, hl, v.q, v.r), RIDE_LIFT, dt);
+}
+
+// Move by (dx, dy) if the ground there may be entered.
+fn ride_to(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
+           hl: const HeightLayer, dx: float, dy: float) -> boolean {
+    rt_h = ride_hex(rd.x + dx, rd.y + dy);
+    if (rt_h.q != v.q || rt_h.r != v.r)
+       && !can_hover(pal, pw, hl, vehicle_climb(v), Hex { q: v.q, r: v.r }, rt_h) { return false; }
+    rd.x += dx;
+    rd.y += dy;
+    v.q = rt_h.q;
+    v.r = rt_h.r;
+    v.to_q = rt_h.q;
+    v.to_r = rt_h.r;
+    true
+}
+
+// The matrix that carries a vehicle baked standing at `from`, facing north,
+// to where the rider is and the way it heads.
+pub fn ride_matrix(rd: const Rider, from: const Vec3) -> Mat4 {
+    rm_a = (rd.heading - 90.0) * CAM_PI / 180.0;
+    rm_t = mat4_identity();
+    rm_t.m[0] = cos(rm_a);
+    rm_t.m[1] = sin(rm_a);
+    rm_t.m[4] = -sin(rm_a);
+    rm_t.m[5] = cos(rm_a);
+    mat4_mul(mat4_translate(rd.x, rd.y, rd.z), mat4_mul(rm_t, mat4_translate(-from.x, -from.y, -from.z)))
+}

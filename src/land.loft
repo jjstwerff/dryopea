@@ -1,0 +1,478 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// THE LAND — a seeded world, and the patch of it the game is played on
+// (plan 35 W2, W5).
+//
+// A seed gives a coarse world of cells 1500 m apart: ocean, hills, and
+// mountains whose heights follow the Ortler's.  `hex_terrain` answers how
+// high any point of it lies and where its rivers run.  The biome of a
+// point comes from the triangles between the cells and from
+// `triangles/biomes.json`, contested so that no border is straight.
+//
+// ── One hex is 15 m of land ─────────────────────────────────────
+//
+// Heights shrink by the same factor as distances, so a slope is as steep
+// here as it is there.  Vehicles, walls and trees stay their own size.
+//
+// ── The game sees a PATCH ───────────────────────────────────────
+//
+// `land_follow` paints the hexes within `LAND_REACH` of the vehicle and
+// takes away the ones it left behind.  Everything else in dryopea goes on
+// reading a `PaintedWorld` and knows nothing about seeds.  A hex is a
+// function of the seed and its place alone, so land left behind comes back
+// the same.
+//
+// ⚠ What the player BUILT on a hex that goes out of reach is lost.  Plan
+// 35 B1 has to keep it.
+
+use hex_grid;
+use hex_terrain;
+use lattice::*;
+use markers::*;
+use painted::*;
+use palette::*;
+use save::*;
+use editor_step::*;
+use play::*;
+use render_camera::*;
+use vehicle::*;
+use ride::*;
+use passable::*;
+use moat::*;
+use height::*;
+
+pub const LAND_CELLS: integer = 40;             // the coarse world's side, unless asked
+pub const LAND_CELL_METRES: float = 1500.0;     // of land, centre to centre
+pub const LAND_METRES_PER_HEX: float = 15.0;
+pub const LAND_REACH: integer = 32;             // hexes painted around the vehicle
+const LAND_SCALE: float = HEX_FLAT_TO_FLAT / LAND_METRES_PER_HEX;
+
+const LAND_SEA:   integer = 0;
+const LAND_LAKE:  integer = 1;
+const LAND_PLAIN: integer = 2;
+const LAND_HILL:  integer = 3;
+const LAND_MOUNT: integer = 4;
+
+const LAND_SWIRL: float = 900.0;    // metres a border may be carried off
+const LAND_LAKE_RISE: float = 20.0; // metres of shore a lake creeps up
+const LAND_RIVER: integer = 1;      // `river_land`'s place in biomes.json
+
+const LAND_BIOMES_PATH: text = "triangles/biomes.json";
+pub const LAND_ARG: text = "world=";
+
+// One row of `triangles/biomes.json`; its README says what each means.
+pub struct LandBiome {
+    pub name: text,
+    rank:   integer,
+    creep:  float,
+    pub ground: text,
+    faces:  boolean,
+    trunks: boolean,
+}
+
+pub struct Land {
+    pub seed:   integer,
+    t:      hex_terrain::Terrain,
+    p:      hex_terrain::TerrainParams,
+    types:  vector<hex_terrain::TerrainType>,
+    rivers: vector<hex_terrain::TerrainRiver>,
+    pub biomes: vector<LandBiome>,
+    kinds:  vector<integer>,        // each biome's ground, as a palette index
+    tri:    vector<integer>,        // each triangle's biome, two per cell
+    water_drop: float,              // how far a water hex stands below its level
+    at:     Hex,                    // the middle of the painted patch
+}
+
+// ─── Making one ─────────────────────────────────────────────────
+
+fn land_types() -> vector<hex_terrain::TerrainType> {
+    [
+        hex_terrain::TerrainType { tt_key: "sea", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
+        hex_terrain::TerrainType { tt_key: "lake", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
+        hex_terrain::TerrainType { tt_key: "plain", tt_rise: 6.0, tt_steep: 2.5, tt_wet: false },
+        hex_terrain::TerrainType { tt_key: "hill", tt_rise: 40.0, tt_steep: 14.0, tt_wet: false },
+        hex_terrain::TerrainType { tt_key: "mountain", tt_rise: 220.0, tt_steep: 60.0, tt_wet: false }
+    ]
+}
+
+// The whole world of one seed.  Its `biomes` are empty when the triangle
+// files are missing or name a ground the palette lacks: `land_fault`.
+pub fn land_new(seed: integer, pal: vector<GroundType>, cells: integer = LAND_CELLS) -> Land {
+    ln_p = hex_terrain::terrain_params(seed, LAND_CELL_METRES);
+    ln_t = land_coarse(ln_p, seed, cells);
+    ln_y = land_types();
+    hex_terrain::terrain_hydrology(ln_t, ln_p, LAND_LAKE);
+    hex_terrain::terrain_relief_pass(ln_t, ln_y, ln_p);
+    ln_w = Land { seed: seed, t: ln_t, p: ln_p, types: ln_y,
+                  rivers: hex_terrain::terrain_rivers(ln_t, ln_y, ln_p),
+                  biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
+                  kinds: [], tri: [], water_drop: 0.0, at: Hex { q: 0, r: 0 } };
+    for ln_b in ln_w.biomes { ln_w.kinds += [palette_index_of(pal, ln_b.ground)]; }
+    ln_w.water_drop = moat_depth(pal[ln_w.kinds[5] ?? 0]?);
+    for ln_r in 0..cells { for ln_c in 0..cells { for ln_k in 0..2 {
+        ln_w.tri += [land_tri_biome(ln_w, land_corners(ln_c, ln_r, ln_k), true)];
+    } } }
+    ln_w
+}
+
+// Why this world cannot be played on — "" when it can.
+pub fn land_fault(w: const Land) -> text {
+    if len(w.biomes) != 9 { return "{LAND_BIOMES_PATH} holds {len(w.biomes)} biomes, not 9"; }
+    for lf_b in w.biomes {
+        if (w.kinds[lf_b#index] ?? -1) < 0 { return "{lf_b.name}: ground '{lf_b.ground}' is not in the palette"; }
+    }
+    ""
+}
+
+// ─── What is at a hex ───────────────────────────────────────────
+
+// A hex's place in the coarse world, in metres of land.
+fn land_point(q: integer, r: integer) -> (float, float) {
+    lp = lat_to_metres(Hex { q: q, r: r });
+    ((lp.0 / LAND_SCALE)?, (lp.1 / LAND_SCALE)?)
+}
+
+// How high the land lies at a hex (game metres, sea at 0) and what ground
+// it is, as a palette index: 0 for the sea.
+//
+// ⚠ Read from the seed and the place alone, never from the patch, so the
+// same hex is the same land whichever way the player came.
+pub fn land_at(w: Land, q: integer, r: integer) -> (float, integer) {
+    la = land_point(q, r);
+    la_s = hex_terrain::terrain_sample(w.t, w.types, w.p, w.rivers, la.0, la.1);
+    if la_s.ts_water == 2 || la_s.ts_h <= 0.0 { return (0.0, 0); }
+    if la_s.ts_water == 1 { return land_water(w, la_s.ts_h); }
+    if la_s.ts_water == 3 {
+        la_l = land_lake_level(w, la.0, la.1);
+        if la_l > 0.0 && la_s.ts_h <= la_l + LAND_LAKE_RISE { return land_water(w, la_l); }
+    }
+    la_b = land_contest(w, la.0, la.1);
+    la_k = w.kinds[la_b] ?? 0;
+    // Dry ground that a triangle calls ocean or lake is its shore.
+    if la_b == 0 || la_b == 5 { la_k = w.kinds[7] ?? 0; }
+    (la_s.ts_h * LAND_SCALE, la_k)
+}
+
+// Water whose SURFACE lies at `h` metres of land.
+//
+// ⚠ The level given is a `drop` higher, because `passable.loft` stands a
+// water hex that far below its level: right for a trench somebody dug, and
+// a trap at every river, where the vehicle would fall in and need its boost.
+// A little of it is kept, so water lies below its bank.
+fn land_water(w: const Land, h: float) -> (float, integer) {
+    (h * LAND_SCALE + max(0.0, w.water_drop - 0.2), w.kinds[5] ?? 0)
+}
+
+// The level of the lake at a place: that of the nearest lake cell, 0 when
+// none is near.  `terrain_sample` says a lake is here and answers the
+// blended height, which climbs its shores; water does not.
+fn land_lake_level(w: const Land, x: float, y: float) -> float {
+    lk_r0 = floor(y / (LAND_CELL_METRES * 0.8660254)) as integer;
+    lk_c0 = floor(x / LAND_CELL_METRES) as integer;
+    lk_best  = 1.0e18;
+    lk_level = 0.0;
+    lk_p = hex_terrain::terrain_params(w.seed, LAND_CELL_METRES);
+    for lk_r in max(0, lk_r0 - 1)..=min(w.t.tr_nx - 1, lk_r0 + 2) {
+        for lk_c in max(0, lk_c0 - 2)..=min(w.t.tr_nx - 1, lk_c0 + 2) {
+            if (w.t.tr_mat[lk_r * w.t.tr_nx + lk_c] ?? 0) != LAND_LAKE { continue; }
+            (lk_x, lk_y) = hex_terrain::terrain_center(lk_p, lk_c, lk_r);
+            lk_d = (lk_x - x) * (lk_x - x) + (lk_y - y) * (lk_y - y);
+            if lk_d < lk_best { lk_best = lk_d; lk_level = land_cell(w.t, lk_c, lk_r); }
+        }
+    }
+    lk_level
+}
+
+// ─── The patch ──────────────────────────────────────────────────
+
+// Paint the land within reach of `at` and take away what is out of it.
+// How many hexes changed.
+fn land_lay(w: Land, pw: PaintedWorld, at: const Hex) -> integer {
+    ll_n = 0;
+    ll_gone: vector<Hex> = [];
+    for ll_h in pw.painted {
+        if lat_distance(at, Hex { q: ll_h.q, r: ll_h.r }) > LAND_REACH { ll_gone += [Hex { q: ll_h.q, r: ll_h.r }]; }
+    }
+    for ll_g in ll_gone { paint(pw, ll_g.q, ll_g.r, 0); ll_n += 1; }
+    // Only hexes the last patch did not reach are new: asked of the
+    // DISTANCE, not of the paint, because sea is never painted.
+    ll_cold = painted_count(pw) == 0;
+    for ll_r in at.r - LAND_REACH..=at.r + LAND_REACH {
+        for ll_q in at.q - LAND_REACH - 1..=at.q + LAND_REACH + 1 {
+            ll_x = Hex { q: ll_q, r: ll_r };
+            if lat_distance(at, ll_x) > LAND_REACH { continue; }
+            if !ll_cold && lat_distance(w.at, ll_x) <= LAND_REACH { continue; }
+            ll_a = land_at(w, ll_q, ll_r);
+            if ll_a.1 == 0 { continue; }
+            paint(pw, ll_q, ll_r, ll_a.1 as u8? ?? 0);
+            _ = level_set(pw, ll_q, ll_r, ll_a.0);
+            ll_n += 1;
+        }
+    }
+    w.at = Hex { q: at.q, r: at.r };
+    ll_n
+}
+
+// Keep the patch around the vehicle.  Call after every tick; it does
+// nothing while the vehicle stands still.
+pub fn land_follow(w: Land, s: EditorState, ps: const PlayState) -> integer {
+    lw_v = ps.wave.player;
+    if !vehicle_present(lw_v) || (lw_v.q == w.at.q && lw_v.r == w.at.r) { return 0; }
+    land_lay(w, s.pw, Hex { q: lw_v.q, r: lw_v.r })
+}
+
+// ─── Landing ────────────────────────────────────────────────────
+
+// From the seat: low enough to see the horizon, high enough to see over
+// the next rise.
+const LAND_CAMERA_ELEVATION: float = 16.0;
+const LAND_CAMERA_BOOM: float = 7.5;
+
+const LAND_LOOK: integer = 12;      // hexes a landing site is judged over
+
+// How good a place is to land: dry all round, and how few of the steps
+// about it are too high to drive.  0 where it is not dry.
+fn land_site(w: Land, q: integer, r: integer) -> float {
+    ls_ok = 0;
+    ls_n  = 0;
+    for ls_d in 0..6 {
+        ls_h = Hex { q: q, r: r };
+        ls_was = land_at(w, q, r);
+        for _ in 0..LAND_LOOK {
+            ls_h = lat_neighbour(ls_h, ls_d);
+            ls_is = land_at(w, ls_h.q, ls_h.r);
+            if ls_is.1 == 0 || ls_is.1 == w.kinds[5] { return 0.0; }
+            ls_n += 1;
+            if abs(ls_is.0 - ls_was.0) <= VEHICLE_CLIMB_METRES { ls_ok += 1; }
+            ls_was = ls_is;
+        }
+    }
+    ((ls_ok as float) / (ls_n as float))?
+}
+
+// How much there is to see from a hex, 0 .. 1: the highest land within a
+// short ride, 60 m above it counting as all one can ask for.
+fn land_view_of(w: Land, q: integer, r: integer) -> float {
+    lv_top = 0.0;
+    for lv_r in -3..=3 { for lv_q in -3..=3 {
+        lv_top = max(lv_top, land_at(w, q + lv_q * 50, r + lv_r * 50).0);
+    } }
+    min(1.0, (lv_top - land_at(w, q, r).0) / 60.0)
+}
+
+// Where a new player comes down: ground they can drive, with mountains
+// about it.  The first of equals, so a seed always lands in one place.
+pub fn land_start(w: Land) -> Hex {
+    lt_best = Hex { q: 0, r: 0 };
+    lt_top  = -1.0;
+    for lt_r in 4..w.t.tr_nx - 4 {
+        for lt_c in 4..w.t.tr_nx - 4 {
+            lt_h = land_cell(w.t, lt_c, lt_r);
+            if lt_h <= 0.0 || lt_h > 700.0 { continue; }
+            (lt_x, lt_y) = hex_terrain::terrain_center(w.p, lt_c, lt_r);
+            lt_at = lat_from_metres(lt_x * LAND_SCALE, lt_y * LAND_SCALE);
+            lt_s  = land_site(w, lt_at.q, lt_at.r);
+            if lt_s < 0.8 { lt_s = lt_s - 1.0; }
+            lt_s += land_view_of(w, lt_at.q, lt_at.r);
+            // Not at the world's edge when the middle is nearly as good.
+            lt_s -= 0.03 * (max(abs(lt_c - w.t.tr_nx / 2), abs(lt_r - w.t.tr_nx / 2)) as float);
+            if lt_s > lt_top { lt_top = lt_s; lt_best = lt_at; }
+        }
+    }
+    lt_best
+}
+
+// Open a world for play: the land, the landing post in the middle of it
+// (the one marker a session needs to run), and the vehicle beside it.
+pub fn land_open(w: Land, s: EditorState, ps: PlayState) -> text {
+    lo_f = land_fault(w);
+    if lo_f != "" { return lo_f; }
+    lo_at = land_start(w);
+    land_lay(w, s.pw, lo_at);
+    if painted_count(s.pw) == 0 { return "world {w.seed} has nowhere to land"; }
+    place_marker(s.mw, lo_at.q, lo_at.r, MARKER_KIND_TARGET, 0);
+    play_set_mode(ps, s, true);
+    ride_begin(ps.rider, ps.wave.player, s.picker.palette, s.pw, ps.wave.heights);
+    ps.cam.cam.elevation = LAND_CAMERA_ELEVATION;
+    ps.cam.boom = LAND_CAMERA_BOOM;
+    camera_rig_ride(ps.cam, ps.rider.x, ps.rider.y, ps.rider.z, ps.rider.heading,
+                    s.picker.palette, s.pw, ps.wave.heights, 10.0);
+    ""
+}
+
+// The seed asked for on the command line, or null.
+pub fn land_arg(args: const vector<text>) -> integer? {
+    for lg_a in args {
+        if lg_a.starts_with(LAND_ARG) { return lg_a[LAND_ARG.size()..lg_a.size()] as integer?; }
+    }
+    null
+}
+
+// ─── The coarse world ───────────────────────────────────────────
+
+// Every 5th percentile of the Ortler's 6400 EU-DEM heights (crawler `ortlerdata.loft`), metres.
+fn land_quantiles() -> vector<float> {
+    [187.0, 562.0, 872.0, 1101.0, 1301.0, 1470.0, 1614.0, 1739.0, 1856.0, 1959.0, 2070.0,
+      2153.0, 2245.0, 2332.0, 2418.0, 2502.0, 2592.0, 2686.0, 2797.0, 2964.0, 3932.0]
+}
+
+// Rank `u` (0..1) to a height: the lowest 35% ocean, the next 30% lowland and hills, the top 35%
+// the Ortler's hypsometric curve.
+fn land_rank_height(u: float, qs: const vector<float>) -> float {
+    if u < 0.35 { return -180.0 * (0.35 - u) / 0.35; }
+    if u < 0.65 { return 10.0 + 550.0 * (u - 0.35) / 0.30; }
+    p = (u - 0.65) / 0.35 * 20.0;
+    i = min(19, max(0, floor(p) as integer));
+    a = qs[i] ?? 0.0;
+    b = qs[i + 1] ?? 0.0;
+    max(560.0, a + (b - a) * (p - (i as float)))
+}
+
+fn land_coarse(p: hex_terrain::TerrainParams, seed: integer, cells: integer) -> hex_terrain::Terrain {
+    t = hex_terrain::terrain_new(cells, cells);
+    vals: vector<float> = [];
+    for r in 0..cells {
+        for c in 0..cells {
+            (x, y) = hex_terrain::terrain_center(p, c, r);
+            vals += [hex_terrain::terrain_fbm(seed, x, y, 22000.0, 4, 11)];
+        }
+    }
+    ranked = [for v in vals { v }];
+    ranked.sort();
+    qs = land_quantiles();
+    n = len(vals);
+    for i in 0..n {
+        v = vals[i] ?? 0.0;
+        lo = 0;
+        hi = n;
+#bound 20
+        while lo < hi {
+            mid = ((lo + hi) / 2) ?? 0;
+            if (ranked[mid] ?? 0.0) < v { lo = mid + 1; } else { hi = mid; }
+        }
+        h = land_rank_height(((lo as float) / (n as float))?, qs);
+        t.tr_h[i] = h;
+        t.tr_mat[i] = if h < 0.0 { LAND_SEA } else if h < 120.0 { LAND_PLAIN } else if h < 700.0 { LAND_HILL } else { LAND_MOUNT };
+    }
+    t
+}
+
+fn land_cell(t: const hex_terrain::Terrain, c: integer, r: integer) -> float {
+    if c < 0 || r < 0 || c >= t.tr_nx || r >= t.tr_nx { return -180.0; }
+    t.tr_h[r * t.tr_nx + c] ?? 0.0
+}
+
+fn land_flows(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, c: integer, r: integer, c2: integer, r2: integer) -> boolean {
+    if c < 0 || r < 0 || c >= t.tr_nx || r >= t.tr_nx { return false; }
+    i = r * t.tr_nx + c;
+    d = t.tr_flow[i] ?? -1;
+    if d < 0 || (t.tr_acc[i] ?? 0.0) < p.tp_acc_min { return false; }
+    (nc, nr) = hex_grid::hex_neighbor(c, r, d);
+    nc == c2 && nr == r2
+}
+
+// The biome of the dual triangle of three mutually adjacent cells: read from the coarse map alone.
+// `dry` leaves its river out: the country the river runs through.
+fn land_biome(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, cs: const vector<integer>, dry: boolean = false) -> integer {
+    h: vector<float> = [for k in 0..3 { land_cell(t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0) }];
+    hi = max(h[0], max(h[1], h[2]));
+    lo = min(h[0], min(h[1], h[2]));
+    mean = (h[0] + h[1] + h[2]) / 3.0;
+    if hi <= 0.0 { return 0; }
+    if lo <= 0.0 { return 1; }
+    if mean >= 2970.0 { return 2; }
+    if !dry { for k in 0..3 {
+        j = (k + 1) % 3;
+        a = cs[k * 2] ?? 0; b = cs[k * 2 + 1] ?? 0; c = cs[j * 2] ?? 0; d = cs[j * 2 + 1] ?? 0;
+        if land_flows(t, p, a, b, c, d) || land_flows(t, p, c, d, a, b) { return 3; }
+    } }
+    if mean >= 2500.0 { return 4; }
+    if mean >= 2150.0 { return 5; }
+    if hi - lo < 60.0 { return 7; }
+    6
+}
+
+fn land_corners(c: integer, r: integer, k: integer) -> vector<integer> {
+    (ac, ar) = hex_grid::hex_neighbor(c, r, k);
+    (bc, br) = hex_grid::hex_neighbor(c, r, k + 1);
+    [c, r, ac, ar, bc, br]
+}
+
+// The triangle's biome, as its place in biomes.json.
+fn land_tri_biome(w: Land, cs: const vector<integer>, dry: boolean = false) -> integer {
+    lakes = 0;
+    for k in 0..3 {
+        c = cs[k * 2] ?? 0;
+        r = cs[k * 2 + 1] ?? 0;
+        if c >= 0 && r >= 0 && c < w.t.tr_nx && r < w.t.tr_nx && (w.t.tr_mat[r * w.t.tr_nx + c] ?? 0) == LAND_LAKE { lakes += 1; }
+    }
+    if lakes >= 2 { return 5; }
+    [0, 7, 2, 1, 3, 4, 6, 8][land_biome(w.t, w.p, cs, dry)] ?? 8
+}
+
+fn land_seg_dist(x: float, y: float, ax: float, ay: float, bx: float, by: float) -> (float, float) {
+    dx = bx - ax;
+    dy = by - ay;
+    u = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy) ?? 0.0, 0.0, 1.0);
+    ex = ax + u * dx - x;
+    ey = ay + u * dy - y;
+    (sqrt(ex * ex + ey * ey)?, u)
+}
+
+// How far (x, y) lies outside the triangle of these three centres (0 inside).
+fn land_tri_dist(p: hex_terrain::TerrainParams, cs: const vector<integer>, x: float, y: float) -> float {
+    (ax, ay) = hex_terrain::terrain_center(p, cs[0]?, cs[1]?);
+    (bx, by) = hex_terrain::terrain_center(p, cs[2]?, cs[3]?);
+    (cx, cy) = hex_terrain::terrain_center(p, cs[4]?, cs[5]?);
+    s1 = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    s2 = (cx - bx) * (y - by) - (cy - by) * (x - bx);
+    s3 = (ax - cx) * (y - cy) - (ay - cy) * (x - cx);
+    if (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0) { return 0.0; }
+    (d1, _) = land_seg_dist(x, y, ax, ay, bx, by);
+    (d2, _) = land_seg_dist(x, y, bx, by, cx, cy);
+    (d3, _) = land_seg_dist(x, y, cx, cy, ax, ay);
+    min(d1, min(d2, d3))
+}
+
+// How far (x, y) lies from the nearest river's course.
+fn land_river_dist(w: Land, x: float, y: float) -> float {
+    best = 1.0e9;
+    for rv in w.rivers {
+        // a piece lies within a tile or two of its start, so a far start is a far piece
+        if len(rv.rv_x) == 0 || abs(rv.rv_x[0] - x) > 3.0 * LAND_CELL_METRES || abs(rv.rv_y[0] - y) > 3.0 * LAND_CELL_METRES { continue; }
+        for i in 0..len(rv.rv_x) {
+            dx = rv.rv_x[i] - x;
+            dy = rv.rv_y[i] - y;
+            best = min(best, dx * dx + dy * dy);
+        }
+    }
+    sqrt(best)?
+}
+
+// THE CONTEST: of the triangles that reach (x, y), the biome of highest rank.  Each reaches past its
+// sides by its `creep`, more or less as a noise of the PLACE says; and the place itself is swirled.
+// A river's land is not a triangle's at all: it lies along the river's own curve, `creep` to each side.
+// Read from the point alone, so both sides of any border, and any two windows, answer the same.
+fn land_contest(w: Land, x: float, y: float) -> integer {
+    sx = x + LAND_SWIRL * hex_terrain::terrain_fbm(w.seed, x, y, 1700.0, 4, 41);
+    sy = y + LAND_SWIRL * hex_terrain::terrain_fbm(w.seed, x, y, 1700.0, 4, 42);
+    far = 0.6 + 0.8 * hex_terrain::terrain_fbm(w.seed, x, y, 700.0, 3, 43);
+    r0 = floor(sy / (LAND_CELL_METRES * 0.8660254)) as integer;
+    c0 = floor(sx / LAND_CELL_METRES) as integer;
+    best = 8;
+    rank = -1;
+    if land_river_dist(w, x, y) < w.biomes[LAND_RIVER]!.creep * LAND_CELL_METRES * max(0.25, far) { best = LAND_RIVER; rank = w.biomes[LAND_RIVER]!.rank; }
+    for r in r0 - 1..=r0 + 1 {
+        for c in c0 - 2..=c0 + 2 {
+            if r < 0 || c < 0 || r >= w.t.tr_nx || c >= w.t.tr_nx { continue; }
+            for k in 0..2 {
+                b = w.tri[(r * w.t.tr_nx + c) * 2 + k] ?? 0;
+                if (w.biomes[b]!.rank) <= rank { continue; }
+                d = land_tri_dist(w.p, land_corners(c, r, k), sx, sy);
+                if d <= w.biomes[b]!.creep * LAND_CELL_METRES * max(0.1, far) { best = b; rank = w.biomes[b]!.rank; }
+            }
+        }
+    }
+    best
+}

@@ -106,3 +106,11 @@ url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_vul
 sha256 = "aa3d27f037aaa2572ef834bcafbe1642e1b46fbe6bb60a771bd23d93e308424f"
 source = "registry"
 deps = ["gpu"]
+
+[[package]]
+name = "hex_terrain"
+version = "0.1.9"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_terrain-v0.1.9/hex_terrain-0.1.9.tar.gz"
+sha256 = "3d29d55273226dbc4954339f8513ceb1f9db4756877730ad112e875f6e14668c"
+source = "registry"
+deps = ["hex_grid"]
