@@ -12,8 +12,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 **OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
 set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
 height of its own, and so are W2 and W5: `make play WORLD=1`
-is a seeded world to ride through.  W4 draws its ground as slopes.  W3, the
-triangles with their cliffs, is next.**  The vehicle is
+is a seeded world to ride through.  W4 draws its ground as slopes.  Next is
+§ The land on the libraries (L1-L4), then W3, the triangles with their cliffs.**  The vehicle is
 still the box quadcopter of `cat_hover_unit`.
 
 ### Handoff, 2026-12-27
@@ -36,7 +36,7 @@ failures, both counts of verbs or scenarios, updated since.  On `f848776` all th
 gates are green: 1871 tests, 79 scenarios, 3 GL fixtures.  **Not verified yet**:
 how the ride FEELS under a hand.
 
-Next, in order: W3 (steep slopes as cliff faces); then B1, which
+Next, in order: L1 to L4 (§ The land on the libraries); W3 (steep slopes as cliff faces); then B1, which
 must also keep what the player built when it goes out of reach.
 
 ⚠ `LOFT_PER_FILE=0` is set in the Makefile and both validate scripts because of
@@ -249,6 +249,85 @@ lights and a driver, so the gate needs a colour per material.
 ⚠ **Cost**: a fighting tick already takes 183 of 667 ms on 4225 hexes (`@M098`).
 The played window stays at that size; land beyond it is drawn, not simulated.
 A larger window waits for [`plans/22`](../22-the-field-cache/README.md).
+
+## The land on the libraries  `@X371`
+
+The owner, 2026-12-27: use as much of the library routines as possible instead of
+versions of our own, above all for chunks of the world and the meshes made of them.
+
+**The invariant.**  *A tile of land is one `hex_ground::Ground`, made from the seed
+and the tile's place alone.  Nothing changes it; what players do lies over it.*
+From that follow: the same land whichever way you came, buildings that stay, a save
+that is a seed plus the changes, and a land mesh that is baked once.
+
+| What | Library routine | What goes from dryopea |
+|---|---|---|
+| A tile, 32 × 32 and one hex round it | `hex_ground::ground_new`, over `hex_field` heights and labels | the 32-hex patch in one table, `land_lay` |
+| Which tile a hex is in | `gridmesh::chunk_of` | — |
+| Heights, rivers, water | `hex_terrain::terrain_sample` | `land_river_dist` (U1), `land_flows` (`terrain_flow_to`), index sums (`terrain_idx`) |
+| Tile to triangles, and their light | `ground_cell_triangles`, `ground_normal_at` | `top_face`, `shape_up`, `corner_up` |
+| Height under the rider | `ground_height_at` | `ground_surface_at` |
+| Cliff faces | `hex_ground` with U2 | `corner_height`, `side_faces` |
+| Walls and piles on the land | `hex_edge::prism_add` | their share of `ground_mesh.loft` |
+| Moving, sliding, stepping up | `hex_walk::walk_step` | `ride_to` and the slide in `ride_step` |
+| Easing | `fixstep::approach` (already) | — |
+| Distance to a line | `hex_body::seg_dist` | `land_seg_dist` |
+| Upload and draw | `graphics::GroupMeshes` (already) | — |
+
+**What stays dryopea's**, because no library has it: the Ortler height curve, the
+biome contest, where to land, the far land, and what may enter a hex.
+
+**How it meets the game.**  Ground is asked through two functions, `lookup_painted`
+and `level_at`.  They answer from what was painted, and from the tile under it where
+nothing was.  Painting sea over land gives the land back.  Everything that walks the
+`painted` table (save, undo, compare, `.keys`) then sees the changes only, which is
+what those want.  An authored map has no tiles and behaves as today.
+
+**One rule for entering a hex.**  `can_hover` keeps deciding.  The edges it refuses
+round the rider become `hex_walk` stretches, so the library moves the body and never
+decides what is a wall.
+
+### What was measured first  `@M102`
+
+One 32 × 32 tile at the landing place of seeds 1 and 3, compiled, on a busy machine:
+
+- **Two neighbouring tiles meet exactly** (0 m apart along the shared side).
+- **`hex_ground` draws gentle ground the same as ours**: 1205 of 1205 hexes.  It takes
+  4-6 ms for the tops; ours takes 13-19 ms with the faces included.
+- **Beside a step too high to drive it leans the corner**, by up to 0.76 m, at 646 of
+  843 hexes.  So U2 is needed, and until it is released our corner rule stays.
+- **Filling a tile takes 29-127 ms**, too long for one frame: it is spread over frames
+  and starts before the tile is reached.
+- **`hex_walk` slides along a wall met at a slant, stops 0.4 m short of it, climbs it
+  with a 3 m step and drops off its top**, in 4 µs a frame.
+
+⚠ Not measured: more hexes simulated at once.  A fight already costs 183 ms on 4225
+(`@M098`), so the simulated window stays as it is and tiles beyond it are only drawn.
+
+### Additions the libraries need
+
+| | Where | What | Until then |
+|---|---|---|---|
+| **U1** | `hex_terrain` | make `ts_rdist` public; answer a lake's own level | `land_river_dist`, `land_lake_level` stay |
+| **U2** | `hex_ground` | corners that join only across steps up to a given height, and the faces between | `corner_height`, `side_faces` stay, on a `Ground` |
+| **U3** | `graphics` | take one group out of a `GroupMeshes` | emptied tiles stay behind as empty buffers |
+| **U4** | `mesh3d` | `mat4_rotate_z` | `ride_matrix` writes four numbers |
+
+moros has the tile store (`hex_voxel`) and the sloped mesher (`hex_mesh`) too, both
+unpublished.  U2 is written so that moros can take it: its corner rule leaves a gap
+where one hex joins two that do not join each other, and ours does not.
+
+### Phases
+
+| Phase | Effort | Verify | Status |
+|---|---|---|---|
+| **L1** — the small swaps: `seg_dist`, `terrain_flow_to`, `terrain_idx` | XS | six seeds: every hex of a sample the same as before | Open |
+| **L2** — tiles of `Ground` under `lookup_painted` and `level_at`; filled ahead, a few rows a frame | MH | the same land as `land_at`; a wall built, left behind and found again; all scenarios unmoved | Blocked on L1 |
+| **L3** — the tile's mesh from `hex_ground`, walls and piles from `hex_edge` | MH | no cracks; crossing a hex bakes nothing; the 3 GL fixtures unmoved | Blocked on L2 |
+| **L4** — riding through `hex_walk` | M | the tests of `35_w5_the_ride`, unchanged | Blocked on L2 |
+| **L5** — U1 to U4 released and the stand-ins deleted | M | no routine named under *what goes* is left in `src/` | Needs the owner's word: other repos |
+
+W3 and B1 come after L3: cliffs are made on these tiles, and building needs them kept.
 
 ## Cross-repo coordination
 

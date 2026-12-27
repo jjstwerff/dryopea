@@ -455,6 +455,7 @@ block in [`DESIGN_HISTORY.md`](DESIGN_HISTORY.md) §§ 4-5.
 | `@X368` | **Some biomes WIN from others and creep into them, so no triangle's straight side shows.**  [`plans/35`](../plans/35-the-alpine-world/README.md), owner 2026-12-27.  Every biome has its own rank and a creep; the winner is read from the point on the map alone, and a river's land follows the river's curve |
 | `@X369` | **THE ORDER: move through a 3-D world, then basic base building, then game elements one at a time, each tested as it comes.**  [`plans/35`](../plans/35-the-alpine-world/README.md) § Phases, owner 2026-12-27 |
 | `@X370` | **A step the vehicle can drive is drawn as a slope; a steeper one stays a vertical face.**  Neighbouring hexes within `CLIMB_VEHICLE` share their corners, others do not, so no picture shows a ramp nothing can climb.  Widens `@X072`, whose flat tops were right while no ground differed in height.  `hex_ground` averages every corner over all its cells, walls included, so the corner rule is dryopea's | `src/ground_mesh.loft`, [`plans/35`](../plans/35-the-alpine-world/README.md) § W4 |
+| `@X371` | **The land is the libraries' own data and meshes: a tile is one `hex_ground::Ground` made from the seed, never changed, with what players do lying over it.**  Owner, 2026-12-27: library routines instead of our own versions, above all for chunks and their meshes.  What a library lacks is added there | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land on the libraries |
 
 ---
 
@@ -569,6 +570,7 @@ number, and re-measure before optimising.**
 | `@M099` | **Seeded worlds on `hex_terrain` hold oceans, hills and mountains, and plain slopes cannot be driven.**  [`plans/35`](../plans/35-the-alpine-world/README.md) W0, `probe/w0`, six seeds: 27-31 % ocean, 33-36 % hill side, 1-2 % ice, peaks at 3897 m.  31-59 % of land steps rise over the vehicle's 0.4 m climb.  A 65-hex map sees 1.04-1.17 biomes at 1.5 m a hex and 1.66-1.77 at 15 m |
 | `@M100` | **Contested borders leave the triangles.**  [`plans/35`](../plans/35-the-alpine-world/README.md) W0b, two seeds: half of a contested border lies more than 190-250 m from any straight one, on 1500 m sides, and 16-22 % of the land changes hands.  Creeping alone moved it too little to hide the triangles; swirling the place and following the river's course did |
 | `@M101` | **Riding onto the next hex costs about 28 ms of one frame, other frames about 2 ms, before drawing** (world 1, compiled, six crossings, load average 44): 8 ms for the 130 hexes that come and go, 20 ms to rebuild and upload their tiles.  Drawing itself was only timed in software | [`plans/35`](../plans/35-the-alpine-world/README.md) § W4 |
+| `@M102` | **`hex_ground` can carry the land, except at cliffs.**  32 x 32 tiles of two seeds: neighbours meet at 0 m, 1205 of 1205 gentle hexes equal ours, tops in 4-6 ms against 13-19 ms with faces; beside steep steps 646 of 843 lean, up to 0.76 m.  `hex_walk` slides, stops, climbs and drops as the rider must | [`plans/35`](../plans/35-the-alpine-world/README.md) § What was measured first |
 
 ---
 
