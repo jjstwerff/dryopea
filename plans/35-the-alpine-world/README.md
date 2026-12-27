@@ -311,6 +311,7 @@ One 32 × 32 tile at the landing place of seeds 1 and 3, compiled, on a busy mac
 | **U1** | `hex_terrain` | make `ts_rdist` public; answer a lake's own level | `land_river_dist`, `land_lake_level` stay |
 | **U2** | `hex_ground` | corners that join only across steps up to a given height, and the faces between | `corner_height`, `side_faces` stay, on a `Ground` |
 | **U3** | `graphics` | take one group out of a `GroupMeshes` | emptied tiles stay behind as empty buffers |
+| **U5** | `hex_terrain` | `const` on what `terrain_idx` and `terrain_flow_to` only read | four functions of `land.loft` take a plain map |
 | **U4** | `mesh3d` | `mat4_rotate_z` | `ride_matrix` writes four numbers |
 
 moros has the tile store (`hex_voxel`) and the sloped mesher (`hex_mesh`) too, both
@@ -321,11 +322,11 @@ where one hex joins two that do not join each other, and ours does not.
 
 | Phase | Effort | Verify | Status |
 |---|---|---|---|
-| **L1** — the small swaps: `seg_dist`, `terrain_flow_to`, `terrain_idx` | XS | six seeds: every hex of a sample the same as before | Open |
-| **L2** — tiles of `Ground` under `lookup_painted` and `level_at`; filled ahead, a few rows a frame | MH | the same land as `land_at`; a wall built, left behind and found again; all scenarios unmoved | Blocked on L1 |
+| **L1** — the small swaps: `seg_dist`, `terrain_flow_to`, `terrain_idx` | XS | six seeds: every hex of a sample the same as before | **Done** 2026-12-27: 4608 hexes of each of six seeds the same |
+| **L2** — tiles of `Ground` under `lookup_painted` and `level_at`; filled ahead, a few rows a frame | MH | the same land as `land_at`; a wall built, left behind and found again; all scenarios unmoved | Open |
 | **L3** — the tile's mesh from `hex_ground`, walls and piles from `hex_edge` | MH | no cracks; crossing a hex bakes nothing; the 3 GL fixtures unmoved | Blocked on L2 |
 | **L4** — riding through `hex_walk` | M | the tests of `35_w5_the_ride`, unchanged | Blocked on L2 |
-| **L5** — U1 to U4 released and the stand-ins deleted | M | no routine named under *what goes* is left in `src/` | Needs the owner's word: other repos |
+| **L5** — U1 to U5 released and the stand-ins deleted | M | no routine named under *what goes* is left in `src/` | Needs the owner's word: other repos |
 
 W3 and B1 come after L3: cliffs are made on these tiles, and building needs them kept.
 

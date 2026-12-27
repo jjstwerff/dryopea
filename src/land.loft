@@ -28,6 +28,7 @@
 
 use hex_grid;
 use hex_terrain;
+use hex_body;
 use lattice::*;
 use markers::*;
 use painted::*;
@@ -167,7 +168,7 @@ fn land_water(w: const Land, h: float) -> (float, integer) {
 // The level of the lake at a place: that of the nearest lake cell, 0 when
 // none is near.  `terrain_sample` says a lake is here and answers the
 // blended height, which climbs its shores; water does not.
-fn land_lake_level(w: const Land, x: float, y: float) -> float {
+fn land_lake_level(w: Land, x: float, y: float) -> float {
     lk_r0 = floor(y / (LAND_CELL_METRES * 0.8660254)) as integer;
     lk_c0 = floor(x / LAND_CELL_METRES) as integer;
     lk_best  = 1.0e18;
@@ -175,7 +176,7 @@ fn land_lake_level(w: const Land, x: float, y: float) -> float {
     lk_p = hex_terrain::terrain_params(w.seed, LAND_CELL_METRES);
     for lk_r in max(0, lk_r0 - 1)..=min(w.t.tr_nx - 1, lk_r0 + 2) {
         for lk_c in max(0, lk_c0 - 2)..=min(w.t.tr_nx - 1, lk_c0 + 2) {
-            if (w.t.tr_mat[lk_r * w.t.tr_nx + lk_c] ?? 0) != LAND_LAKE { continue; }
+            if (w.t.tr_mat[hex_terrain::terrain_idx(w.t, lk_c, lk_r)] ?? 0) != LAND_LAKE { continue; }
             (lk_x, lk_y) = hex_terrain::terrain_center(lk_p, lk_c, lk_r);
             lk_d = (lk_x - x) * (lk_x - x) + (lk_y - y) * (lk_y - y);
             if lk_d < lk_best { lk_best = lk_d; lk_level = land_cell(w.t, lk_c, lk_r); }
@@ -358,23 +359,21 @@ fn land_coarse(p: hex_terrain::TerrainParams, seed: integer, cells: integer) -> 
     t
 }
 
-fn land_cell(t: const hex_terrain::Terrain, c: integer, r: integer) -> float {
+fn land_cell(t: hex_terrain::Terrain, c: integer, r: integer) -> float {
     if c < 0 || r < 0 || c >= t.tr_nx || r >= t.tr_nx { return -180.0; }
-    t.tr_h[r * t.tr_nx + c] ?? 0.0
+    t.tr_h[hex_terrain::terrain_idx(t, c, r)] ?? 0.0
 }
 
-fn land_flows(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, c: integer, r: integer, c2: integer, r2: integer) -> boolean {
+fn land_flows(t: hex_terrain::Terrain, p: hex_terrain::TerrainParams, c: integer, r: integer, c2: integer, r2: integer) -> boolean {
     if c < 0 || r < 0 || c >= t.tr_nx || r >= t.tr_nx { return false; }
-    i = r * t.tr_nx + c;
-    d = t.tr_flow[i] ?? -1;
-    if d < 0 || (t.tr_acc[i] ?? 0.0) < p.tp_acc_min { return false; }
-    (nc, nr) = hex_grid::hex_neighbor(c, r, d);
+    if (t.tr_acc[hex_terrain::terrain_idx(t, c, r)] ?? 0.0) < p.tp_acc_min { return false; }
+    (nc, nr) = hex_terrain::terrain_flow_to(t, c, r);
     nc == c2 && nr == r2
 }
 
 // The biome of the dual triangle of three mutually adjacent cells: read from the coarse map alone.
 // `dry` leaves its river out: the country the river runs through.
-fn land_biome(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, cs: const vector<integer>, dry: boolean = false) -> integer {
+fn land_biome(t: hex_terrain::Terrain, p: hex_terrain::TerrainParams, cs: const vector<integer>, dry: boolean = false) -> integer {
     h: vector<float> = [for k in 0..3 { land_cell(t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0) }];
     hi = max(h[0], max(h[1], h[2]));
     lo = min(h[0], min(h[1], h[2]));
@@ -405,19 +404,10 @@ fn land_tri_biome(w: Land, cs: const vector<integer>, dry: boolean = false) -> i
     for k in 0..3 {
         c = cs[k * 2] ?? 0;
         r = cs[k * 2 + 1] ?? 0;
-        if c >= 0 && r >= 0 && c < w.t.tr_nx && r < w.t.tr_nx && (w.t.tr_mat[r * w.t.tr_nx + c] ?? 0) == LAND_LAKE { lakes += 1; }
+        if c >= 0 && r >= 0 && c < w.t.tr_nx && r < w.t.tr_nx && (w.t.tr_mat[hex_terrain::terrain_idx(w.t, c, r)] ?? 0) == LAND_LAKE { lakes += 1; }
     }
     if lakes >= 2 { return 5; }
     [0, 7, 2, 1, 3, 4, 6, 8][land_biome(w.t, w.p, cs, dry)] ?? 8
-}
-
-fn land_seg_dist(x: float, y: float, ax: float, ay: float, bx: float, by: float) -> (float, float) {
-    dx = bx - ax;
-    dy = by - ay;
-    u = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy) ?? 0.0, 0.0, 1.0);
-    ex = ax + u * dx - x;
-    ey = ay + u * dy - y;
-    (sqrt(ex * ex + ey * ey)?, u)
 }
 
 // How far (x, y) lies outside the triangle of these three centres (0 inside).
@@ -429,9 +419,9 @@ fn land_tri_dist(p: hex_terrain::TerrainParams, cs: const vector<integer>, x: fl
     s2 = (cx - bx) * (y - by) - (cy - by) * (x - bx);
     s3 = (ax - cx) * (y - cy) - (ay - cy) * (x - cx);
     if (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0) { return 0.0; }
-    (d1, _) = land_seg_dist(x, y, ax, ay, bx, by);
-    (d2, _) = land_seg_dist(x, y, bx, by, cx, cy);
-    (d3, _) = land_seg_dist(x, y, cx, cy, ax, ay);
+    d1 = hex_body::seg_dist(ax, ay, bx, by, x, y);
+    d2 = hex_body::seg_dist(bx, by, cx, cy, x, y);
+    d3 = hex_body::seg_dist(cx, cy, ax, ay, x, y);
     min(d1, min(d2, d3))
 }
 
@@ -467,7 +457,7 @@ fn land_contest(w: Land, x: float, y: float) -> integer {
         for c in c0 - 2..=c0 + 2 {
             if r < 0 || c < 0 || r >= w.t.tr_nx || c >= w.t.tr_nx { continue; }
             for k in 0..2 {
-                b = w.tri[(r * w.t.tr_nx + c) * 2 + k] ?? 0;
+                b = w.tri[hex_terrain::terrain_idx(w.t, c, r) * 2 + k] ?? 0;
                 if (w.biomes[b]!.rank) <= rank { continue; }
                 d = land_tri_dist(w.p, land_corners(c, r, k), sx, sy);
                 if d <= w.biomes[b]!.creep * LAND_CELL_METRES * max(0.1, far) { best = b; rank = w.biomes[b]!.rank; }
