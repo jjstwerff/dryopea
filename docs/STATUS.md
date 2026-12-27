@@ -587,7 +587,7 @@ Gates **1854 green / 152 files**, **78 scripts / 1383 measurements**.
 `make play WORLD=<seed>` opens hills, mountains, rivers and sea made from a seed,
 with the vehicle ridden smoothly instead of hex by hex: `src/land.loft`,
 `src/ride.loft`, `src/land_view.loft`, over a height per hex (`painted.loft`).
-The ground is still stepped, steep slopes are not cliffs yet, and what is built
-there is not kept.
+The ground is drawn as slopes where the vehicle can drive.  Steeper land is a stair
+of hexes, not cliffs yet, and what is built there is not kept.
 
 Gates **1871 green / 154 files**, **79 scripts / 1395 measurements**.

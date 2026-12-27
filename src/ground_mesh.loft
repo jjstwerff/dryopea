@@ -6,27 +6,25 @@
 // The decisions are `plans/25-the-terrain-mesh/README.md` and are not
 // restated; what is here is what a reader of THIS file has to know.
 //
-// ── ⚠⚠ There is no blend, and that is measured rather than lazy ──
+// ── ⚠⚠ A step the vehicle can drive is a SLOPE; a steeper one is a FACE ──
 //
-// moros's mesher averages a corner's height with every neighbour
-// sharing it (`@X044`), which is what makes terrain SLOPE instead of
-// step.  In dryopea that mean is a no-op at every hex, in both
-// directions: `examples/palette.json` gives `height_override` to
-// exactly two of twelve kinds (`wall` 3 m, `wall_high` 5 m), so across
-// ground every term of the mean is 0 — and across a structure's edge
-// the mean has to be SKIPPED anyway, because that edge is a face.
+// Plan 25 drew flat tops only, because no two hexes of ground differed in
+// height.  Since `plans/35` they do, and W4 draws them so.  Two neighbours
+// are JOINED when they differ by no more than `CLIMB_VEHICLE`, and a corner
+// stands at the mean of those of its three hexes that are joined, directly
+// or through the third.  What is not joined keeps a vertical face.
 //
-// ⚠ And skipping it is the honest picture, not the cheap one.  The
-// simulation asks `can_step`, which is a height DIFFERENCE; a mesh that
-// sloped where the rule steps would draw a ramp the vehicle cannot
-// climb.  Flat tops and vertical sides make a height difference
-// readable as the SIZE OF A QUAD, which is what the player is deciding
-// about.  `@X072`.
+// ⚠ **So the picture never shows a ramp nothing can drive up**, which is
+// what plan 25 refused a blend for: the size of a face is still the height
+// the rule will not climb.  Flat ground comes out exactly as before.
 //
-// ⚠ The trigger to add a blend is plan 02's slope solver — and it must
-// widen the mesh chunk's halo in the same change.  `tests/25_m2` is
-// written to go red if it does not.
+// ⚠ `hex_ground::ground_corner_height` is the mean over ALL the cells of a
+// corner, so it would lean a wall into the grass beside it.  That is the
+// only reason the corner is worked out here.
 //
+// ⚠ A corner reads this hex and its neighbours and nothing further, so
+// `MESH_HALO_K` stays 1.
+
 // ── ⚠⚠ Colour is a UNIFORM, so this emits ONE MESH PER KIND ─────
 //
 // `mesh3d::Vertex` is position + normal + uv and carries no colour, and
@@ -80,6 +78,129 @@ use mesh3d::*;
 // have to know whether the mesher adds an offset.  It does not.
 pub const GROUND_TOP_OFFSET: float = 0.0;
 
+// One hex's ground, as drawn: its own height, its neighbours', and its corners'.
+pub struct HexShape {
+    pub h:    float,
+    pub n:    vector<float>,    // the six neighbours, by direction
+    pub flat: boolean,          // nothing joined to it differs: a level top
+}
+
+// Corner `i` lies between the neighbours in these two directions.
+// `tests/35_w4_the_smooth_ground.loft` checks it against the lattice.
+pub fn corner_dirs(i: integer) -> (integer, integer) { ((10 - i) % 6, (11 - i) % 6) }
+
+// The other hex at corner `i`, beside this one and the one in direction `d`.
+fn corner_third(i: integer, d: integer) -> integer {
+    ct = corner_dirs(i);
+    if ct.0 == d { ct.1 } else { ct.0 }
+}
+
+fn joined(a: float, b: float) -> boolean { abs(a - b) <= CLIMB_VEHICLE }
+
+pub fn hex_shape(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+                 q: integer, r: integer) -> HexShape {
+    hs_at = Hex { q: q, r: r };
+    hs = HexShape { h: hex_height(pal, pw, hl, q, r), n: [], flat: true };
+    for hs_d in 0..6 {
+        hs_n = lat_neighbour(hs_at, hs_d);
+        hs_z = hex_height(pal, pw, hl, hs_n.q, hs_n.r);
+        hs.n += [hs_z];
+        if hs_z != hs.h && joined(hs_z, hs.h) { hs.flat = false; }
+    }
+    hs
+}
+
+// The height of a corner on the side of the hex at `h`, whose other two hexes
+// stand at `a` and `b`.
+pub fn corner_height(h: float, a: float, b: float) -> float {
+    ch_ab = joined(a, b);
+    ch_a  = joined(h, a) || (joined(h, b) && ch_ab);
+    ch_b  = joined(h, b) || (joined(h, a) && ch_ab);
+    if ch_a && ch_b {
+        // Summed low to high, so all three hexes get the same number.
+        ch_lo = min(h, min(a, b));
+        ch_hi = max(h, max(a, b));
+        ch_mi = max(min(h, a), min(max(h, a), b));
+        return (ch_lo + ch_mi + ch_hi) / 3.0;
+    }
+    if ch_a { return (h + a) / 2.0; }
+    if ch_b { return (h + b) / 2.0; }
+    h
+}
+
+pub fn shape_corner(s: const HexShape, i: integer) -> float {
+    sc = corner_dirs(i);
+    corner_height(s.h, s.n[sc.0]?, s.n[sc.1]?)
+}
+
+// The way up from a slope of `gx`, `gy` metres a metre.
+fn slope_up(gx: float, gy: float) -> Vec3 { normalize3(vec3(-gx, -gy, 1.0)) }
+
+// The way up at the hex's middle, from the neighbours joined to it.
+fn shape_up(s: const HexShape) -> Vec3 {
+    su_x = 0.0; su_y = 0.0;
+    for su_d in 0..6 {
+        su_n = s.n[su_d]?;
+        if !joined(su_n, s.h) { continue; }
+        su_u = lat_direction_unit(su_d);
+        su_x += (su_n - s.h) * su_u.0;
+        su_y -= (su_n - s.h) * su_u.1;
+    }
+    slope_up((su_x / (3.0 * HEX_FLAT_TO_FLAT))?, (su_y / (3.0 * HEX_FLAT_TO_FLAT))?)
+}
+
+// The way up at a corner: the same from every hex joined there, so light runs
+// on over the rim.
+fn corner_up(s: const HexShape, i: integer) -> Vec3 {
+    cu_d = corner_dirs(i);
+    cu_a = s.n[cu_d.0]?;
+    cu_b = s.n[cu_d.1]?;
+    cu_z = corner_height(s.h, cu_a, cu_b);
+    cu_ab = joined(cu_a, cu_b);
+    cu_ja = joined(s.h, cu_a) || (joined(s.h, cu_b) && cu_ab);
+    cu_jb = joined(s.h, cu_b) || (joined(s.h, cu_a) && cu_ab);
+    cu_o = lat_corner_offset(i);
+    cu_ua = lat_direction_unit(cu_d.0);
+    cu_ub = lat_direction_unit(cu_d.1);
+    // The three centres, seen from the corner; the screen's y is south.
+    cu_x = -cu_o.0 * (s.h - cu_z);
+    cu_y =  cu_o.1 * (s.h - cu_z);
+    if cu_ja {
+        cu_x += (cu_ua.0 * HEX_FLAT_TO_FLAT - cu_o.0) * (cu_a - cu_z);
+        cu_y -= (cu_ua.1 * HEX_FLAT_TO_FLAT - cu_o.1) * (cu_a - cu_z);
+    }
+    if cu_jb {
+        cu_x += (cu_ub.0 * HEX_FLAT_TO_FLAT - cu_o.0) * (cu_b - cu_z);
+        cu_y -= (cu_ub.1 * HEX_FLAT_TO_FLAT - cu_o.1) * (cu_b - cu_z);
+    }
+    // Three centres a pitch apart: the sum of their squares is pitch² / 2
+    // along any line.
+    cu_k = HEX_FLAT_TO_FLAT * HEX_FLAT_TO_FLAT / 2.0;
+    slope_up((cu_x / cu_k)?, (cu_y / cu_k)?)
+}
+
+// The drawn ground's height at a point of the camera's frame: what a rider
+// stands on.  The point must lie in hex (q, r).
+pub fn ground_surface_at(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+                         q: integer, r: integer, x: float, y: float) -> float {
+    gs_s = hex_shape(pal, pw, hl, q, r);
+    if gs_s.flat { return gs_s.h; }
+    gs_c = lat_to_world(Hex { q: q, r: r }, 0.0);
+    gs_x = x - gs_c.x;
+    gs_y = y - gs_c.y;
+    for gs_i in 0..6 {
+        gs_a = lat_corner_offset(gs_i);
+        gs_b = lat_corner_offset((gs_i + 1) % 6);
+        gs_det = gs_a.0 * -gs_b.1 + gs_b.0 * gs_a.1;
+        gs_u = ((gs_x * -gs_b.1 - gs_b.0 * gs_y) / gs_det)?;
+        gs_v = ((gs_a.0 * gs_y + gs_x * gs_a.1) / gs_det)?;
+        if gs_u < -0.000001 || gs_v < -0.000001 { continue; }
+        return gs_s.h + gs_u * (shape_corner(gs_s, gs_i) - gs_s.h)
+                      + gs_v * (shape_corner(gs_s, (gs_i + 1) % 6) - gs_s.h);
+    }
+    gs_s.h
+}
+
 // One hex's top face, as a six-triangle fan around its centre.
 //
 // Emits into `m` unconditionally — the caller decides which mesh, by
@@ -95,9 +216,13 @@ pub const GROUND_TOP_OFFSET: float = 0.0;
 // Example: @DRY-011
 pub fn ground_top_face(m: Mesh, pal: vector<GroundType>, pw: PaintedWorld,
                        hl: const HeightLayer, q: integer, r: integer) {
+    top_face(m, hex_shape(pal, pw, hl, q, r), q, r);
+}
+
+fn top_face(m: Mesh, s: const HexShape, q: integer, r: integer) {
     gtf_h    = Hex { q: q, r: r };
-    gtf_z    = hex_height(pal, pw, hl, q, r) + GROUND_TOP_OFFSET;
-    gtf_up   = vec3(0.0, 0.0, 1.0);
+    gtf_z    = s.h + GROUND_TOP_OFFSET;
+    gtf_up   = if s.flat { vec3(0.0, 0.0, 1.0) } else { shape_up(s) };
 
     gtf_c    = lat_to_world(gtf_h, gtf_z);
     gtf_mid  = add_vertex(m, vertex(gtf_c, gtf_up, vec2(0.5, 0.5)));
@@ -114,8 +239,10 @@ pub fn ground_top_face(m: Mesh, pal: vector<GroundType>, pw: PaintedWorld,
         // same one `lat_to_world` makes, applied to a corner rather
         // than a centre.  There is no `lat_corner_to_world`, because a
         // second function that negates is a second place to forget.
-        gtf_p = vec3(gtf_o.0, -gtf_o.1, gtf_z);
-        gtf_rim += [add_vertex(m, vertex(gtf_p, gtf_up, vec2(0.0, 0.0)))];
+        gtf_cz = if s.flat { gtf_z } else { shape_corner(s, gtf_i) + GROUND_TOP_OFFSET };
+        gtf_cu = if s.flat { gtf_up } else { corner_up(s, gtf_i) };
+        gtf_p = vec3(gtf_o.0, -gtf_o.1, gtf_cz);
+        gtf_rim += [add_vertex(m, vertex(gtf_p, gtf_cu, vec2(0.0, 0.0)))];
     }
 
     for gtf_j in 0..6 {
@@ -165,16 +292,26 @@ pub fn ground_top_face(m: Mesh, pal: vector<GroundType>, pw: PaintedWorld,
 // Example: @DRY-012
 pub fn ground_side_faces(m: Mesh, pal: vector<GroundType>, pw: PaintedWorld,
                          hl: const HeightLayer, q: integer, r: integer) {
+    side_faces(m, hex_shape(pal, pw, hl, q, r), q, r);
+}
+
+fn side_faces(m: Mesh, s: const HexShape, q: integer, r: integer) {
     gsf_h  = Hex { q: q, r: r };
-    gsf_hh = hex_height(pal, pw, hl, q, r);
     gsf_cw = lat_to_world(gsf_h, 0.0);
 
     for gsf_d in 0..6 {
         gsf_n  = lat_neighbour(gsf_h, gsf_d);
-        gsf_nh = hex_height(pal, pw, hl, gsf_n.q, gsf_n.r);
-        if gsf_hh <= gsf_nh { continue; }
+        gsf_nh = s.n[gsf_d]?;
+        if s.h <= gsf_nh || joined(s.h, gsf_nh) { continue; }
 
         gsf_e = lat_edge_corners(gsf_d);
+        // Each end of the edge on this side and on the other.  They meet
+        // where a slope round the third hex joins the two.
+        gsf_ta = shape_corner(s, gsf_e.0);
+        gsf_tb = shape_corner(s, gsf_e.1);
+        gsf_fa = corner_height(gsf_nh, s.h, s.n[corner_third(gsf_e.0, gsf_d)]?);
+        gsf_fb = corner_height(gsf_nh, s.h, s.n[corner_third(gsf_e.1, gsf_d)]?);
+        if gsf_ta <= gsf_fa && gsf_tb <= gsf_fb { continue; }
         gsf_a = lat_corner_metres(gsf_h, gsf_e.0);
         gsf_b = lat_corner_metres(gsf_h, gsf_e.1);
 
@@ -191,10 +328,12 @@ pub fn ground_side_faces(m: Mesh, pal: vector<GroundType>, pw: PaintedWorld,
         // (a_bottom, b_bottom, b_top, a_top).  The ring runs
         // counter-clockwise seen from above, so a quad walked up from
         // the FIRST named corner faces outward.
-        gsf_i0 = add_vertex(m, vertex(vec3(gsf_ax, gsf_ay, gsf_nh), gsf_nm, vec2(0.0, 0.0)));
-        gsf_i1 = add_vertex(m, vertex(vec3(gsf_bx, gsf_by, gsf_nh), gsf_nm, vec2(1.0, 0.0)));
-        gsf_i2 = add_vertex(m, vertex(vec3(gsf_bx, gsf_by, gsf_hh), gsf_nm, vec2(1.0, 1.0)));
-        gsf_i3 = add_vertex(m, vertex(vec3(gsf_ax, gsf_ay, gsf_hh), gsf_nm, vec2(0.0, 1.0)));
+        gsf_i0 = add_vertex(m, vertex(vec3(gsf_ax, gsf_ay, gsf_fa), gsf_nm, vec2(0.0, 0.0)));
+        gsf_i1 = add_vertex(m, vertex(vec3(gsf_bx, gsf_by, gsf_fb), gsf_nm, vec2(1.0, 0.0)));
+        gsf_i2 = add_vertex(m, vertex(vec3(gsf_bx, gsf_by, gsf_tb), gsf_nm, vec2(1.0, 1.0)));
+        gsf_i3 = add_vertex(m, vertex(vec3(gsf_ax, gsf_ay, gsf_ta), gsf_nm, vec2(0.0, 1.0)));
+        if gsf_ta <= gsf_fa { add_triangle(m, gsf_i0, gsf_i1, gsf_i2); continue; }
+        if gsf_tb <= gsf_fb { add_triangle(m, gsf_i0, gsf_i1, gsf_i3); continue; }
         add_quad(m, gsf_i0, gsf_i1, gsf_i2, gsf_i3);
     }
 }
@@ -279,8 +418,9 @@ pub fn ground_chunk_mesh(m: Mesh, pal: vector<GroundType>, pw: PaintedWorld,
             gcm_r = gcm_o.r + gcm_dr;
             if hex_surface_index(pal, pw, hl, gcm_q, gcm_r) != kind { continue; }
             if !mesh_hex_drawn(pal, pw, hl, gcm_q, gcm_r) { continue; }
-            ground_top_face(m, pal, pw, hl, gcm_q, gcm_r);
-            ground_side_faces(m, pal, pw, hl, gcm_q, gcm_r);
+            gcm_s = hex_shape(pal, pw, hl, gcm_q, gcm_r);
+            top_face(m, gcm_s, gcm_q, gcm_r);
+            side_faces(m, gcm_s, gcm_q, gcm_r);
         }
     }
 }

@@ -1,0 +1,171 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 W4 — ground drawn as slopes where the vehicle can drive and as
+// faces where it cannot.
+
+#cwd
+
+use dryopea;
+use ground_mesh::*;
+use height::*;
+use lattice::*;
+use mesh3d::*;
+use painted::*;
+use palette::*;
+use passable::*;
+use render_camera::*;
+
+const PALETTE: text = "examples/palette.json";
+const REACH: integer = 5;
+
+fn u(n: integer) -> u8 { n as u8? ?? 0 }
+
+// Uneven ground: gentle, steep and level steps side by side, a wall on it.
+fn rough(pal: vector<GroundType>) -> PaintedWorld {
+    rg = painted_empty();
+    for rg_r in -REACH..=REACH { for rg_q in -REACH..=REACH {
+        paint(rg, rg_q, rg_r, u(5));
+        rg_n = ((rg_q + 20) * 7919 + (rg_r + 20) * 104729) % 97;
+        rg_z = 2.0 + 0.09 * (rg_q as float) + (if rg_n > 80 { 1.5 } else { 0.004 * (rg_n as float) });
+        assert(level_set(rg, rg_q, rg_r, rg_z) == "", "ground takes a level");
+    } }
+    paint(rg, 1, 1, u(9));
+    assert(hex_height(pal, rg, height_layer_empty(), 1, 1) > 4.0, "the wall stands");
+    rg
+}
+
+#test
+fn test_a_corner_knows_its_two_neighbours() {
+    for tc_i in 0..6 {
+        tc_d = corner_dirs(tc_i);
+        for tc_e in [tc_d.0, tc_d.1] {
+            tc_c = lat_edge_corners(tc_e);
+            assert(tc_c.0 == tc_i || tc_c.1 == tc_i, "edge {tc_e} ends at corner {tc_i}");
+        }
+        assert(tc_d.0 != tc_d.1, "two different ones at corner {tc_i}");
+    }
+}
+
+#test
+fn test_a_drivable_step_is_shared_and_a_steeper_one_is_not() {
+    assert(corner_height(1.0, 1.3, 1.3) == corner_height(1.3, 1.3, 1.0), "one height, whoever asks");
+    assert(abs(corner_height(0.0, 0.3, 0.3) - 0.2) < 0.000001, "the mean of three joined");
+    assert(corner_height(0.0, 3.0, 3.0) == 0.0, "a wall leaves the ground level");
+    assert(corner_height(3.0, 0.0, 0.0) == 3.0, "and the ground leaves the wall level");
+    // 0 and 0.6 are too far apart, and 0.3 between them joins both.
+    assert(abs(corner_height(0.0, 0.3, 0.6) - 0.3) < 0.000001, "joined through the third");
+}
+
+// Seal the surface: every edge of every triangle must be met by another
+// running the other way, except round the rim of what was meshed.
+#test
+fn test_the_ground_has_no_cracks() {
+    tn_pal = load_palette(PALETTE);
+    tn_pw  = rough(tn_pal);
+    tn_hl  = height_layer_empty();
+    tn_m   = mesh("rough");
+    for tn_r in -3..=3 { for tn_q in -3..=3 {
+        ground_top_face(tn_m, tn_pal, tn_pw, tn_hl, tn_q, tn_r);
+    } }
+    // Faces of the ring outside too: a step up from inside belongs to them.
+    for tn_r2 in -4..=4 { for tn_q2 in -4..=4 { ground_side_faces(tn_m, tn_pal, tn_pw, tn_hl, tn_q2, tn_r2); } }
+
+    // A crack is a gap in height above a rim point: gather the heights the
+    // faces cover there and compare with those the tops leave open.
+    tn_open = 0.0; tn_faces = 0.0; tn_split = 0;
+    for tn_r3 in -3..=3 { for tn_q3 in -3..=3 {
+        tn_s = hex_shape(tn_pal, tn_pw, tn_hl, tn_q3, tn_r3);
+        for tn_d in 0..6 {
+            tn_n = lat_neighbour(Hex { q: tn_q3, r: tn_r3 }, tn_d);
+            tn_o = hex_shape(tn_pal, tn_pw, tn_hl, tn_n.q, tn_n.r);
+            if tn_s.h <= tn_o.h { continue; }
+            tn_e = lat_edge_corners(tn_d);
+            tn_b = lat_edge_corners((tn_d + 3) % 6);
+            tn_ga = shape_corner(tn_s, tn_e.0) - shape_corner(tn_o, tn_b.1);
+            tn_gb = shape_corner(tn_s, tn_e.1) - shape_corner(tn_o, tn_b.0);
+            assert(tn_ga >= 0.0 && tn_gb >= 0.0, "the higher hex is higher along the whole edge");
+            tn_open += (tn_ga + tn_gb) / 2.0 * 0.75;
+            if tn_ga + tn_gb > 0.0 { tn_split += 1; }
+            tn_m2 = mesh("one");
+            ground_side_faces(tn_m2, tn_pal, tn_pw, tn_hl, tn_q3, tn_r3);
+            if tn_d == 0 || !counted(tn_pal, tn_pw, tn_hl, tn_q3, tn_r3, tn_d) { tn_faces += side_area(tn_m2); }
+        }
+    } }
+    assert(tn_split > 10, "the ground has faces to check: {tn_split}");
+    assert(abs(tn_open - tn_faces) < 0.0001, "the faces fill {tn_faces:6.4} m2 of {tn_open:6.4} left open");
+}
+
+// Is an earlier direction of this hex already a step down?  Then its faces
+// have been counted.
+fn counted(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+           q: integer, r: integer, d: integer) -> boolean {
+    ct_h = hex_height(pal, pw, hl, q, r);
+    for ct_d in 0..d {
+        ct_n = lat_neighbour(Hex { q: q, r: r }, ct_d);
+        if ct_h > hex_height(pal, pw, hl, ct_n.q, ct_n.r) { return true; }
+    }
+    false
+}
+
+fn side_area(m: Mesh) -> float {
+    sa = 0.0;
+    sa_f = mesh_to_floats(m);
+    for sa_t in 0..(len(sa_f) / 18)? {
+        sa_p: vector<Vec3> = [];
+        for sa_i in 0..3 {
+            sa_k = sa_t * 18 + sa_i * 6;
+            sa_p += [vec3((sa_f[sa_k] ?? 0.0f) as float, (sa_f[sa_k + 1] ?? 0.0f) as float, (sa_f[sa_k + 2] ?? 0.0f) as float)];
+        }
+        sa_c = cross(sub3(sa_p[1]?, sa_p[0]?), sub3(sa_p[2]?, sa_p[0]?));
+        sa += sqrt(sa_c.x * sa_c.x + sa_c.y * sa_c.y + sa_c.z * sa_c.z)? / 2.0;
+    }
+    sa
+}
+
+#test
+fn test_the_middle_of_a_hex_is_drawn_where_the_game_has_it() {
+    tm_pal = load_palette(PALETTE);
+    tm_pw  = rough(tm_pal);
+    tm_hl  = height_layer_empty();
+    for tm_r in -3..=3 { for tm_q in -3..=3 {
+        tm_c = lat_to_world(Hex { q: tm_q, r: tm_r }, 0.0);
+        tm_h = hex_height(tm_pal, tm_pw, tm_hl, tm_q, tm_r);
+        tm_g = ground_surface_at(tm_pal, tm_pw, tm_hl, tm_q, tm_r, tm_c.x, tm_c.y);
+        assert(abs(tm_g - tm_h) < 0.000001, "({tm_q}, {tm_r}) drawn at {tm_g:5.3}, played at {tm_h:5.3}");
+        tm_s = hex_shape(tm_pal, tm_pw, tm_hl, tm_q, tm_r);
+        for tm_i in 0..6 {
+            tm_o = lat_corner_offset(tm_i);
+            tm_z = ground_surface_at(tm_pal, tm_pw, tm_hl, tm_q, tm_r, tm_c.x + tm_o.0 * 0.999999, tm_c.y - tm_o.1 * 0.999999);
+            assert(abs(tm_z - shape_corner(tm_s, tm_i)) < 0.0001, "and a rider at corner {tm_i} stands on it");
+        }
+    } }
+}
+
+// An even slope is drawn as one plane, lit as one plane.
+#test
+fn test_an_even_slope_is_one_plane() {
+    te_pal = load_palette(PALETTE);
+    te_pw  = painted_empty();
+    for te_r in -3..=3 { for te_q in -3..=3 {
+        paint(te_pw, te_q, te_r, u(5));
+        te_c = lat_to_world(Hex { q: te_q, r: te_r }, 0.0);
+        assert(level_set(te_pw, te_q, te_r, 5.0 + 0.1 * te_c.x + 0.15 * te_c.y) == "", "level");
+    } }
+    te_m = mesh("slope");
+    ground_top_face(te_m, te_pal, te_pw, height_layer_empty(), 0, 0);
+    ground_side_faces(te_m, te_pal, te_pw, height_layer_empty(), 0, 0);
+    te_f = mesh_to_floats(te_m);
+    assert(len(te_f) == 6 * 18, "six triangles and no face: {len(te_f)}");
+    te_up = normalize3(vec3(-0.1, -0.15, 1.0));
+    for te_i in 0..(len(te_f) / 6)? {
+        te_x = (te_f[te_i * 6] ?? 0.0f) as float;
+        te_y = (te_f[te_i * 6 + 1] ?? 0.0f) as float;
+        te_z = (te_f[te_i * 6 + 2] ?? 0.0f) as float;
+        // Heights are kept in steps of 1/256 m.
+        assert(abs(te_z - (5.0 + 0.1 * te_x + 0.15 * te_y)) < 0.005, "on the plane: {te_z:6.4}");
+        te_nx = (te_f[te_i * 6 + 3] ?? 0.0f) as float;
+        te_ny = (te_f[te_i * 6 + 4] ?? 0.0f) as float;
+        assert(abs(te_nx - te_up.x) < 0.01 && abs(te_ny - te_up.y) < 0.01, "facing its way: ({te_nx:5.3}, {te_ny:5.3})");
+    }
+}

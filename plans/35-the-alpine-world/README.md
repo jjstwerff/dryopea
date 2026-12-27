@@ -12,7 +12,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 **OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
 set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
 height of its own, and so are W2 and W5: `make play WORLD=1`
-is a seeded world to ride through.  W4, smooth ground, is next.**  The vehicle is
+is a seeded world to ride through.  W4 draws its ground as slopes.  W3, the
+triangles with their cliffs, is next.**  The vehicle is
 still the box quadcopter of `cat_hover_unit`.
 
 ### Handoff, 2026-12-27
@@ -26,6 +27,7 @@ turn, Shift boosts, Esc leaves.  Any whole number is a world.
 | The seeded world and the patch that follows the vehicle (W2, W5) | `src/land.loft` |
 | Smooth riding: a place and a heading of its own | `src/ride.loft` |
 | Sun, haze, far land, sea | `src/land_view.loft` |
+| Slopes and faces (W4) | `src/ground_mesh.loft` § `corner_height` |
 
 Seen working: rides of 15 s through six seeds, from a test driver under a software
 display.  The game window itself opens on world 1 and draws it: 98 s to compile the first
@@ -34,7 +36,7 @@ failures, both counts of verbs or scenarios, updated since.  On `f848776` all th
 gates are green: 1871 tests, 79 scenarios, 3 GL fixtures.  **Not verified yet**:
 how the ride FEELS under a hand.
 
-Next, in order: W4 (smooth ground); W3 (steep slopes as cliff faces); then B1, which
+Next, in order: W3 (steep slopes as cliff faces); then B1, which
 must also keep what the player built when it goes out of reach.
 
 ⚠ `LOFT_PER_FILE=0` is set in the Makefile and both validate scripts because of
@@ -219,7 +221,7 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 | **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | **In the game**; `tests/35_w5_the_ride.loft` compares two builds of a seed.  The bands and the lake count are not checked |
 | **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Open |
 | **W3t** — the great trees: wooded forms, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
-| **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Open |
+| **W4** — the ground drawn smooth: shared corner heights, and faces where it is too steep | H | `tests/35_w4_the_smooth_ground.loft`: no cracks, and mesh and simulation agree on height.  No GL fixture: the sun breaks the gate's exact colours | **Done**; stone rushes move to W3 |
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
 | **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | **Done on stepped ground**, ahead of W4: the window is followed in `tests/35_w5_the_ride.loft`, not in a `.keys` file |
 | **B1** — basic base building on that ground: order walls and towers from the vehicle, seen in 3-D | M | a base built on a slope in a `.keys` scenario; its walls stand on the hill | Open |
@@ -232,6 +234,13 @@ one, painting keeps it, and maps save it.  It is stored in steps of 1/256 m: wit
 heights taken as they come, rounding made a 3 m wall unclimbable for an insect at
 60 of 29 999 altitudes tried.  ⚠ Robots with no way up stand at a cliff's foot for
 ever, as they do at sea, so W3 must give every cliff a way up.
+
+**What W4 settled**  (`@X370`, `@M101`).  A step the vehicle can drive is drawn as a
+slope, a steeper one as a face, and the rider follows the drawn surface.  It is
+dryopea's mesher and not `hex_ground`'s, which averages every corner over all its
+cells and would lean walls and cliffs into ramps; a joining rule there would let it
+go.  Flat maps draw as before: the older mesh tests and the 3 GL fixtures did not move.
+⚠ A mountainside steeper than 17° is still a stair of hexes: that is what W3 replaces.
 
 ⚠ **V2 meets `@X074`**: entities are drawn in one flat colour per class, which is
 what lets the GL gate classify every pixel.  The bike has a body, glass, a seat,

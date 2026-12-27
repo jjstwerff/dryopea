@@ -21,12 +21,13 @@ use height::*;
 use passable::*;
 use vehicle::*;
 use render_camera::*;
+use ground_mesh::*;
 use mesh3d::*;
 use fixstep::*;
 
 pub const RIDE_TURN_DEGREES: float = 110.0;  // a second, at full lock
 const RIDE_EASE:  float = 3.0;               // how fast speed takes hold
-const RIDE_LIFT:  float = 7.0;               // how fast it follows the ground up and down
+const RIDE_LIFT:  float = 12.0;              // how fast it follows the ground up and down
 const RIDE_STRIDE: float = 0.35;             // metres; under half a hex, so no hex is jumped
 
 // Where the rider is, in the camera's frame: x east, y NORTH, z up.
@@ -89,7 +90,7 @@ pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorl
             break;
         }
     }
-    rd.z = approach(rd.z, hex_height(pal, pw, hl, v.q, v.r), RIDE_LIFT, dt);
+    rd.z = approach(rd.z, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y), RIDE_LIFT, dt);
 }
 
 // Move by (dx, dy) if the ground there may be entered.

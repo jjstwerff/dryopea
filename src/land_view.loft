@@ -55,11 +55,23 @@ uniform vec3 uSky;
 uniform vec3 uHole;
 uniform float uHaze;
 out vec4 FragColor;
+float spot(vec2 p) {{ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }}
+float patches(vec2 p) {{
+    vec2 i = floor(p);
+    vec2 f = smoothstep(0.0, 1.0, p - i);
+    return mix(mix(spot(i), spot(i + vec2(1.0, 0.0)), f.x),
+               mix(spot(i + vec2(0.0, 1.0)), spot(i + vec2(1.0, 1.0)), f.x), f.y);
+}}
 void main() {{
     if (distance(vPos.xy, uHole.xy) < uHole.z) discard;
     float sun = max(dot(normalize(vNormal), normalize(vec3(-0.45, 0.35, 0.8))), 0.0);
     float d = distance(vPos, uEye) / uHaze;
-    FragColor = vec4(mix(uColor * (0.5 + 0.55 * sun), uSky, 1.0 - exp(-d * d)), 1.0);
+    // Mottled, so the eye can tell how fast the ground goes by; it fades
+    // with distance, where it would only shimmer.
+    vec2 g = mod(vPos.xy, 4096.0);
+    float m = 0.6 * patches(g * 0.45) + 0.4 * patches(g * 2.1) - 0.5;
+    vec3 ground = uColor * (1.0 + 0.38 * m * exp(-d * 5.0));
+    FragColor = vec4(mix(ground * (0.5 + 0.55 * sun), uSky, 1.0 - exp(-d * d)), 1.0);
 }}
 `;
 
