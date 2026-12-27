@@ -1,0 +1,315 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Probe W0b (plans/35): the editable triangle set (`triangles/*.json`), checked, turned onto a world,
+// and its biomes contested so no border runs along a triangle's side.
+#cwd
+use hex_grid;
+use hex_terrain;
+use coarse::*;
+
+struct Biome { name: text, rank: integer, creep: float, ground: text, faces: boolean, trunks: boolean }
+struct Pt { b: float, c: float }
+// A cliff face or a trunk: from a side to a side (or "" — it ends inside), through `via`; a face's
+// `gap` is the part of its length that is the way up.
+struct Way { from: text, to: text, via: vector<Pt>, gap: vector<float> }
+struct Layout { name: text, weight: integer, ways: vector<Way> }
+struct Kind { name: text }
+
+const SIDE_NAMES = ["AB", "AC", "BC"];
+// The six ways a triangle is laid: three turns, and each mirrored.
+const TURNS = [0, 1, 2, 1, 2, 0, 2, 0, 1, 0, 2, 1, 2, 1, 0, 1, 0, 2];
+const FACE_DROP = 461.9;            // metres over a side: 0.4 m a hex, 17 degrees
+const FACE_HALF = 30.0;             // drawn half-widths, metres of map
+const TRUNK_HALF = 75.0;            // ten hexes at 15 m a hex
+const TRUNK_SHARE = 0.25;
+const SWIRL = 900.0;                // metres a border may be carried off, at the noise's full swing
+const RIVER = 1;
+
+fn side_bit(name: text) -> integer { if name == "AB" { 1 } else if name == "AC" { 2 } else if name == "BC" { 4 } else { 0 } }
+
+fn crosses(l: const Layout) -> integer {
+  m = 0;
+  for w in l.ways { m = m | side_bit(w.from) | side_bit(w.to); }
+  m
+}
+
+// The mask of sides `m`, of a triangle whose corners are taken in turn `t`.
+fn turned(m: integer, t: integer) -> integer {
+  out = 0;
+  for k in 0..3 {
+    if m & (1 << k) != 0 {
+      a = TURNS[t * 3 + (if k == 2 { 1 } else { 0 })] ?? 0;
+      b = TURNS[t * 3 + (if k == 0 { 1 } else { 2 })] ?? 0;
+      out = out | (1 << (a + b - 1));
+    }
+  }
+  out
+}
+
+fn way_fault(l: const Layout, w: const Way, face: boolean) -> text {
+  if side_bit(w.from) == 0 { return "{l.name}: a way starts on side '{w.from}', not AB, AC or BC"; }
+  if w.to != "" && side_bit(w.to) == 0 { return "{l.name}: a way ends on side '{w.to}'"; }
+  if len(w.via) == 0 { return "{l.name}: a way has no points inside"; }
+  for p in w.via {
+    if p.b <= 0.02 || p.c <= 0.02 || p.b + p.c >= 0.98 { return "{l.name}: point ({p.b}, {p.c}) is not inside the triangle"; }
+  }
+  if face && w.to != "" && len(w.gap) != 2 { return "{l.name}: a face from side to side seals the ground above it: give it a gap"; }
+  ""
+}
+
+fn set_fault(bs: const vector<Biome>, faces: const vector<Layout>, trunks: const vector<Layout>, kinds: const vector<Kind>) -> text {
+  for b in bs {
+    n = 0;
+    for o in bs { if o.rank == b.rank { n += 1; } }
+    if n != 1 { return "{b.name}: rank {b.rank} is given twice, so neither wins"; }
+    known = false;
+    for k in kinds { if k.name == b.ground { known = true; } }
+    if !known { return "{b.name}: ground '{b.ground}' is not in the palette"; }
+    if b.creep < 0.0 || b.creep > 0.3 { return "{b.name}: creep {b.creep} is not 0 .. 0.3 of a side"; }
+  }
+  for l in faces { for w in l.ways { f = way_fault(l, w, true); if f != "" { return f; } } }
+  for l in trunks { for w in l.ways { f = way_fault(l, w, false); if f != "" { return f; } } }
+  // cliffs face uphill, so they are drawn A lowest, C highest: AC, the steepest side, always has one
+  for m in [2, 3, 6, 7] {
+    n = 0;
+    for l in faces { if crosses(l) == m { n += 1; } }
+    if n == 0 { return "no cliff layout crosses sides {m}"; }
+  }
+  for m in 1..8 {
+    n = 0;
+    for l in trunks { for t in 0..6 { if turned(crosses(l), t) == m { n += 1; } } }
+    if n == 0 { return "no trunk layout can be turned to cross sides {m}"; }
+  }
+  ""
+}
+
+struct World { t: hex_terrain::Terrain, p: hex_terrain::TerrainParams, seed: integer, tri: vector<integer>,
+  rivers: vector<hex_terrain::TerrainRiver> }
+
+fn corners(c: integer, r: integer, k: integer) -> vector<integer> {
+  (ac, ar) = hex_grid::hex_neighbor(c, r, k);
+  (bc, br) = hex_grid::hex_neighbor(c, r, k + 1);
+  [c, r, ac, ar, bc, br]
+}
+
+// The triangle's biome, as its place in biomes.json.
+fn tri_biome(w: World, cs: const vector<integer>, dry: boolean = false) -> integer {
+  lakes = 0;
+  for k in 0..3 {
+    c = cs[k * 2] ?? 0;
+    r = cs[k * 2 + 1] ?? 0;
+    if c >= 0 && r >= 0 && c < NX && r < NY && (w.t.tr_mat[r * NX + c] ?? 0) == LAKE { lakes += 1; }
+  }
+  if lakes >= 2 { return 5; }
+  [0, 7, 2, 1, 3, 4, 6, 8][biome(w.t, w.p, cs, dry)] ?? 8
+}
+
+fn seg_dist(x: float, y: float, ax: float, ay: float, bx: float, by: float) -> (float, float) {
+  dx = bx - ax;
+  dy = by - ay;
+  u = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy) ?? 0.0, 0.0, 1.0);
+  ex = ax + u * dx - x;
+  ey = ay + u * dy - y;
+  (sqrt(ex * ex + ey * ey)?, u)
+}
+
+// How far (x, y) lies outside the triangle of these three centres (0 inside).
+fn tri_dist(p: hex_terrain::TerrainParams, cs: const vector<integer>, x: float, y: float) -> float {
+  (ax, ay) = hex_terrain::terrain_center(p, cs[0]?, cs[1]?);
+  (bx, by) = hex_terrain::terrain_center(p, cs[2]?, cs[3]?);
+  (cx, cy) = hex_terrain::terrain_center(p, cs[4]?, cs[5]?);
+  s1 = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  s2 = (cx - bx) * (y - by) - (cy - by) * (x - bx);
+  s3 = (ax - cx) * (y - cy) - (ay - cy) * (x - cx);
+  if (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0) { return 0.0; }
+  (d1, _) = seg_dist(x, y, ax, ay, bx, by);
+  (d2, _) = seg_dist(x, y, bx, by, cx, cy);
+  (d3, _) = seg_dist(x, y, cx, cy, ax, ay);
+  min(d1, min(d2, d3))
+}
+
+// How far (x, y) lies from the nearest river's course.
+fn river_dist(w: World, x: float, y: float) -> float {
+  best = 1.0e9;
+  for rv in w.rivers {
+    // a piece lies within a tile or two of its start, so a far start is a far piece
+    if len(rv.rv_x) == 0 || abs(rv.rv_x[0] - x) > 3.0 * TILE || abs(rv.rv_y[0] - y) > 3.0 * TILE { continue; }
+    for i in 0..len(rv.rv_x) {
+      dx = rv.rv_x[i] - x;
+      dy = rv.rv_y[i] - y;
+      best = min(best, dx * dx + dy * dy);
+    }
+  }
+  sqrt(best)?
+}
+
+// THE CONTEST: of the triangles that reach (x, y), the biome of highest rank.  Each reaches past its
+// sides by its `creep`, more or less as a noise of the PLACE says; and the place itself is swirled.
+// A river's land is not a triangle's at all: it lies along the river's own curve, `creep` to each side.
+// Read from the point alone, so both sides of any border, and any two windows, answer the same.
+fn contest(w: World, bs: const vector<Biome>, x: float, y: float) -> integer {
+  sx = x + SWIRL * hex_terrain::terrain_fbm(w.seed, x, y, 1700.0, 4, 41);
+  sy = y + SWIRL * hex_terrain::terrain_fbm(w.seed, x, y, 1700.0, 4, 42);
+  far = 0.6 + 0.8 * hex_terrain::terrain_fbm(w.seed, x, y, 700.0, 3, 43);
+  r0 = floor(sy / (TILE * 0.8660254)) as integer;
+  c0 = floor(sx / TILE) as integer;
+  best = 8;
+  rank = -1;
+  if river_dist(w, x, y) < bs[RIVER]!.creep * TILE * max(0.25, far) { best = RIVER; rank = bs[RIVER]!.rank; }
+  for r in r0 - 1..=r0 + 1 {
+    for c in c0 - 2..=c0 + 2 {
+      if r < 0 || c < 0 || r >= NY || c >= NX { continue; }
+      for k in 0..2 {
+        b = w.tri[(r * NX + c) * 2 + k] ?? 0;
+        if (bs[b]!.rank) <= rank { continue; }
+        d = tri_dist(w.p, corners(c, r, k), sx, sy);
+        if d <= bs[b]!.creep * TILE * max(0.1, far) { best = b; rank = bs[b]!.rank; }
+      }
+    }
+  }
+  best
+}
+
+// What a side holds is the SIDE's: a hash of its two cells, the lower first, so both triangles agree.
+fn side_hash(w: World, a: integer, b: integer, ch: integer) -> float {
+  hex_terrain::terrain_hash01(w.seed, min(a, b), max(a, b), ch)
+}
+
+// 1 a cliff face, 2 a trunk, 3 a face's way up, 0 none, at (x, y).
+fn feature(w: World, bs: const vector<Biome>, faces: const vector<Layout>, trunks: const vector<Layout>, x: float, y: float) -> integer {
+  cs = holding(w.p, x, y);
+  ids: vector<integer> = [for k in 0..3 { (cs[k * 2 + 1] ?? 0) * NX + (cs[k * 2] ?? 0) }];
+  hs: vector<float> = [for k in 0..3 { max(0.0, cell_h(w.t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0)) }];
+  // turned uphill: `up` holds the corners lowest first, a tie by the cell's number
+  up: vector<integer> = [0, 1, 2];
+  for i in 0..2 { for j in 0..2 - i {
+    a = up[j]?;
+    b = up[j + 1]?;
+    if hs[a]? > hs[b]? || (hs[a]? == hs[b]? && ids[a]? > ids[b]?) { up[j] = b; up[j + 1] = a; }
+  } }
+  xs: vector<float> = [];
+  ys: vector<float> = [];
+  for k in 0..3 {
+    (px, py) = hex_terrain::terrain_center(w.p, cs[up[k]? * 2]?, cs[up[k]? * 2 + 1]?);
+    xs += [px];
+    ys += [py];
+  }
+  b = bs[tri_biome(w, cs)]!;
+  steep = 0;
+  wooded = 0;
+  for k in 0..3 {
+    i = up[if k == 2 { 1 } else { 0 }]?;
+    j = up[if k == 0 { 1 } else { 2 }]?;
+    if abs(hs[i]? - hs[j]?) > FACE_DROP { steep = steep | (1 << k); }
+    lo = min(hs[i]?, hs[j]?);
+    hi = max(hs[i]?, hs[j]?);
+    if lo > 5.0 && hi < 2300.0 && side_hash(w, ids[i]?, ids[j]?, 52) < TRUNK_SHARE { wooded = wooded | (1 << k); }
+  }
+  pick = hex_terrain::terrain_hash01(w.seed, ids[0]? + ids[1]? + ids[2]?, ids[0]? * ids[1]? + ids[1]? * ids[2]? + ids[0]? * ids[2]?, 60);
+  if wooded != 0 && b.trunks {
+    got = laid(w, trunks, wooded, true, pick, xs, ys, [for k in 0..3 { ids[up[k]?]? }], x, y);
+    if got > 0 { return 2; }
+  }
+  if steep & 2 != 0 && b.faces {
+    return laid(w, faces, steep, false, pick, xs, ys, [for k in 0..3 { ids[up[k]?]? }], x, y);
+  }
+  0
+}
+
+// The layout for these crossed sides laid on the triangle, asked at (x, y): 0 clear of it, 1 on it, 3
+// in its gap.  Of all variants, and of all turns when it may turn freely, `pick` takes one.
+fn laid(w: World, ls: const vector<Layout>, sides: integer, free: boolean, pick: float, xs: const vector<float>, ys: const vector<float>, ids: const vector<integer>, x: float, y: float) -> integer {
+  fit: vector<integer> = [];
+  for l in ls {
+    for t in 0..(if free { 6 } else { 1 }) {
+      if turned(crosses(l), t) == sides { for _ in 0..l.weight { fit += [l#index * 6 + t]; } }
+    }
+  }
+  if len(fit) == 0 { return 0; }
+  one = fit[min(len(fit) - 1, floor(pick * (len(fit) as float)) as integer)] ?? 0;
+  t = one % 6;
+  half = if free { TRUNK_HALF } else { FACE_HALF };
+  for way in ls[(one / 6)?]!.ways {
+    px: vector<float> = [];
+    py: vector<float> = [];
+    (fx, fy) = side_point(w, side_bit(way.from), t, free, xs, ys, ids);
+    px += [fx];
+    py += [fy];
+    for v in way.via {
+      a = 1.0 - v.b - v.c;
+      i0 = TURNS[t * 3] ?? 0;
+      i1 = TURNS[t * 3 + 1] ?? 0;
+      i2 = TURNS[t * 3 + 2] ?? 0;
+      px += [a * xs[i0]? + v.b * xs[i1]? + v.c * xs[i2]?];
+      py += [a * ys[i0]? + v.b * ys[i1]? + v.c * ys[i2]?];
+    }
+    if way.to != "" {
+      (tx, ty) = side_point(w, side_bit(way.to), t, free, xs, ys, ids);
+      px += [tx];
+      py += [ty];
+    }
+    n = len(px) - 1;
+    for i in 0..n {
+      (d, u) = seg_dist(x, y, px[i]?, py[i]?, px[i + 1]?, py[i + 1]?);
+      along = (((i as float) + u) / (n as float))?;
+      thin = if free && way.to == "" { 1.0 - 0.45 * along } else { 1.0 };
+      if d < half * thin {
+        if len(way.gap) == 2 && along >= way.gap[0]? && along <= way.gap[1]? { return 3; }
+        return 1;
+      }
+    }
+  }
+  0
+}
+
+// Where a side is crossed: the side's own point, off its middle by its hash.
+fn side_point(w: World, bit: integer, t: integer, free: boolean, xs: const vector<float>, ys: const vector<float>, ids: const vector<integer>) -> (float, float) {
+  k = if bit == 4 { 2 } else { bit - 1 };
+  i = TURNS[t * 3 + (if k == 2 { 1 } else { 0 })] ?? 0;
+  j = TURNS[t * 3 + (if k == 0 { 1 } else { 2 })] ?? 0;
+  lo = if ids[i]? < ids[j]? { i } else { j };
+  hi = i + j - lo;
+  u = 0.35 + 0.3 * side_hash(w, ids[i]?, ids[j]?, if free { 53 } else { 54 });
+  (xs[lo]? + u * (xs[hi]? - xs[lo]?), ys[lo]? + u * (ys[hi]? - ys[lo]?))
+}
+
+fn main(args: vector<text>) {
+  seed = (args[0] ?? "1") as integer ?? 1;
+  dir = args[2] ?? "../../triangles";
+  bs = file("{dir}/biomes.json").content()? as vector<Biome>;
+  faces = file("{dir}/faces.json").content()? as vector<Layout>;
+  trunks = file("{dir}/trunks.json").content()? as vector<Layout>;
+  kinds = file("../../examples/palette.json").content()? as vector<Kind>;
+  why = set_fault(bs, faces, trunks, kinds);
+  if why != "" || len(bs) != 9 { println("REFUSED: {why}"); return; }
+  println("the set: {len(bs)} biomes, {len(faces)} cliff and {len(trunks)} trunk layouts, no fault");
+  if (args[1] ?? "") == "" { return; }
+  p = hex_terrain::terrain_params(seed, TILE);
+  t = make(p, seed);
+  hex_terrain::terrain_hydrology(t, p, LAKE);
+  w = World { t: t, p: p, seed: seed, tri: [], rivers: [] };
+  for r in 0..NY { for c in 0..NX { for k in 0..2 { w.tri += [tri_biome(w, corners(c, r, k), true)]; } } }
+  types = [
+    hex_terrain::TerrainType { tt_key: "sea", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
+    hex_terrain::TerrainType { tt_key: "lake", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
+    hex_terrain::TerrainType { tt_key: "plain", tt_rise: 6.0, tt_steep: 2.5, tt_wet: false },
+    hex_terrain::TerrainType { tt_key: "hill", tt_rise: 40.0, tt_steep: 14.0, tt_wet: false },
+    hex_terrain::TerrainType { tt_key: "mountain", tt_rise: 220.0, tt_steep: 60.0, tt_wet: false }
+  ];
+  hex_terrain::terrain_relief_pass(w.t, types, p);
+  w.rivers = hex_terrain::terrain_rivers(w.t, types, p);
+  out = "";
+  n = 240;
+  span = 15000.0;
+  x0 = (args[3] ?? "20000") as float ?? 20000.0;
+  y0 = (args[4] ?? "20000") as float ?? 20000.0;
+  for iy in 0..n {
+    for ix in 0..n {
+      x = x0 + (span * (ix as float) / (n as float))?;
+      y = y0 + (span * (iy as float) / (n as float))?;
+      out += "{tri_biome(w, holding(p, x, y))} {contest(w, bs, x, y)} {feature(w, bs, faces, trunks, x, y)}\n";
+    }
+  }
+  _ = file(args[1] ?? "").write(out);
+}

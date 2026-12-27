@@ -1,0 +1,134 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// The coarse world both of the probe's programs read: its heights, and which biome each triangle is.
+use hex_grid;
+use hex_terrain;
+
+pub const NX = 40;
+pub const NY = 40;
+pub const TILE = 1500.0;
+pub const HEX_PITCH = 1.299038;       // dryopea's centre-to-centre, metres
+pub const MAP_HEXES = 65;             // the_flats_04
+
+pub const SEA = 0;
+pub const LAKE = 1;
+pub const PLAIN = 2;
+pub const HILL = 3;
+pub const MOUNT = 4;
+
+// The triangle biomes: the owner's five, and the three a world with an ocean also needs.
+pub const B_NAMES = ["ocean", "coast", "ice", "river land", "stone rush", "mountain meadow", "hill side", "plain"];
+
+// Every 5th percentile of the Ortler's 6400 EU-DEM heights (crawler `ortlerdata.loft`), metres.
+pub fn ortler_quantiles() -> vector<float> {
+  [187.0, 562.0, 872.0, 1101.0, 1301.0, 1470.0, 1614.0, 1739.0, 1856.0, 1959.0, 2070.0,
+   2153.0, 2245.0, 2332.0, 2418.0, 2502.0, 2592.0, 2686.0, 2797.0, 2964.0, 3932.0]
+}
+
+// Rank `u` (0..1) to a height: the lowest 35% ocean, the next 30% lowland and hills, the top 35%
+// the Ortler's hypsometric curve.
+pub fn height_of(u: float, qs: const vector<float>) -> float {
+  if u < 0.35 { return -180.0 * (0.35 - u) / 0.35; }
+  if u < 0.65 { return 10.0 + 550.0 * (u - 0.35) / 0.30; }
+  p = (u - 0.65) / 0.35 * 20.0;
+  i = min(19, max(0, floor(p) as integer));
+  a = qs[i] ?? 0.0;
+  b = qs[i + 1] ?? 0.0;
+  max(560.0, a + (b - a) * (p - (i as float)))
+}
+
+pub fn make(p: hex_terrain::TerrainParams, seed: integer) -> hex_terrain::Terrain {
+  t = hex_terrain::terrain_new(NX, NY);
+  vals: vector<float> = [];
+  for r in 0..NY {
+    for c in 0..NX {
+      (x, y) = hex_terrain::terrain_center(p, c, r);
+      vals += [hex_terrain::terrain_fbm(seed, x, y, 22000.0, 4, 11)];
+    }
+  }
+  ranked = [for v in vals { v }];
+  ranked.sort();
+  qs = ortler_quantiles();
+  n = len(vals);
+  for i in 0..n {
+    v = vals[i] ?? 0.0;
+    lo = 0;
+    hi = n;
+#bound 20
+    while lo < hi {
+      mid = ((lo + hi) / 2) ?? 0;
+      if (ranked[mid] ?? 0.0) < v { lo = mid + 1; } else { hi = mid; }
+    }
+    h = height_of(((lo as float) / (n as float))?, qs);
+    t.tr_h[i] = h;
+    t.tr_mat[i] = if h < 0.0 { SEA } else if h < 120.0 { PLAIN } else if h < 700.0 { HILL } else { MOUNT };
+  }
+  t
+}
+
+pub fn cell_h(t: const hex_terrain::Terrain, c: integer, r: integer) -> float {
+  if c < 0 || r < 0 || c >= NX || r >= NY { return -180.0; }
+  t.tr_h[r * NX + c] ?? 0.0
+}
+
+pub fn flows(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, c: integer, r: integer, c2: integer, r2: integer) -> boolean {
+  if c < 0 || r < 0 || c >= NX || r >= NY { return false; }
+  i = r * NX + c;
+  d = t.tr_flow[i] ?? -1;
+  if d < 0 || (t.tr_acc[i] ?? 0.0) < p.tp_acc_min { return false; }
+  (nc, nr) = hex_grid::hex_neighbor(c, r, d);
+  nc == c2 && nr == r2
+}
+
+// Whether the triangle holds CLIFF FACES (owner, 2026-12-27: a steep slope is faces, not a tilted
+// surface): it drops more across its side than ground a 0.4 m climb can drive holds (17 degrees).
+// It is asked of every biome, so a river's side is a gorge and a coast's a sea cliff.
+pub fn has_faces(t: const hex_terrain::Terrain, cs: const vector<integer>) -> boolean {
+  h: vector<float> = [for k in 0..3 { max(0.0, cell_h(t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0)) }];
+  max(h[0], max(h[1], h[2])) - min(h[0], min(h[1], h[2])) > 0.4 / HEX_PITCH * TILE
+}
+
+// The biome of the dual triangle of three mutually adjacent cells: read from the coarse map alone.
+// `dry` leaves its river out: the country the river runs through.
+pub fn biome(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, cs: const vector<integer>, dry: boolean = false) -> integer {
+  h: vector<float> = [for k in 0..3 { cell_h(t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0) }];
+  hi = max(h[0], max(h[1], h[2]));
+  lo = min(h[0], min(h[1], h[2]));
+  mean = (h[0] + h[1] + h[2]) / 3.0;
+  if hi <= 0.0 { return 0; }
+  if lo <= 0.0 { return 1; }
+  if mean >= 2970.0 { return 2; }
+  if !dry { for k in 0..3 {
+    j = (k + 1) % 3;
+    a = cs[k * 2] ?? 0; b = cs[k * 2 + 1] ?? 0; c = cs[j * 2] ?? 0; d = cs[j * 2 + 1] ?? 0;
+    if flows(t, p, a, b, c, d) || flows(t, p, c, d, a, b) { return 3; }
+  } }
+  if mean >= 2500.0 { return 4; }
+  if mean >= 2150.0 { return 5; }
+  if hi - lo < 60.0 { return 7; }
+  6
+}
+
+// The three cells whose centres hold (x, y): the nearest three.
+pub fn holding(p: hex_terrain::TerrainParams, x: float, y: float) -> vector<integer> {
+  out: vector<integer> = [];
+  r0 = floor(y / (TILE * 0.8660254)) as integer;
+  c0 = floor(x / TILE) as integer;
+  ds: vector<float> = [];
+  for r in r0 - 1..=r0 + 2 {
+    for c in c0 - 2..=c0 + 2 {
+      (cx, cy) = hex_terrain::terrain_center(p, c, r);
+      d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+      at = len(ds);
+#bound 4
+      while at > 0 && (ds[at - 1] ?? 0.0) > d { at -= 1; }
+      if at < 3 {
+        ds = ds[0..at] + [d] + ds[at..len(ds)];
+        out = out[0..at * 2] + [c, r] + out[at * 2..len(out)];
+        if len(ds) > 3 { ds = ds[0..3]; out = out[0..6]; }
+      }
+    }
+  }
+  out
+}

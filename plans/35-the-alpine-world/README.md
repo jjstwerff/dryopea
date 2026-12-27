@@ -9,7 +9,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 
 ## Status
 
-**OPEN — W0 done 2026-12-27 (`@M099`).  W1 and V1 are next and do not depend
+**OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
+set is in [`triangles/`](../../triangles/README.md).  W1 and V1 are next and do not depend
 on each other.**  Nothing in the game has changed yet: the ground is still
 flat, painted by hand, and the vehicle is still the box quadcopter of
 `cat_hover_unit`.
@@ -31,7 +32,12 @@ current `hex_*` libraries, and driven over in the hoverbike.
    biomes include triangles that hold those faces** (`@X364`).
 5. **It is an alien world: some triangles hold the great trees, whose trunks
    grow horizontally** (`@X366`).
-6. The main vehicle is the one in tile-world-game's house review: the
+6. **The triangles can be edited later**, so they are a set of files, each piece
+   **turned** onto the map: fewer to draw, and room for variants (`@X367`).
+7. **Some biomes win from others and creep into them** — rivers with their curves,
+   mountains and lakes into lowlands — so no triangle's straight side shows
+   (`@X368`).
+8. The main vehicle is the one in tile-world-game's house review: the
    quadcopter with a seat (`@X365`).  Not `parts/vehicle_body.hxw`, which is a
    1930s touring car.
 
@@ -58,7 +64,7 @@ current `hex_*` libraries, and driven over in the hoverbike.
 | The Ortler's heights and landcover bands | ✅ crawler, 80 × 80 cells |
 | Shared corner / side / centre ownership ("contracts") | ✅ crawler `overland.loft` |
 | Talus: rubble at the foot of a face | ✅ crawler `talus.loft` |
-| **A catalogue of triangle biomes** | ❌ crawler has the design and a Python blueprint; its loft code samples per point and has no triangle blocks |
+| **A catalogue of triangle biomes** | ✅ first set in `triangles/`, read only by the probe.  crawler has the design and a Python blueprint; its loft code samples per point and has no triangle blocks |
 | **A ground height in dryopea** | ❌ height comes from the palette kind plus rubble |
 | The hoverbike as data, with its builder | ✅ but in a game's file on an unmerged branch, not in a library |
 
@@ -84,6 +90,28 @@ next 30 % lowland, and the top 35 % follows the Ortler's own height curve.
 ⚠ **What it does not show**: the relief amplitudes are the probe's own guesses,
 and the ground is noisier than the Alps.  No cliff face has been built yet; only
 which triangles need one is known.
+
+## W0b — the set, turned and contested  `@M100`
+
+![Left: straight triangles. Right: contested biomes, with cliffs, their ways up (yellow) and trunks](../../probe/w0/borders.png)
+
+- **The set is three files**: 9 biomes, 8 cliff layouts, 5 trunk layouts.  Turning
+  brings the trunk crossings that must be drawn from seven to three; cliffs need
+  four, because `AC` is always the steepest side.
+- **Borders leave the triangles**: half of a contested border lies more than
+  190-250 m from any straight one, on sides of 1500 m.  16-22 % of the land changed
+  hands.
+- **Creeping alone was not enough.**  The first version moved borders so little that
+  the triangles still showed.  The place itself is now swirled as well, and a
+  river's land follows the river's own course.
+- **Both sides of a border agree by construction**: the winner is read from the
+  point on the map alone, never from the triangle being laid.
+- A broken set is refused by name: equal ranks, a ground the palette lacks, a cliff
+  with no way up, a point outside the triangle.
+
+⚠ The contest decides the **cover**, not the **height**.  Height is continuous
+already; how rough the ground is must be blended across a border by W3.  Ways and
+trunks are still drawn as straight pieces between their points; W3 curves them.
 
 ## The cliff rule  `@X364`
 
@@ -151,11 +179,13 @@ The two tracks are independent.  **W** is the world, **V** the vehicle.
 | Phase | Effort | Verify | Status |
 |---|---|---|---|
 | **W0** — do seeded Ortler worlds hold what was asked? | S | `bash probe/w0/run.sh` | **Done** |
+| **W0b** — the editable set, turned, with contested borders | M | `bash probe/w0/run.sh` | **Done** |
 | **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill | Open |
 | **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | Open |
-| **W3** — the triangle catalogue: five biomes plus ocean and coast, each with a gentle and a faced form | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Blocked on W1, W2 |
+| **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Blocked on W1, W2 |
 | **W3t** — the great trees: wooded forms, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
 | **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes, trunks | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Blocked on W1 |
+| **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
 | **W5** — `make play WORLD=<seed>`: pick, land, drive | M | a `.keys` scenario that lands and drives river to meadow | Blocked on W3t, W4 |
 | **V1** — the hoverbike's builder and file reach dryopea as a shared library | M | built at scale 1 and at dryopea's; equal × scale | Open |
 | **V2** — it replaces `cat_hover_unit` for the player and the crew | MH | a GL fixture; entity pixels still classify with several materials | Blocked on V1 |

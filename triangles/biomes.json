@@ -1,0 +1,11 @@
+[
+  {"name": "ocean",       "rank": 90, "creep": 0.10, "ground": "sea",        "faces": false, "trunks": false},
+  {"name": "river_land",  "rank": 80, "creep": 0.22, "ground": "grass",      "faces": true,  "trunks": true},
+  {"name": "ice",         "rank": 70, "creep": 0.18, "ground": "rock",       "faces": true,  "trunks": false},
+  {"name": "stone_rush",  "rank": 60, "creep": 0.25, "ground": "rock",       "faces": true,  "trunks": false},
+  {"name": "meadow",      "rank": 50, "creep": 0.18, "ground": "grass",      "faces": true,  "trunks": true},
+  {"name": "lake",        "rank": 40, "creep": 0.25, "ground": "water",      "faces": false, "trunks": false},
+  {"name": "hill_side",   "rank": 30, "creep": 0.25, "ground": "hill",       "faces": true,  "trunks": true},
+  {"name": "coast",       "rank": 20, "creep": 0.12, "ground": "sand",       "faces": true,  "trunks": true},
+  {"name": "plain",       "rank": 10, "creep": 0.00, "ground": "grass",      "faces": false, "trunks": true}
+]

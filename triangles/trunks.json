@@ -1,0 +1,8 @@
+[
+  {"name": "crown_rests", "weight": 2, "ways": [{"from": "AB", "to": "", "via": [{"b": 0.38, "c": 0.20}, {"b": 0.30, "c": 0.36}], "gap": []}]},
+  {"name": "curls_back",  "weight": 1, "ways": [{"from": "AB", "to": "", "via": [{"b": 0.40, "c": 0.26}, {"b": 0.24, "c": 0.38}, {"b": 0.18, "c": 0.26}], "gap": []}]},
+  {"name": "lies_across", "weight": 2, "ways": [{"from": "AB", "to": "AC", "via": [{"b": 0.32, "c": 0.20}, {"b": 0.20, "c": 0.34}], "gap": []}]},
+  {"name": "sweeps_wide", "weight": 1, "ways": [{"from": "AB", "to": "AC", "via": [{"b": 0.44, "c": 0.18}, {"b": 0.34, "c": 0.36}, {"b": 0.14, "c": 0.42}], "gap": []}]},
+  {"name": "side_limb",   "weight": 1, "ways": [{"from": "AB", "to": "AC", "via": [{"b": 0.32, "c": 0.22}, {"b": 0.20, "c": 0.34}], "gap": []},
+                                                {"from": "BC", "to": "", "via": [{"b": 0.42, "c": 0.40}, {"b": 0.32, "c": 0.36}], "gap": []}]}
+]
