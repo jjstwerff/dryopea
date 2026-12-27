@@ -37,7 +37,8 @@ gates are green: 1871 tests, 79 scenarios, 3 GL fixtures.  **Not verified yet**:
 how the ride FEELS under a hand.
 
 Next, in order: the library additions U1 to U5 and with them L3 and L5 (§ The land on the
-libraries); W3 (steep slopes as cliff faces); then B1, which must also write what was built to
+libraries); the placing of the triangles in `hex_terrain`
+(P1 to P4, § Placing the triangles); W3 (steep slopes as cliff faces); then B1, which must also write what was built to
 disk: it stays while the game runs and is not read back when a world is opened again.
 
 ⚠ `LOFT_PER_FILE=0` is set in the Makefile and both validate scripts because of
@@ -347,6 +348,86 @@ where one hex joins two that do not join each other, and ours does not.
 - Going over a cliff pushes the vehicle clear of its foot, up to 0.4 m in one frame.
 
 W3 and B1 come after L3: cliffs are made on these tiles, and building needs them kept.
+
+## Placing the triangles, in `hex_terrain`  `@X372`
+
+The owner, 2026-12-27: more rules will come that align the way the trees do, and the
+placement belongs in `hex_terrain`, beside the cells, rivers and noise it reads.
+
+**The invariant.**  *What crosses a side is one record, decided by the side from the
+coarse map alone, and both triangles read it.*  It says which rule crosses there, at
+what point, in what **direction**, how wide and how high.  So nothing laid over a side
+stops or bends there, whichever triangle or window it is seen from.
+
+### What was measured first  `@M103`
+
+The probe keeps only the crossing POINT on the side.  Every side on land of seeds 1 to 4:
+
+| | Sides crossed | Stop dead at the side | Go on, but bend over 30° |
+|---|---|---|---|
+| Trunks | 1758 | 46 | 1104 of 1712 |
+| Cliffs | 1646 | 29 | 1059 of 1556 |
+
+300 sides hold a trunk and a cliff at once, and nothing says which gives way.  So
+three things are added to the record: the direction, the consent of BOTH triangles'
+biomes, and an order between rules.
+
+**The set as drawn can carry a direction.**  Every layout was bent into a curve that
+leaves each side up to 40° off square (1296 cases): none leaves its triangle or comes
+within its own half width of a side it does not cross.  The check can fail: it does when
+a curve points out of the triangle, and for a trunk four times as wide.
+
+### Who owns what
+
+| `hex_terrain` | dryopea |
+|---|---|
+| turning and mirroring, variants, the curve through a way's points | the pieces: `faces.json`, `trunks.json` |
+| the record of each side, and which rule wins it | the rules: a new `rules.json` |
+| the contest between biomes (`land_contest`) | the biomes, and which one a triangle is (`land_biome`: Ortler heights) |
+| refusing a faulty set, with the reason | what a trunk or a cliff IS: height, ground, drawing |
+
+It reads no files and knows no tree: the game hands it records.
+
+### A rule, as data
+
+| Field | Trunk | Cliff |
+|---|---|---|
+| `biomes` that allow it, both sides of a crossing | river land, meadow, hill side, coast, plain | all but water and plain |
+| `share` of the sides that qualify | 0.25 | 1 |
+| `drop` over the side, least and most | any | over 0.4 m a hex |
+| `height`, least and most | 5 to 2300 m | above the sea |
+| `turn`: freely, or uphill | freely | uphill |
+| `half` width, and the taper to an end inside | 5 hexes, to 55 % | 2 hexes |
+| `rank`: who has the side when two want it | above | below |
+
+The values are the probe's; `biomes.json` holds the first row today as `faces` and
+`trunks`.  Trunk above cliff is the probe's order too.  A trunk that is a cliff's way up
+needs both on one side, so a rule may name another it shares a side with.
+
+**A river is not a rule.**  It runs ALONG the sides, from cell to cell, where a rule
+crosses them; `terrain_rivers` keeps it.  **Nor is anything that looks further than a
+triangle and its sides**, like *no two great trees within 5 km*: that would make a
+tile depend on land not yet looked at.
+
+### The calls
+
+| Call | Answers |
+|---|---|
+| `terrain_set_fault(set)` | why a set cannot be laid, or `""` |
+| `terrain_place(t, p, set, biomes)` | once a world: each side's record, each triangle's piece |
+| `terrain_cover_at(…, x, y)` | the biome that wins there |
+| `terrain_laid_at(…, x, y)` | each rule there: how far from its middle, how far along, in its gap or not |
+
+### Phases
+
+| Phase | Effort | Verify | Status |
+|---|---|---|---|
+| **P1** — the contest moves to the library | M | six seeds: every hex of a sample the same biome as `land_contest` gives | Open |
+| **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 stop dead, 0 bend over 5°, 0 sides with two rules that do not share; the same record from both triangles | Blocked on P1 |
+| **P3** — a third rule made up in the test: a road that turns freely, is narrow, and keeps under a drop | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2 |
+| **P4** — released, and dryopea's own contest and the probe's placement deleted | S | the ride and the picture as before | Blocked on P3 |
+
+W3 (cliffs) and W3t (trees) then only give height and drawing to what is already laid.
 
 ## Cross-repo coordination
 
