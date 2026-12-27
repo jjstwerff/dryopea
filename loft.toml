@@ -121,3 +121,4 @@ hex_body = ">=0.3"
 # Plan 35 W2 — the seeded land: hydrology, relief, rivers and the height of
 # any point.  crawler's terrain, extracted; dryopea adds which biome wins.
 hex_terrain = ">=0.1.9"
+hex_ground = "^0.1.8"

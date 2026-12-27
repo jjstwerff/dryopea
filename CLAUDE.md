@@ -66,8 +66,8 @@ building on what it shipped; [`docs/STATUS.md`](docs/STATUS.md) is the one-line-
 
 | gate | command | today |
 |---|---|---|
-| tests | `scripts/test.sh` | **1854 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 152 files |
-| scenarios | `scripts/validate.sh` | **78 scripts, 1383 measurements**, ~20 s |
+| tests | `scripts/test.sh` | **1871 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 154 files |
+| scenarios | `scripts/validate.sh` | **79 scripts, 1395 measurements**, ~20 s |
 | drawn pixels | `scripts/validate_gl.sh` | **3 fixtures, 55 measurements** (needs xvfb) |
 | decision tags | `scripts/tags.sh` — inside `test.sh` | every `@X`/`@M` citation resolves ([`docs/DECISIONS.md`](docs/DECISIONS.md)) |
 | formal rules | `scripts/rules.sh` — inside `test.sh` | every `@FR-` citation resolves; coverage only reports ([`docs/FORMAL.md`](docs/FORMAL.md)) |
@@ -415,6 +415,9 @@ source of truth and the listing is a navigational summary of it.
 | `scramble.loft` | **THE RUN'S ENDING, and the only one there is** |
 | `vehicle.loft` | the PLAYER |
 | `landing.loft` | **WHERE THE BASE GOES** |
+| `land.loft` | **A SEEDED WORLD, and the patch of it round the vehicle** |
+| `ride.loft` | **THE RIDER: a smooth place and heading over the hexes** |
+| `land_view.loft` | **the seeded world, DRAWN: sun, haze, far land, sea** |
 | `helper.loft` | the NPC crew |
 | `carry.loft` | one record per carryable thing, with an `owner` |
 | `part.loft` | **what an entity IS** |

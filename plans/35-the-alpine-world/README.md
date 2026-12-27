@@ -11,7 +11,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 
 **OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
 set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
-height of its own.  W2 is next.**  The vehicle is
+height of its own, and so are W2 and W5: `make play WORLD=1`
+is a seeded world to ride through.  W4, smooth ground, is next.**  The vehicle is
 still the box quadcopter of `cat_hover_unit`.
 
 ### Handoff, 2026-12-27
@@ -29,11 +30,11 @@ turn, Shift boosts, Esc leaves.  Any whole number is a world.
 Seen working: rides of 15 s through six seeds, from a test driver under a software
 display.  The game window itself opens on world 1 and draws it: 98 s to compile the first
 time, 3 s after that.  `tests/35_w5_the_ride.loft` passes.  W1's full run had two
-failures, both counts of verbs or scenarios, updated since.  **Not verified yet**:
-the full suite and the GL gate on W2 and W5, and how the ride FEELS under a hand.
+failures, both counts of verbs or scenarios, updated since.  On `f848776` all three
+gates are green: 1871 tests, 79 scenarios, 3 GL fixtures.  **Not verified yet**:
+how the ride FEELS under a hand.
 
-Next, in order: finish those checks; `docs/PLAYING.md`, `ARCHITECTURE.md` and
-`STATUS.md` rows for the new files; W3 (steep slopes as cliff faces); then B1, which
+Next, in order: W4 (smooth ground); W3 (steep slopes as cliff faces); then B1, which
 must also keep what the player built when it goes out of reach.
 
 ⚠ `LOFT_PER_FILE=0` is set in the Makefile and both validate scripts because of
@@ -215,13 +216,13 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 | **W0** — do seeded Ortler worlds hold what was asked? | S | `bash probe/w0/run.sh` | **Done** |
 | **W0b** — the editable set, turned, with contested borders | M | `bash probe/w0/run.sh` | **Done** |
 | **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill (`a-hill-and-a-cliff`, `tests/35_w1_the_land.loft`) | **Done** |
-| **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | Open |
-| **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Blocked on W1, W2 |
+| **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | **In the game**; `tests/35_w5_the_ride.loft` compares two builds of a seed.  The bands and the lake count are not checked |
+| **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Open |
 | **W3t** — the great trees: wooded forms, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
-| **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Blocked on W1 |
+| **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Open |
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
-| **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | Blocked on W2, W4 |
-| **B1** — basic base building on that ground: order walls and towers from the vehicle, seen in 3-D | M | a base built on a slope in a `.keys` scenario; its walls stand on the hill | Blocked on W5 |
+| **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | **Done on stepped ground**, ahead of W4: the window is followed in `tests/35_w5_the_ride.loft`, not in a `.keys` file |
+| **B1** — basic base building on that ground: order walls and towers from the vehicle, seen in 3-D | M | a base built on a slope in a `.keys` scenario; its walls stand on the hill | Open |
 | **V1** — the hoverbike's builder and file reach dryopea as a shared library | M | built at scale 1 and at dryopea's; equal × scale | Open |
 | **V2** — it replaces `cat_hover_unit` for the player and the crew | MH | a GL fixture; entity pixels still classify with several materials | Blocked on V1 |
 | **V3** — rotors spin, the cap opens, the driver sits | M | the pose sweeps of `tests/20_a4` on the new part | Blocked on V2 |

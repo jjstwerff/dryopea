@@ -22,6 +22,7 @@ twenty-five plans.
 
 ```bash
 make play MAP=starter_01          # an authored base — start here
+make play WORLD=1                 # a seeded 3-D world to ride through
 make play PLANET=kepler           # a place that REMEMBERS what you did to it
 make play SCRIPT=a-defended-base  # any of the 50 `.keys` scenarios
 make play                         # the default save slot, empty on a fresh checkout
@@ -30,6 +31,12 @@ make play                         # the default save slot, empty on a fresh chec
 Four maps ship in [`../maps/`](../maps/README.md); `SCRIPT=` opens any
 `.keys` file in `tests/scripts/` or `tests/gl/` as a starting position.
 **Escape** closes the window.
+
+**`WORLD=<any whole number>`** makes a land of hills, mountains, rivers and sea
+and puts you in the seat.  **W/S** drive forward and back, **A/D** turn, **Shift**
+boosts over a step too high to drive.  ⚠ The first start after a code change
+compiles for a minute or two with nothing on screen.  ⚠ Nothing is saved there
+yet, and whatever stands more than about 32 hexes away is forgotten (`plans/35` B1).
 
 ⚠⚠ **A PLANET is the one that keeps your work.**  `MAP=` and `SCRIPT=`
 open authored content — the same base every time, however you left it —

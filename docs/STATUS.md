@@ -581,3 +581,13 @@ is **free** — ***the size of a map costs nothing until something is walking on
 it.***
 
 Gates **1854 green / 152 files**, **78 scripts / 1383 measurements**.
+
+## Plan 35 — a seeded world to ride through (2026-12-27)
+
+`make play WORLD=<seed>` opens hills, mountains, rivers and sea made from a seed,
+with the vehicle ridden smoothly instead of hex by hex: `src/land.loft`,
+`src/ride.loft`, `src/land_view.loft`, over a height per hex (`painted.loft`).
+The ground is still stepped, steep slopes are not cliffs yet, and what is built
+there is not kept.
+
+Gates **1871 green / 154 files**, **79 scripts / 1395 measurements**.

@@ -114,3 +114,66 @@ url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_terrai
 sha256 = "3d29d55273226dbc4954339f8513ceb1f9db4756877730ad112e875f6e14668c"
 source = "registry"
 deps = ["hex_grid"]
+
+[[package]]
+name = "hex_ground"
+version = "0.1.8"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_ground-v0.1.8/hex_ground-0.1.8.tar.gz"
+sha256 = "d998e1e9963194cd9f147edc37caf46442fbbb44cdbcc8d390a7389ce79ee61c"
+source = "registry"
+deps = ["hex_draw", "hex_edge", "hex_field", "hex_place", "hex_roof"]
+
+[[package]]
+name = "hex_draw"
+version = "0.1.16"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_draw-v0.1.16/hex_draw-0.1.16.tar.gz"
+sha256 = "7c04bce5579b5c323d51560cb4c26b553635addc90502fa537b6ba7865cd9e4c"
+source = "registry"
+deps = ["hex_edge", "hex_field", "hex_form", "hex_grid", "hex_roof", "hex_way"]
+
+[[package]]
+name = "hex_edge"
+version = "0.2.14"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_edge-v0.2.14/hex_edge-0.2.14.tar.gz"
+sha256 = "d685ba83e4ccff375d73f372d9a23fb87ab7b499291bdeb6b65829caef833ebf"
+source = "registry"
+deps = ["hex_field"]
+
+[[package]]
+name = "hex_field"
+version = "0.1.15"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_field-v0.1.15/hex_field-0.1.15.tar.gz"
+sha256 = "5244b1165498cb03850662050a5afc8975bebea32d25aa8ab4744be9309bc4e4"
+source = "registry"
+
+[[package]]
+name = "hex_form"
+version = "0.1.10"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_form-v0.1.10/hex_form-0.1.10.tar.gz"
+sha256 = "3e511c4264b90a0336801c9bb260c4bc9f4189dbed4a1890210780a37f80df48"
+source = "registry"
+deps = ["hex_field", "hex_grid"]
+
+[[package]]
+name = "hex_roof"
+version = "0.1.15"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_roof-v0.1.15/hex_roof-0.1.15.tar.gz"
+sha256 = "c4b0e0423474362b16345ddd92a53cf0694ce380a04a67e50ece4c5e4c71602a"
+source = "registry"
+deps = ["hex_field", "hex_way"]
+
+[[package]]
+name = "hex_way"
+version = "0.1.10"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_way-v0.1.10/hex_way-0.1.10.tar.gz"
+sha256 = "197e048aec3416b7dc9214330e2f361ae7ae35753037ca4004e6067f38c7157d"
+source = "registry"
+deps = ["hex_edge", "hex_field"]
+
+[[package]]
+name = "hex_place"
+version = "0.1.9"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_place-v0.1.9/hex_place-0.1.9.tar.gz"
+sha256 = "d4544c8d4314133aa0d081189169b4bf8d02371183a679ee319b89c3da58b9dc"
+source = "registry"
+deps = ["hex_draw", "hex_field", "hex_form"]
