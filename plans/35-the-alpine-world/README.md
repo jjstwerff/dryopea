@@ -27,10 +27,10 @@ turn, Shift boosts, Esc leaves.  Any whole number is a world.
 | Sun, haze, far land, sea | `src/land_view.loft` |
 
 Seen working: rides of 15 s through six seeds, from a test driver under a software
-display.  **Not verified yet**: `make play WORLD=` itself opened by a person;
-`tests/35_w5_the_ride.loft`, still being run when this was written; and the full
-suite on W2 and W5.  W1's full run had one failure, a verb list in
-`tests/09_c5a_converter.loft`, changed since.
+display.  The game window itself opens on world 1 and draws it: 98 s to compile the first
+time, 3 s after that.  `tests/35_w5_the_ride.loft` passes.  W1's full run had two
+failures, both counts of verbs or scenarios, updated since.  **Not verified yet**:
+the full suite and the GL gate on W2 and W5, and how the ride FEELS under a hand.
 
 Next, in order: finish those checks; `docs/PLAYING.md`, `ARCHITECTURE.md` and
 `STATUS.md` rows for the new files; W3 (steep slopes as cliff faces); then B1, which
