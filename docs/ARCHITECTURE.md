@@ -2520,3 +2520,11 @@ suite redirects its own shots into `tests/actual/`.
 | `FlowField` | `flow.loft` | one class's distance field: cells (distance + the height it was swept with), the core, and the CLIMB it was built for |
 | `ValidateReport` | `validate.loft` | one `make validate` sweep — scripts / passed / failed / measurements / shots, and the FIRST failure with the number that moved |
 
+## Carried from `CLAUDE.md`
+
+Rows and rules `CLAUDE.md` held in full until it was cut down to a router; each cites a decision this file did not.
+
+| `script.loft` | the `.keys` script runner and its whole vocabulary — commands name ACTIONS, never keys.  ⚠⚠ Since `plans/30` R7a it can say a PLACE: `poi` / `route` / `mob` / `routine` (`@X345`), and **a route ENLISTS its own population**.  ⚠⚠ Since `plans/32` L3 it can say a LANDING: `land <q> <r> [seed]`, which **runs the landing rather than recording its result** (`@FR-L-Landing-Is-A-Function`) — a `.keys` file names the seed because dryopea has no RNG |
+| `emit.loft` | write a situation down as `.keys`, plus `crop_keys`.  ⚠ The WRITER half of every `.keys` pair (`@D007`, `@D009`) |
+| `wallet.loft` | the run's budget, and `wallet_broke` — ⚠⚠ POVERTY, not an ending (`@X292`) |
+| `scramble.loft` | **THE RUN'S ENDING, and the only one there is** — ⚠⚠ *the base never ends itself* (`@X293`).  Drive onto the core's own hex and stay six seconds; exiting CANCELS and resets.  ⚠ Beside the core you TRADE, on the core you LEAVE (`@X294`) |
