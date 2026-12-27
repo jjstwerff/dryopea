@@ -19,6 +19,7 @@ environment it measured could change under the project.
 |---|---|---|
 | [`r0/`](r0/) | can a GL frame be **gated with no display**? | **yes** — and with **zero** colour drift over 76 800 px.  [`docs/RENDERER.md`](../docs/RENDERER.md) § R0 |
 | [`m3/`](m3/) | does a **SHADER-written** palette colour survive that round trip **exactly**? | **yes** — drift **0** over 691 200 px, on the real mesher and camera with culling on.  [`plans/25`](../plans/25-the-terrain-mesh/README.md) § M3, `@M026` |
+| [`w0/`](w0/) | do **seeded worlds** shaped by the Ortler hold oceans, hills and mountains, and can they be driven? | **yes, and not as plain slopes** — 31-59 % of steps are over the vehicle's climb.  [`plans/35`](../plans/35-the-alpine-world/README.md), `@M099` |
 
 ⚠ **`m3` is not `r0` again, and that is the point of it existing.**  `r0`
 measured a canvas BLIT: pixels that were already 8-bit integers, handed to GL

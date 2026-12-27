@@ -629,6 +629,10 @@ where a robot may stand, and `passable.loft` is the one door for that.
 
 ## D7 — the hover unit, specified  `@X007`
 
+**This shape is to be replaced** by the hoverbike of `@X365`
+([`plans/35`](../plans/35-the-alpine-world/README.md) V1-V3).  Until V2 ships, what
+follows is what the game draws.
+
 *"a big quad copter with fixed base with bigger behind the cockpit rotors …
 the cockpit can be opened upwards with a back hinge"*
 

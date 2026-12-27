@@ -1,0 +1,226 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Probe W0 (plans/35): do seeded worlds on the published `hex_terrain`, shaped by the Ortler's
+// own heights, hold oceans, hills AND mountains — and what does one dryopea map see of them?
+#cwd
+use hex_grid;
+use hex_terrain;
+
+const NX = 40;
+const NY = 40;
+const TILE = 1500.0;
+const HEX_PITCH = 1.299038;       // dryopea's centre-to-centre, metres
+const MAP_HEXES = 65;             // the_flats_04
+
+const SEA = 0;
+const LAKE = 1;
+const PLAIN = 2;
+const HILL = 3;
+const MOUNT = 4;
+
+// The triangle biomes: the owner's five, and the three a world with an ocean also needs.
+const B_NAMES = ["ocean", "coast", "ice", "river land", "stone rush", "mountain meadow", "hill side", "plain"];
+
+// Every 5th percentile of the Ortler's 6400 EU-DEM heights (crawler `ortlerdata.loft`), metres.
+fn ortler_quantiles() -> vector<float> {
+  [187.0, 562.0, 872.0, 1101.0, 1301.0, 1470.0, 1614.0, 1739.0, 1856.0, 1959.0, 2070.0,
+   2153.0, 2245.0, 2332.0, 2418.0, 2502.0, 2592.0, 2686.0, 2797.0, 2964.0, 3932.0]
+}
+
+// Rank `u` (0..1) to a height: the lowest 35% ocean, the next 30% lowland and hills, the top 35%
+// the Ortler's hypsometric curve.
+fn height_of(u: float, qs: const vector<float>) -> float {
+  if u < 0.35 { return -180.0 * (0.35 - u) / 0.35; }
+  if u < 0.65 { return 10.0 + 550.0 * (u - 0.35) / 0.30; }
+  p = (u - 0.65) / 0.35 * 20.0;
+  i = min(19, max(0, floor(p) as integer));
+  a = qs[i] ?? 0.0;
+  b = qs[i + 1] ?? 0.0;
+  max(560.0, a + (b - a) * (p - (i as float)))
+}
+
+fn make(p: hex_terrain::TerrainParams, seed: integer) -> hex_terrain::Terrain {
+  t = hex_terrain::terrain_new(NX, NY);
+  vals: vector<float> = [];
+  for r in 0..NY {
+    for c in 0..NX {
+      (x, y) = hex_terrain::terrain_center(p, c, r);
+      vals += [hex_terrain::terrain_fbm(seed, x, y, 22000.0, 4, 11)];
+    }
+  }
+  ranked = [for v in vals { v }];
+  ranked.sort();
+  qs = ortler_quantiles();
+  n = len(vals);
+  for i in 0..n {
+    v = vals[i] ?? 0.0;
+    lo = 0;
+    hi = n;
+#bound 20
+    while lo < hi {
+      mid = ((lo + hi) / 2) ?? 0;
+      if (ranked[mid] ?? 0.0) < v { lo = mid + 1; } else { hi = mid; }
+    }
+    h = height_of(((lo as float) / (n as float))?, qs);
+    t.tr_h[i] = h;
+    t.tr_mat[i] = if h < 0.0 { SEA } else if h < 120.0 { PLAIN } else if h < 700.0 { HILL } else { MOUNT };
+  }
+  t
+}
+
+fn cell_h(t: const hex_terrain::Terrain, c: integer, r: integer) -> float {
+  if c < 0 || r < 0 || c >= NX || r >= NY { return -180.0; }
+  t.tr_h[r * NX + c] ?? 0.0
+}
+
+fn flows(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, c: integer, r: integer, c2: integer, r2: integer) -> boolean {
+  if c < 0 || r < 0 || c >= NX || r >= NY { return false; }
+  i = r * NX + c;
+  d = t.tr_flow[i] ?? -1;
+  if d < 0 || (t.tr_acc[i] ?? 0.0) < p.tp_acc_min { return false; }
+  (nc, nr) = hex_grid::hex_neighbor(c, r, d);
+  nc == c2 && nr == r2
+}
+
+// Whether the triangle holds CLIFF FACES (owner, 2026-12-27: a steep slope is faces, not a tilted
+// surface): it drops more across its side than ground a 0.4 m climb can drive holds (17 degrees).
+// It is asked of every biome, so a river's side is a gorge and a coast's a sea cliff.
+fn has_faces(t: const hex_terrain::Terrain, cs: const vector<integer>) -> boolean {
+  h: vector<float> = [for k in 0..3 { max(0.0, cell_h(t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0)) }];
+  max(h[0], max(h[1], h[2])) - min(h[0], min(h[1], h[2])) > 0.4 / HEX_PITCH * TILE
+}
+
+// The biome of the dual triangle of three mutually adjacent cells: read from the coarse map alone.
+fn biome(t: const hex_terrain::Terrain, p: hex_terrain::TerrainParams, cs: const vector<integer>) -> integer {
+  h: vector<float> = [for k in 0..3 { cell_h(t, cs[k * 2] ?? 0, cs[k * 2 + 1] ?? 0) }];
+  hi = max(h[0], max(h[1], h[2]));
+  lo = min(h[0], min(h[1], h[2]));
+  mean = (h[0] + h[1] + h[2]) / 3.0;
+  if hi <= 0.0 { return 0; }
+  if lo <= 0.0 { return 1; }
+  if mean >= 2970.0 { return 2; }
+  for k in 0..3 {
+    j = (k + 1) % 3;
+    a = cs[k * 2] ?? 0; b = cs[k * 2 + 1] ?? 0; c = cs[j * 2] ?? 0; d = cs[j * 2 + 1] ?? 0;
+    if flows(t, p, a, b, c, d) || flows(t, p, c, d, a, b) { return 3; }
+  }
+  if mean >= 2500.0 { return 4; }
+  if mean >= 2150.0 { return 5; }
+  if hi - lo < 60.0 { return 7; }
+  6
+}
+
+// The three cells whose centres hold (x, y): the nearest three.
+fn holding(p: hex_terrain::TerrainParams, x: float, y: float) -> vector<integer> {
+  out: vector<integer> = [];
+  r0 = floor(y / (TILE * 0.8660254)) as integer;
+  c0 = floor(x / TILE) as integer;
+  ds: vector<float> = [];
+  for r in r0 - 1..=r0 + 2 {
+    for c in c0 - 2..=c0 + 2 {
+      (cx, cy) = hex_terrain::terrain_center(p, c, r);
+      d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+      at = len(ds);
+#bound 4
+      while at > 0 && (ds[at - 1] ?? 0.0) > d { at -= 1; }
+      if at < 3 {
+        ds = ds[0..at] + [d] + ds[at..len(ds)];
+        out = out[0..at * 2] + [c, r] + out[at * 2..len(out)];
+        if len(ds) > 3 { ds = ds[0..3]; out = out[0..6]; }
+      }
+    }
+  }
+  out
+}
+
+fn main(args: vector<text>) {
+  seed = (args[0] ?? "1") as integer ?? 1;
+  picture = (args[1] ?? "") != "";
+  types = [
+    hex_terrain::TerrainType { tt_key: "sea", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
+    hex_terrain::TerrainType { tt_key: "lake", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
+    hex_terrain::TerrainType { tt_key: "plain", tt_rise: 6.0, tt_steep: 2.5, tt_wet: false },
+    hex_terrain::TerrainType { tt_key: "hill", tt_rise: 40.0, tt_steep: 14.0, tt_wet: false },
+    hex_terrain::TerrainType { tt_key: "mountain", tt_rise: 220.0, tt_steep: 60.0, tt_wet: false }
+  ];
+  p = hex_terrain::terrain_params(seed, TILE);
+  t = make(p, seed);
+  before = [for h in t.tr_h { h }];
+  hex_terrain::terrain_hydrology(t, p, LAKE);
+  hex_terrain::terrain_relief_pass(t, types, p);
+  rivers = hex_terrain::terrain_rivers(t, types, p);
+
+  lakes = 0;
+  for m in t.tr_mat { if m == LAKE { lakes += 1; } }
+  top = 0.0;
+  for h in before { top = max(top, h); }
+  // every dual triangle once: a cell with its E + SE and its SE + SW neighbours
+  counts: vector<integer> = [for _ in 0..8 { 0 }];
+  steep: vector<integer> = [for _ in 0..8 { 0 }];
+  tris = 0;
+  for r in 1..NY - 1 {
+    for c in 1..NX - 1 {
+      for k in 0..2 {
+        (ac, ar) = hex_grid::hex_neighbor(c, r, k);
+        (bc, br) = hex_grid::hex_neighbor(c, r, k + 1);
+        b = biome(t, p, [c, r, ac, ar, bc, br]);
+        counts[b] = (counts[b] ?? 0) + 1;
+        if has_faces(t, [c, r, ac, ar, bc, br]) { steep[b] = (steep[b] ?? 0) + 1; }
+        tris += 1;
+      }
+    }
+  }
+  line = "";
+  for i in 0..8 { line += " {B_NAMES[i] ?? ""} {(counts[i] ?? 0) * 100 / tris ?? 0}% (faces {(steep[i] ?? 0) * 100 / (counts[i] ?? 0) ?? 0}%)"; }
+  println("seed {seed}: top {top:.0} m, lakes {lakes}, river pieces {len(rivers)};{line}");
+
+  // What one map sees, and how steep its hexes are, at a world scale of `m` metres a hex
+  if (args[2] ?? "") != "" {
+    for m in [1.5, 15.0] {
+      kinds = 0;
+      wins = 0;
+      steps = 0;
+      over04 = 0;
+      over20 = 0;
+      for w in 0..60 {
+        wx = 6000.0 + 45000.0 * hex_terrain::terrain_hash01(seed, w, 1, 90);
+        wy = 6000.0 + 38000.0 * hex_terrain::terrain_hash01(seed, w, 2, 90);
+        here = hex_terrain::terrain_blend_h(t, p, wx, wy);
+        if here < 20.0 { continue; }
+        wins += 1;
+        half = (MAP_HEXES as float) * m * 0.5;
+        seen: vector<boolean> = [for _ in 0..8 { false }];
+        for iy in 0..7 {
+          for ix in 0..7 {
+            x = wx - half + 2.0 * half * (ix as float) / 6.0;
+            y = wy - half + 2.0 * half * (iy as float) / 6.0;
+            b = biome(t, p, holding(p, x, y));
+            seen[b] = true;
+            h0 = hex_terrain::terrain_sample(t, types, p, rivers, x, y).ts_h;
+            h1 = hex_terrain::terrain_sample(t, types, p, rivers, x + m, y).ts_h;
+            rise = abs(h1 - h0) * HEX_PITCH / m;
+            steps += 1;
+            if rise > 0.4 { over04 += 1; }
+            if rise > 2.0 { over20 += 1; }
+          }
+        }
+        for s in seen { if s { kinds += 1; } }
+      }
+      println("  {m} m a hex: {wins} maps on land, {((kinds as float) / (wins as float))?:.2} biomes a map; steps over 0.4 m {over04 * 100 / steps ?? 0}%, over 2.0 m {over20 * 100 / steps ?? 0}%");
+    }
+  }
+  if picture {
+    out = "";
+    w = 240;
+    for iy in 0..w {
+      for ix in 0..w {
+        x = 1500.0 + (57000.0 * (ix as float) / (w as float))?;
+        y = 1500.0 + (48000.0 * (iy as float) / (w as float))?;
+        s = hex_terrain::terrain_sample(t, types, p, rivers, x, y);
+        out += "{s.ts_h:.0} {s.ts_water} {biome(t, p, holding(p, x, y))} {if has_faces(t, holding(p, x, y)) { 1 } else { 0 }}\n";
+      }
+    }
+    _ = file(args[1] ?? "").write(out);
+  }
+}

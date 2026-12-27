@@ -1,0 +1,8 @@
+[package]
+name    = "probe_w0"
+version = "0.0.1"
+loft    = ">=0.8.5"
+
+[dependencies]
+hex_grid    = ">=0.1.5"
+hex_terrain = ">=0.1.9"

@@ -1,0 +1,197 @@
+<!--
+Copyright (c) 2026 Jurjen Stellingwerff
+SPDX-License-Identifier: LGPL-3.0-or-later
+-->
+
+# 35 — The alpine world, and the hoverbike in it
+
+**Value:** `G` · **Effort:** `VH`
+
+## Status
+
+**OPEN — W0 done 2026-12-27 (`@M099`).  W1 and V1 are next and do not depend
+on each other.**  Nothing in the game has changed yet: the ground is still
+flat, painted by hand, and the vehicle is still the box quadcopter of
+`cat_hover_unit`.
+
+## Goal
+
+A base is landed on a seeded world of oceans, hills and mountains shaped like
+the Ortler, with the great trees lying across it, drawn as real relief by the
+current `hex_*` libraries, and driven over in the hoverbike.
+
+## What the owner asked  (2026-12-27)
+
+1. The world is drawn with the latest hex libraries.
+2. Hills come from crawler's definition: the real Alps round the Ortler, with
+   a **seeded random** making the hills, mountains and oceans (`@X363`).
+3. Crawler's **triangular biomes**, placed on the world hexes: river land, ice,
+   mountain meadow, cliff sides with stone rushes, hill sides.
+4. **A steep slope becomes cliff faces, not a flat tilted surface, and the
+   biomes include triangles that hold those faces** (`@X364`).
+5. **It is an alien world: some triangles hold the great trees, whose trunks
+   grow horizontally** (`@X366`).
+6. The main vehicle is the one in tile-world-game's house review: the
+   quadcopter with a seat (`@X365`).  Not `parts/vehicle_body.hxw`, which is a
+   1930s touring car.
+
+## Anchors
+
+- [`docs/WORLDGEN.md`](../../docs/WORLDGEN.md) — the design this builds:
+  `@X313` (six neighbours), `@X316` (blocks), `@X320` (edges), `@X321`
+  (residuals), `@X311` (talus).
+- [`docs/DESIGN.md`](../../docs/DESIGN.md) § Trees as terrain and
+  [`docs/SETTING.md`](../../docs/SETTING.md) § What a tree IS — the trees.
+- [`docs/PARTS.md`](../../docs/PARTS.md) § D7 — the vehicle, whose shape V1-V3 replace.
+- `../crawler`: `OVERLAND.md` § 12b-12e, `src/overland.loft`, `src/talus.loft`.
+- `../tile-world-game`, branch `house-review-join`: `VEHICLE.md`,
+  `vehicle.loft`, `levels/houses/vehicle.json`.  ⚠ Not on that repo's `main`.
+- Here: `src/passable.loft`, `src/height.loft`, `src/ground_mesh.loft`,
+  `src/entity_view.loft`, `src/pose.loft`, `src/landing.loft`.
+
+## What exists, and what does not
+
+| | state |
+|---|---|
+| Coarse terrain, pit fill, flow, rivers | ✅ `hex_terrain` 0.1.9 |
+| Ground with a height per cell, shared corner heights, normals, cliffs | ✅ `hex_ground` 0.1.8 |
+| The Ortler's heights and landcover bands | ✅ crawler, 80 × 80 cells |
+| Shared corner / side / centre ownership ("contracts") | ✅ crawler `overland.loft` |
+| Talus: rubble at the foot of a face | ✅ crawler `talus.loft` |
+| **A catalogue of triangle biomes** | ❌ crawler has the design and a Python blueprint; its loft code samples per point and has no triangle blocks |
+| **A ground height in dryopea** | ❌ height comes from the palette kind plus rubble |
+| The hoverbike as data, with its builder | ✅ but in a game's file on an unmerged branch, not in a library |
+
+## W0 — what the probe measured  `@M099`
+
+[`probe/w0`](../../probe/w0/) builds a 40 × 40 world of 1.5 km cells on
+`hex_terrain`: seeded noise, ranked, and mapped so the lowest 35 % is ocean, the
+next 30 % lowland, and the top 35 % follows the Ortler's own height curve.
+
+![Two seeds: the ground, and the triangle biomes; dark red triangles hold cliff faces](../../probe/w0/worlds.png)
+
+- **The premise holds on all six seeds**: 27-31 % ocean, 7-13 % coast, 6-9 %
+  river land, 1-2 % ice, 5-7 % meadow, 33-36 % hill side, peaks at 3897 m.
+- **Tilted slopes cannot be driven.**  31-59 % of hex steps on land rise more
+  than the vehicle's 0.4 m climb, 10-34 % more than a robot's 2.0 m.  0.4 m a
+  hex is a 17° slope.  This is what `@X364` answers.
+- **Faces belong to every biome, not to altitude.**  A third to a half of the
+  hill-side triangles are steeper than 17°, 13-32 % of the river ones, 10-21 %
+  of the meadows and 18-55 % of the ice.
+- **The scale decides whether a map holds a landscape.**  A 65-hex map sees
+  1.04-1.17 biomes at 1.5 m a hex and 1.66-1.77 at crawler's 15 m.
+
+⚠ **What it does not show**: the relief amplitudes are the probe's own guesses,
+and the ground is noisier than the Alps.  No cliff face has been built yet; only
+which triangles need one is known.
+
+## The cliff rule  `@X364`
+
+A triangle's three centres fix its total drop, `D`.  Walkable ground keeps a
+gentle grade `g`, below the vehicle's 0.4 m a hex; whatever `g` cannot carry goes
+into faces:
+
+> `D  =  (run × g)  +  (sum of the face heights)`
+
+So the coarse height is kept exactly, and the steepness is in few hexes rather
+than all of them.  At a face's foot lies the stone rush: crawler's talus, at its
+35° rest angle.
+
+**The hazard, and W3's falsifier: a face that follows a contour all the way
+seals the level above it.**  Every faced triangle therefore needs a way up — a
+gully, a ledge or a ramp — and "is there one" is a flood fill, not an opinion.
+
+**Neighbours must agree on a shared side.**  Steepness is owned by the hex
+centre and blended across the triangle, like the height, so the two sides of a
+border compute the same faces (`@X320`).
+
+## The great trees  `@X366`
+
+The land is the Alps; the trees are what makes it not Earth.  The design exists:
+a trunk about **10 hexes wide (13 m)**, tapering to 5-7, lying **horizontal**,
+with bark too hard to chew and sides too sheer to climb.  What this plan adds is
+how a trunk is laid on the triangles.
+
+- **A tree is a form of a biome, not a biome.**  Hill side, river land and the
+  lower meadows each have a wooded form beside the gentle and the faced one.
+  Ice and stone rush have none.
+- **A trunk is longer than one triangle, so the SIDE owns where it crosses**: its
+  point, height, width and direction.  Both triangles read that one record, as
+  crawler does for a river's crossing.
+- **Rivers run along the sides, so a trunk that crosses one is a bridge** over
+  the river, or over the gorge when the triangle is faced.
+- **A trunk may be the way up a faced triangle** needs: laid from the lower ground
+  to the ledge above, at a grade the vehicle can drive.
+- **Trees keep their true size.**  Land is compressed (open question 1); a trunk,
+  like a building, is not.
+- **A trunk's top is ground**: driven on, and a cramped base site.  It needs a
+  `bark` row in the palette.
+
+⚠ **One height per hex is all the simulation has.**  A trunk is therefore solid:
+nothing passes underneath it, and where it bridges a river the water runs under it
+in the drawing only.  Trunks in several layers, walked at each, need the
+multi-level pathing `DESIGN.md` leaves open.  Insects, sap, hearts, acid pools and
+the coast's floating trees are not in this plan.
+
+## Invariant gate
+
+| phase | expected | invariant | must be refused |
+|---|---|---|---|
+| W1 | every existing scenario measures the same | no height layer = height 0 | a height under a hex that has no ground |
+| W2 | seed 1 gives one fixed checksum, twice | same seed, same world | a world with no land to land on |
+| W3 | `D` = treads + faces, per triangle | shared sides equal from both triangles; water never flows uphill | a triangle whose upper level cannot be reached |
+| W3t | a trunk's crossing is the same from both sides | one trunk, one record; width never under its taper | a trunk that dams the only way through a map |
+| W4 | mesh height = simulated height at every centre | one height, one reader | a crack at a chunk border |
+| V1 | the bike at scale `s` is the full-size one × `s` | scale changes no shape | an outline off the 30° system |
+
+## Phases
+
+The two tracks are independent.  **W** is the world, **V** the vehicle.
+
+| Phase | Effort | Verify | Status |
+|---|---|---|---|
+| **W0** — do seeded Ortler worlds hold what was asked? | S | `bash probe/w0/run.sh` | **Done** |
+| **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill | Open |
+| **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | Open |
+| **W3** — the triangle catalogue: five biomes plus ocean and coast, each with a gentle and a faced form | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Blocked on W1, W2 |
+| **W3t** — the great trees: wooded forms, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
+| **W4** — the ground drawn from `hex_ground`: shared corner heights, faces, stone rushes, trunks | H | a new `tests/gl/` fixture; mesh and simulation agree on height | Blocked on W1 |
+| **W5** — `make play WORLD=<seed>`: pick, land, drive | M | a `.keys` scenario that lands and drives river to meadow | Blocked on W3t, W4 |
+| **V1** — the hoverbike's builder and file reach dryopea as a shared library | M | built at scale 1 and at dryopea's; equal × scale | Open |
+| **V2** — it replaces `cat_hover_unit` for the player and the crew | MH | a GL fixture; entity pixels still classify with several materials | Blocked on V1 |
+| **V3** — rotors spin, the cap opens, the driver sits | M | the pose sweeps of `tests/20_a4` on the new part | Blocked on V2 |
+
+⚠ **W1 is where the simulation can break.**  A climb is judged today as the
+difference between two surfaces.  On a hill the ground itself differs, so walls,
+trenches and piles must be measured from the ground they stand on.
+
+⚠ **V2 meets `@X074`**: entities are drawn in one flat colour per class, which is
+what lets the GL gate classify every pixel.  The bike has a body, glass, a seat,
+lights and a driver, so the gate needs a colour per material.
+
+⚠ **Cost**: a fighting tick already takes 183 of 667 ms on 4225 hexes (`@M098`).
+The played window stays at that size; land beyond it is drawn, not simulated.
+A larger window waits for [`plans/22`](../22-the-field-cache/README.md).
+
+## Cross-repo coordination
+
+- **The bike's builder** is LGPL code in tile-world-game.  dryopea is its second
+  consumer, which is the bar for a library (`plans/10`).  Copying it here is what
+  `CLAUDE.md` § Reuse is the rule forbids.
+- **The `hex_*` family** has moved since dryopea last pinned it.  W2 and W4 add
+  `hex_terrain` and `hex_ground`; anything missing goes upstream.
+- **Data**: only 21 height percentiles of the Ortler are used, taken from EU-DEM
+  (Copernicus).  Name the source wherever they ship.
+
+## Open questions — the owner's
+
+1. **How much world is one hex?**  This plan assumes crawler's **15 m** for land
+   while buildings and vehicles stay at 1.5 m, with heights compressed to match.
+   `docs/WORLDGEN.md` § Open questions 2 recommended 1.5 m, before `@M099` showed
+   such a map holds one biome.  It is one constant; decide before W3 is tuned.
+2. **Where does the bike's builder live?**  Recommended: a `hex_*` package of its
+   own in `loft-libs-world`.  Decide before V1.
+3. **The bike's size.**  At full size it is 2.90 m wide and 3.28 m long; § D7
+   settled 2.28 × 2.05.  This plan draws it at 0.79, which keeps the width.
+4. **How common are the great trees?**  Assumed: about one in four of the triangles
+   that can hold one, so a map usually has one in reach and never a wall of them.

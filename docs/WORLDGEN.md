@@ -1390,6 +1390,10 @@ enforced *two to four POIs* would be a game wearing a library's name —
 
 ## Open questions — the owner's
 
+**Question 1 is settled** (`@X363`, 2026-12-27): the world is seeded, and the Ortler
+calibrates it.  Question 2 has new evidence against its recommendation (`@M099`) and
+is asked again in [`plans/35`](../plans/35-the-alpine-world/README.md).
+
 1. ⚠⚠ **A or B?** — is dryopea's coarse map real data, or an authored
    array that real data was used to TUNE?  § Which leaves dryopea a fork.
    ⚠⚠ **The recommendation has MOVED to A** on `@X312`: the economy is
