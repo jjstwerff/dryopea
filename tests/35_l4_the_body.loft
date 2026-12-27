@@ -1,0 +1,101 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 L4 — the vehicle has a width: `hex_walk` moves it among the edges
+// the game's own rule refuses.
+
+#cwd
+
+use dryopea;
+use height::*;
+use lattice::*;
+use painted::*;
+use palette::*;
+use passable::*;
+use render_camera::*;
+use ride::*;
+use vehicle::*;
+
+const PALETTE: text = "examples/palette.json";
+const GRASS: integer = 5;
+const WALL:  integer = 9;
+const FRAME: float = 0.0166667;
+
+fn u(n: integer) -> u8 { n as u8? ?? 0 }
+
+fn field(pal: vector<GroundType>, reach: integer) -> (PaintedWorld, Vehicle, Rider) {
+    f_w = painted_empty();
+    for f_r in -reach..=reach { for f_q in -reach..=reach { paint(f_w, f_q, f_r, u(GRASS)); } }
+    f_v = vehicle_empty();
+    vehicle_place(f_v, 0, 0);
+    f_rd = rider_off();
+    ride_begin(f_rd, f_v, pal, f_w, height_layer_empty());
+    (f_w, f_v, f_rd)
+}
+
+// The row `n` rows north of the middle.
+fn at_north(n: integer) -> integer {
+    if lat_to_world(Hex { q: 0, r: 1 }, 0.0).y > 0.0 { n } else { -n }
+}
+
+// How far a place is from the nearest wall hex's middle.
+fn wall_near(pw: PaintedWorld, x: float, y: float) -> float {
+    wn_best = 1000.0;
+    for wn_h in pw.painted {
+        if wn_h.kind != u(WALL) { continue; }
+        wn_c = lat_to_world(Hex { q: wn_h.q, r: wn_h.r }, 0.0);
+        wn_best = min(wn_best, sqrt((wn_c.x - x) * (wn_c.x - x) + (wn_c.y - y) * (wn_c.y - y))?);
+    }
+    wn_best
+}
+
+#test
+fn test_it_keeps_its_width_clear_of_a_wall_from_every_side() {
+    tk_pal = load_palette(PALETTE);
+    tk_hl = height_layer_empty();
+    for tk_a in 0..12 {
+        tk = field(tk_pal, 6);
+        for tk_n in 0..6 {
+            tk_h = Hex { q: 0, r: 0 };
+            for _ in 0..3 { tk_h = lat_neighbour(tk_h, tk_n); }
+            for _ in 0..3 { paint(tk.0, tk_h.q, tk_h.r, u(WALL)); tk_h = lat_neighbour(tk_h, (tk_n + 2) % 6); }
+        }
+        tk.2.heading = (tk_a as float) * 30.0 + 7.0;
+        tk_near = 1000.0;
+        for _ in 0..200 {
+            ride_step(tk.2, tk.1, tk_pal, tk.0, tk_hl, 1.0, 0.0, FRAME);
+            tk_near = min(tk_near, wall_near(tk.0, tk.2.x, tk.2.y));
+        }
+        // Half a hex across the flats, and its own half width.
+        assert(tk_near > 0.6495 + 0.3, "heading {tk.2.heading:3.0}: it came within {tk_near:5.3} m of a wall hex's middle");
+        assert(tk_near < 1.3, "and did reach the ring: {tk_near:5.3} m");
+    }
+}
+
+#test
+fn test_it_gets_through_a_gate_one_hex_wide() {
+    tg_pal = load_palette(PALETTE);
+    tg_hl = height_layer_empty();
+    // Straight at it, and a little off it: it eases in.
+    for tg_off in [0.0, 0.2, -0.2] {
+        tg = field(tg_pal, 9);
+        for tg_q in -9..=9 { if tg_q != 0 { paint(tg.0, tg_q, at_north(4), u(WALL)); } }
+        tg.2.x += tg_off;
+        for _ in 0..240 { ride_step(tg.2, tg.1, tg_pal, tg.0, tg_hl, 1.0, 0.0, FRAME); }
+        assert(tg.2.y > 6.0, "{tg_off} m off the middle it is at ({tg.2.x:4.2}, {tg.2.y:4.2})");
+    }
+}
+
+#test
+fn test_it_drops_off_a_cliff_and_does_not_climb_back() {
+    tc_pal = load_palette(PALETTE);
+    tc_hl = height_layer_empty();
+    tc = field(tc_pal, 9);
+    for tc_h in tc.0.painted { if tc_h.r * at_north(1) < 3 { tc_h.level = 3.0; } }
+    ride_begin(tc.2, tc.1, tc_pal, tc.0, tc_hl);
+    assert(tc.2.z == 3.0, "it starts on top");
+    for _ in 0..200 { ride_step(tc.2, tc.1, tc_pal, tc.0, tc_hl, 1.0, 0.0, FRAME); }
+    assert(tc.2.y > 4.0 && tc.2.z < 0.1, "it went over the edge: y {tc.2.y:4.2} z {tc.2.z:4.2}");
+    for _ in 0..300 { ride_step(tc.2, tc.1, tc_pal, tc.0, tc_hl, -1.0, 0.0, FRAME); }
+    assert(tc.2.z < 0.1 && level_at(tc.0, tc.1.q, tc.1.r) == 0.0, "and backing up leaves it at the foot: y {tc.2.y:4.2} z {tc.2.z:4.2}");
+}

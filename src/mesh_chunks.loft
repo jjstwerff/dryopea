@@ -138,6 +138,31 @@ pub fn mesh_chunk_origin(cx: integer, cy: integer) -> Hex {
     Hex { q: cx * mco_span, r: cy * mco_span }
 }
 
+// Hexes round the player whose tiles are baked, and beyond which a baked
+// one is let go (plan 35 L2).
+pub const MESH_REACH: integer = 40;
+pub const MESH_KEEP:  integer = 72;
+
+pub fn mesh_chunk_gap(pw: const PaintedWorld, cx: integer, cy: integer) -> integer {
+    square_gap(pw.mid, cx * mesh_chunk_span(), cy * mesh_chunk_span(), mesh_chunk_span())
+}
+
+// Is the land there to bake this tile from?  Always, on an authored map.
+//
+// ⚠ It asks one hex further on every side, which is what the tile's own
+// corners read: land that is not made yet answers 0 m, and a tile baked
+// beside it would end in a cliff down to the sea.
+pub fn mesh_chunk_ready(pw: const PaintedWorld, cx: integer, cy: integer) -> boolean {
+    if pw.reach == 0 { return true; }
+    if mesh_chunk_gap(pw, cx, cy) > MESH_KEEP { return false; }
+    mcr_o = mesh_chunk_origin(cx, cy);
+    mcr_s = mesh_chunk_span();
+    for mcr_r in [mcr_o.r - 1, mcr_o.r + mcr_s] { for mcr_q in [mcr_o.q - 1, mcr_o.q + mcr_s] {
+        if pw.tiles[chunk_of(mcr_q, mcr_r, LAND_TILE_SHIFT).ck] == null { return false; }
+    } }
+    true
+}
+
 // Is this hex drawn at all? — § The drawn region.
 //
 // True where anything stands (painted, or carrying a runtime pile) and

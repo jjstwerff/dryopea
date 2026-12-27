@@ -122,3 +122,7 @@ hex_body = ">=0.3"
 # any point.  crawler's terrain, extracted; dryopea adds which biome wins.
 hex_terrain = ">=0.1.9"
 hex_ground = "^0.1.8"
+
+# Plan 35 L4 — riding: a body among walls, sliding, stepping up and easing
+# into a gap.
+hex_walk = ">=0.1.4"

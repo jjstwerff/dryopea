@@ -24,6 +24,9 @@ use ride::*;
 use passable::*;
 use render_camera::*;
 use ground_gl::*;
+use mesh_chunks::*;
+use painted::*;
+use gridmesh::*;
 use entity_gl::*;
 use mesh3d::*;
 use graphics::*;
@@ -34,6 +37,8 @@ const FAR_MOVE:  integer = 96;      // hexes ridden before it is built again
 const FAR_SINK:  float = 0.6;       // metres it lies low, so the patch covers it
 pub const LAND_SKY: integer = 0xb4ccd2;
 const LAND_HAZE: float = 420.0;     // metres at which the land is mostly sky
+
+const LAND_BAKES: integer = 2;      // tiles of near land baked in one frame
 
 const LAND_VERT: text = `
 #version 330 core
@@ -81,11 +86,12 @@ pub struct LandView {
     mid:   Hex,                     // where the far land was built round
     built: boolean,
     baked: Vec3,                    // where the vehicle's mesh stands
+    near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
 }
 
 pub fn land_view_new(win: Window, kinds: integer) -> LandView {
     lvn = LandView { program: win.shader(LAND_VERT, LAND_FRAG), sets: [], mid: Hex { q: 0, r: 0 },
-                     built: false, baked: vec3(0.0, 0.0, 0.0) };
+                     built: false, baked: vec3(0.0, 0.0, 0.0), near: [] };
     for _ in 0..kinds { lvn.sets += [group_meshes(GROUND_GL_STRIDE, GL_MODE_TRIANGLES)]; }
     lvn
 }
@@ -140,16 +146,41 @@ pub fn far_bake(w: Land, mid: const Hex, kinds: integer, rings: integer = FAR_RI
     fb_out
 }
 
+// The tiles of near land still to bake, `most` at the most.
+pub fn near_wanted(pw: const PaintedWorld, near: const hash<ChunkKey[ck]>, most: integer) -> vector<ChunkKey> {
+    nw_out: vector<ChunkKey> = [];
+    nw_a = mesh_chunk_of(pw.mid.q - MESH_REACH, pw.mid.r - MESH_REACH);
+    nw_b = mesh_chunk_of(pw.mid.q + MESH_REACH, pw.mid.r + MESH_REACH);
+    for nw_y in nw_a.cy..=nw_b.cy { for nw_x in nw_a.cx..=nw_b.cx {
+        if len(nw_out) >= most { return nw_out; }
+        nw_o = mesh_chunk_origin(nw_x, nw_y);
+        nw_k = mesh_chunk_of(nw_o.q, nw_o.r);
+        if near[nw_k.ck] != null || !mesh_chunk_ready(pw, nw_x, nw_y) { continue; }
+        nw_out += [ChunkKey { ck: nw_k.ck, cx: nw_x, cy: nw_y }];
+    } }
+    nw_out
+}
+
 // Bring the drawn world up to date.  Call once a frame, before the draw.
 pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: GroundGl, eg: EntityGl,
                       ps: const PlayState, s: EditorState, pal: vector<GroundType>) {
     lvs_v = ps.wave.player;
     lvs_t = mesh_watch_roster(watch);
+    // Back from the editor: anything may have been painted, so all of it.
+    lvs_cold = !mesh_watch_built(watch);
+    if lvs_cold { lv.near = []; }
     play_view_sync(win, watch, gg, eg, ps, s, pal);
     if mesh_watch_roster(watch) != lvs_t {
         lv.baked = lat_to_world(Hex { q: lvs_v.q, r: lvs_v.r },
                                 hex_height(pal, s.pw, ps.wave.heights, lvs_v.q, lvs_v.r));
     }
+    lvs_new = near_wanted(s.pw, lv.near, if lvs_cold { 1000 } else { LAND_BAKES });
+    ground_gl_upload_chunks(win, gg, pal, s.pw, ps.wave.heights, lvs_new);
+    for lvs_n in lvs_new { lv.near += [ChunkKey { ck: lvs_n.ck, cx: lvs_n.cx, cy: lvs_n.cy }]; }
+    lvs_gone: vector<i64> = [];
+    for lvs_o in lv.near { if mesh_chunk_gap(s.pw, lvs_o.cx, lvs_o.cy) > MESH_KEEP { lvs_gone += [lvs_o.ck]; } }
+    for lvs_x in lvs_gone { ground_gl_clear_chunk(win, gg, lvs_x); lv.near[lvs_x] = null; }
+
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
     if lv.built && lat_distance(lvs_at, lv.mid) < FAR_MOVE { return; }
     lvs_b = far_bake(w, lvs_at, len(lv.sets));

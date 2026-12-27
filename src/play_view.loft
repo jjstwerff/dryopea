@@ -318,6 +318,10 @@ pub fn play_view_units(ps: const PlayState) -> integer {
 // the ordinary one: a session that is not live throws the bake away, so
 // the paint the player is doing right now is picked up when P is
 // pressed.
+fn chunks_ready(pw: const PaintedWorld, cks: const vector<ChunkKey>) -> vector<ChunkKey> {
+    [for cr_k in cks if mesh_chunk_ready(pw, cr_k.cx, cr_k.cy) { ChunkKey { ck: cr_k.ck, cx: cr_k.cx, cy: cr_k.cy } }]
+}
+
 pub fn play_view_sync(win: Window, w: MeshWatch, gg: GroundGl, eg: EntityGl,
                       ps: const PlayState, s: EditorState,
                       pal: vector<GroundType>) -> integer {
@@ -330,11 +334,11 @@ pub fn play_view_sync(win: Window, w: MeshWatch, gg: GroundGl, eg: EntityGl,
     if !mesh_watch_built(w) {
         // Cold: the whole world, because a paint in the editor moves
         // hexes the height layer never hears about.
-        pvs_all = mesh_chunks_all(s.pw, ps.wave.heights);
+        pvs_all = chunks_ready(s.pw, mesh_chunks_all(s.pw, ps.wave.heights));
         ground_gl_upload_chunks(win, gg, pal, s.pw, ps.wave.heights, pvs_all);
         pvs_n = len(pvs_all);
     } else {
-        pvs_t = mesh_watch_tiles(w, s.pw, ps.wave.heights);
+        pvs_t = chunks_ready(s.pw, mesh_watch_tiles(w, s.pw, ps.wave.heights));
         if len(pvs_t) > 0 {
             ground_gl_upload_chunks(win, gg, pal, s.pw, ps.wave.heights, pvs_t);
             pvs_n = len(pvs_t);

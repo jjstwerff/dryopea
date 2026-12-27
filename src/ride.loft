@@ -9,8 +9,12 @@
 // place and a heading of its own.  It moves every frame, W and S along the
 // heading and A and D turning it.
 //
-// ⚠ **The rules stay the simulation's.**  Entering a hex asks
-// `passable.loft::can_hover` with the vehicle's own climb, its speed is
+// `hex_walk` moves it (plan 35 L4): it slides along what stops it, eases
+// into a gap it is a little off, and keeps its width clear of a wall.
+//
+// ⚠ **The rules stay the simulation's.**  Which hex may be entered is asked
+// of `passable.loft::can_hover` with the vehicle's own climb, and every edge
+// it refuses is handed to the library as a wall.  Its speed is
 // `vehicle_speed`, and after every frame the vehicle's hex IS the hex the
 // rider is over, so crew, enemies and building see it where it is drawn.
 
@@ -24,11 +28,17 @@ use render_camera::*;
 use ground_mesh::*;
 use mesh3d::*;
 use fixstep::*;
+use hex_walk;
 
 pub const RIDE_TURN_DEGREES: float = 110.0;  // a second, at full lock
 const RIDE_EASE:  float = 3.0;               // how fast speed takes hold
 const RIDE_LIFT:  float = 12.0;              // how fast it follows the ground up and down
 const RIDE_STRIDE: float = 0.35;             // metres; under half a hex, so no hex is jumped
+// Half its width against a wall.  ⚠ Under half a hex SIDE (0.375 m): a gap
+// one hex wide is that narrow where two hexes meet, and it must get through.
+const RIDE_RADIUS: float = 0.33;
+const RIDE_STEP_SLACK: float = 0.5;          // the slope of two hexes, on top of the climb between them
+const RIDE_WALL:  float = 1000.0;            // a refused edge stands as high and as deep as this
 
 // Where the rider is, in the camera's frame: x east, y NORTH, z up.
 pub struct Rider {
@@ -66,46 +76,77 @@ pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorl
     rs_was = ride_hex(rd.x, rd.y);
     if rs_was.q != v.q || rs_was.r != v.r { ride_begin(rd, v, pal, pw, hl); }
 
-    rd.heading += turn * RIDE_TURN_DEGREES * dt;
-    if rd.heading >= 360.0 { rd.heading -= 360.0; }
-    if rd.heading < 0.0 { rd.heading += 360.0; }
+    rd.heading = wrap_deg(rd.heading + turn * RIDE_TURN_DEGREES * dt);
     rd.speed = approach(rd.speed, gas * vehicle_speed(v) * HEX_FLAT_TO_FLAT, RIDE_EASE, dt);
 
-    rs_a  = rd.heading * CAM_PI / 180.0;
-    rs_go = rd.speed * dt;
-    rs_n  = 1 + (floor(abs(rs_go) / RIDE_STRIDE) as integer);
-    rs_dx = (cos(rs_a) * rs_go / (rs_n as float))?;
-    rs_dy = (sin(rs_a) * rs_go / (rs_n as float))?;
+    rs_n = 1 + (floor(abs(rd.speed) * dt / RIDE_STRIDE) as integer);
     for _ in 0..rs_n {
-        if ride_to(rd, v, pal, pw, hl, rs_dx, rs_dy) { continue; }
-        // Against a cliff or a wall it slides along instead of sticking.
-        rs_to = ride_hex(rd.x + rs_dx, rd.y + rs_dy);
-        rs_h  = lat_to_world(Hex { q: v.q, r: v.r }, 0.0);
-        rs_w  = lat_to_world(rs_to, 0.0);
-        rs_nx = ((rs_w.x - rs_h.x) / HEX_FLAT_TO_FLAT)?;
-        rs_ny = ((rs_w.y - rs_h.y) / HEX_FLAT_TO_FLAT)?;
-        rs_in = rs_dx * rs_nx + rs_dy * rs_ny;
-        if !ride_to(rd, v, pal, pw, hl, rs_dx - rs_in * rs_nx, rs_dy - rs_in * rs_ny) {
-            rd.speed = 0.0;
-            break;
-        }
+        if !ride_walk(rd, v, pal, pw, hl, (dt / (rs_n as float))?) { rd.speed = 0.0; break; }
     }
     rd.z = approach(rd.z, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y), RIDE_LIFT, dt);
 }
 
-// Move by (dx, dy) if the ground there may be entered.
-fn ride_to(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
-           hl: const HeightLayer, dx: float, dy: float) -> boolean {
-    rt_h = ride_hex(rd.x + dx, rd.y + dy);
-    if (rt_h.q != v.q || rt_h.r != v.r)
-       && !can_hover(pal, pw, hl, vehicle_climb(v), Hex { q: v.q, r: v.r }, rt_h) { return false; }
-    rd.x += dx;
-    rd.y += dy;
-    v.q = rt_h.q;
-    v.r = rt_h.r;
-    v.to_q = rt_h.q;
-    v.to_r = rt_h.r;
-    true
+// The walls about a hex: every edge that may not be crossed, of the hex
+// itself and of those that can be reached from it.
+fn ride_walls(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+              climb: float, at: const Hex) -> vector<hex_walk::Stretch> {
+    rw_out: vector<hex_walk::Stretch> = [];
+    ride_edges(rw_out, pal, pw, hl, climb, at, true);
+    for rw_n in lat_neighbours(at) {
+        if can_hover(pal, pw, hl, climb, at, rw_n) { ride_edges(rw_out, pal, pw, hl, climb, rw_n, false); }
+    }
+    rw_out
+}
+
+// The refused edges of one hex.  Those of the hex it is `under` stop it
+// whatever the ground does.  Another's stand as high as the ground behind
+// them, so that riding along the top of a cliff is not stopped by its foot.
+fn ride_edges(out: vector<hex_walk::Stretch>, pal: vector<GroundType>, pw: PaintedWorld,
+              hl: const HeightLayer, climb: float, h: const Hex, under: boolean) {
+    for re_d in 0..6 {
+        re_n = lat_neighbour(h, re_d);
+        if can_hover(pal, pw, hl, climb, h, re_n) { continue; }
+        re_e = lat_edge_corners(re_d);
+        re_a = lat_corner_metres(h, re_e.0);
+        re_b = lat_corner_metres(h, re_e.1);
+        out += [hex_walk::Stretch {
+            sr_ax: re_a.0, sr_ay: -re_a.1, sr_bx: re_b.0, sr_by: -re_b.1, sr_z0: -RIDE_WALL,
+            sr_z1: if under { RIDE_WALL } else { hex_height(pal, pw, hl, re_n.q, re_n.r) },
+        }];
+    }
+}
+
+// `dt` seconds of the way it goes.  False when it got nowhere.
+fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
+             hl: const HeightLayer, dt: float) -> boolean {
+    rk_far = abs(rd.speed) * dt;
+    if rk_far < 0.000001 { return true; }
+    rk_at = Hex { q: v.q, r: v.r };
+    rk_w  = hex_walk::walker_new();
+    rk_w.wk_radius  = RIDE_RADIUS;
+    rk_w.wk_step_up = vehicle_climb(v) + RIDE_STEP_SLACK;
+    rk_w.wk_pace    = abs(rd.speed);
+    rk_pl = hex_walk::place_new(ride_walls(pal, pw, hl, vehicle_climb(v), rk_at));
+    // The library's yaw turns from north towards the east.
+    rk_b  = hex_walk::body_new(rd.x, rd.y, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y), 90.0 - rd.heading);
+    rk_floor = fn(x: float, y: float, _from: float) -> float {
+        rk_u = ride_hex(x, y);
+        ground_surface_at(pal, pw, hl, rk_u.q, rk_u.r, x, y)
+    };
+    _ = hex_walk::walk_step(rk_w, rk_pl, rk_b, if rd.speed < 0.0 { -1.0 } else { 1.0 }, dt, rk_floor);
+
+    // The rule has the last word on which hex it is over.
+    rk_to = ride_hex(rk_b.bd_x, rk_b.bd_y);
+    if (rk_to.q != v.q || rk_to.r != v.r) && !can_hover(pal, pw, hl, vehicle_climb(v), rk_at, rk_to) { return false; }
+    rk_dx = rk_b.bd_x - rd.x;
+    rk_dy = rk_b.bd_y - rd.y;
+    rd.x = rk_b.bd_x;
+    rd.y = rk_b.bd_y;
+    v.q = rk_to.q;
+    v.r = rk_to.r;
+    v.to_q = rk_to.q;
+    v.to_r = rk_to.r;
+    rk_dx * rk_dx + rk_dy * rk_dy > rk_far * rk_far * 0.0025
 }
 
 // The matrix that carries a vehicle baked standing at `from`, facing north,

@@ -183,6 +183,9 @@ pub fn render_to_canvas(
     // top of the sea-filled canvas.  An out-of-frustum hex still
     // draws — fill_triangle clips internally; the cost is tiny
     // for a sparse layer.
+    for bare in land_bare(pw) {
+        draw_hex(cv, cam, Hex { q: bare.q, r: bare.r }, palette_color(bare.kind), w, h, ppm);
+    }
     for entry in pw.painted {
         draw_hex(cv, cam,
                  Hex { q: entry.q, r: entry.r },

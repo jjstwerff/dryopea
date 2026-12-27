@@ -24,8 +24,8 @@ turn, Shift boosts, Esc leaves.  Any whole number is a world.
 | Piece | File |
 |---|---|
 | Land height per hex (W1) | `src/painted.loft` § `level_set`, read by `passable.loft::hex_height` |
-| The seeded world and the patch that follows the vehicle (W2, W5) | `src/land.loft` |
-| Smooth riding: a place and a heading of its own | `src/ride.loft` |
+| The seeded world and its tiles (W2, W5, L2) | `src/land.loft`, held in `src/painted.loft` § A seeded world has LAND under the paint |
+| Smooth riding: a place and a heading of its own, moved by `hex_walk` (L4) | `src/ride.loft` |
 | Sun, haze, far land, sea | `src/land_view.loft` |
 | Slopes and faces (W4) | `src/ground_mesh.loft` § `corner_height` |
 
@@ -36,8 +36,9 @@ failures, both counts of verbs or scenarios, updated since.  On `f848776` all th
 gates are green: 1871 tests, 79 scenarios, 3 GL fixtures.  **Not verified yet**:
 how the ride FEELS under a hand.
 
-Next, in order: L1 to L4 (§ The land on the libraries); W3 (steep slopes as cliff faces); then B1, which
-must also keep what the player built when it goes out of reach.
+Next, in order: the library additions U1 to U5 and with them L3 and L5 (§ The land on the
+libraries); W3 (steep slopes as cliff faces); then B1, which must also write what was built to
+disk: it stays while the game runs and is not read back when a world is opened again.
 
 ⚠ `LOFT_PER_FILE=0` is set in the Makefile and both validate scripts because of
 [loft#3233](https://github.com/loft-lang/loft/issues/3233).
@@ -323,10 +324,27 @@ where one hex joins two that do not join each other, and ours does not.
 | Phase | Effort | Verify | Status |
 |---|---|---|---|
 | **L1** — the small swaps: `seg_dist`, `terrain_flow_to`, `terrain_idx` | XS | six seeds: every hex of a sample the same as before | **Done** 2026-12-27: 4608 hexes of each of six seeds the same |
-| **L2** — tiles of `Ground` under `lookup_painted` and `level_at`; filled ahead, a few rows a frame | MH | the same land as `land_at`; a wall built, left behind and found again; all scenarios unmoved | Open |
-| **L3** — the tile's mesh from `hex_ground`, walls and piles from `hex_edge` | MH | no cracks; crossing a hex bakes nothing; the 3 GL fixtures unmoved | Blocked on L2 |
-| **L4** — riding through `hex_walk` | M | the tests of `35_w5_the_ride`, unchanged | Blocked on L2 |
+| **L2** — tiles of `Ground` under `lookup_painted` and `level_at`; filled ahead, a few rows a frame | MH | the same land as `land_at`; a wall built, left behind and found again; all scenarios unmoved | **Done** 2026-12-27 (§ What L2 and L4 settled) |
+| **L3** — the tile's mesh from `hex_ground`, walls and piles from `hex_edge` | MH | no cracks; crossing a hex bakes nothing; the 3 GL fixtures unmoved | Blocked on U2: `hex_ground` leans the corners of a cliff.  Crossing a hex already bakes no more than two small tiles a frame (L2) |
+| **L4** — riding through `hex_walk` | M | the tests of `35_w5_the_ride`, unchanged | **Done** 2026-12-27 (§ What L2 and L4 settled) |
 | **L5** — U1 to U5 released and the stand-ins deleted | M | no routine named under *what goes* is left in `src/` | Needs the owner's word: other repos |
+
+### What L2 and L4 settled
+
+- **Riding no longer hitches.**  Before, crossing a hex cost about 28 ms.  In 2400 frames
+  on world 1 the land work took 4.3 ms and the drawing's upkeep 2.8 ms at worst; no frame
+  went over 16 ms.  The first frame of a world takes about 0.8 s, once.
+- **The mesh tiles stay 8 x 8** (`@X096`): a tile of land is baked sixteen small pieces at a
+  time, two a frame, from 40 hexes away.  A piece waits until the land one hex round it is
+  there, or it would end in a cliff to the sea.
+- **The game is played on as much land as before**: `flow.loft::sweep_ground` stops at
+  `LAND_REACH`.  Land beyond it is drawn and answered for.
+- **The vehicle has a width**, 0.33 m each side.  It was a point, and stood half inside
+  the cliff it rode along.  More would not fit a gate one hex wide, which is 0.75 m where
+  two hexes meet; so its rotors still reach over a wall's edge.
+- **An edge the rule refuses is a wall for the library**, and the rule is asked once more
+  about the hex it ends in.  96 hexes entered on world 1, none against the rule.
+- Going over a cliff pushes the vehicle clear of its foot, up to 0.4 m in one frame.
 
 W3 and B1 come after L3: cliffs are made on these tiles, and building needs them kept.
 

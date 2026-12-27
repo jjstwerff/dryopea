@@ -273,6 +273,17 @@ pub fn ground_gl_upload_chunks(w: Window, gg: GroundGl, pal: vector<GroundType>,
 }
 
 // Every tile the world has anything to draw in — a cold build.
+// Take a tile out of the picture.  `GroupMeshes` cannot drop a group (plan 35
+// U3), so an empty one stays behind.
+pub fn ground_gl_clear_chunk(w: Window, gg: GroundGl, ck: i64) {
+    ggc_none: vector<single> = [];
+    for ggc_i in 0..len(gg.sets) {
+        ggc_s = &gg.sets[ggc_i];
+        if ggc_s == null { continue; }
+        if ggc_s.has(ck) { ggc_s.upsert(w, ck, ggc_none, 0.0f, 0.0f, 0.0f, 0.0f); }
+    }
+}
+
 pub fn ground_gl_upload_all(w: Window, gg: GroundGl, pal: vector<GroundType>, pw: PaintedWorld,
                             hl: const HeightLayer) {
     ground_gl_upload_chunks(w, gg, pal, pw, hl, mesh_chunks_all(pw, hl));

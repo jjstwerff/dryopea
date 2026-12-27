@@ -66,7 +66,7 @@ building on what it shipped; [`docs/STATUS.md`](docs/STATUS.md) is the one-line-
 
 | gate | command | today |
 |---|---|---|
-| tests | `scripts/test.sh` | **1876 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 155 files |
+| tests | `scripts/test.sh` | **1882 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 157 files |
 | scenarios | `scripts/validate.sh` | **79 scripts, 1395 measurements**, ~20 s |
 | drawn pixels | `scripts/validate_gl.sh` | **3 fixtures, 55 measurements** (needs xvfb) |
 | decision tags | `scripts/tags.sh` — inside `test.sh` | every `@X`/`@M` citation resolves ([`docs/DECISIONS.md`](docs/DECISIONS.md)) |
@@ -386,7 +386,7 @@ source of truth and the listing is a navigational summary of it.
 | `ground_gl.loft` | **the ground, DRAWN** |
 | `gl_gate.loft` / `gl_gate_main.loft` | **the THIRD gate** |
 | `mesh_crc.loft` | **do two mesh builds agree?** |
-| `painted.loft` | `PaintedHex` / `PaintedWorld` |
+| `painted.loft` | `PaintedHex` / `PaintedWorld`: what was painted, and the seeded land under it |
 | `palette.loft` | `GroundType` + `load_palette` + `GROUND_RUBBLE` |
 | `markers.loft` / `marker_file.loft` / `marker_render.loft` | the marker layer, its save format and its drawing |
 | `map_file.loft` / `save.loft` | the save record (6 fields) |
@@ -415,7 +415,7 @@ source of truth and the listing is a navigational summary of it.
 | `scramble.loft` | **THE RUN'S ENDING, and the only one there is** |
 | `vehicle.loft` | the PLAYER |
 | `landing.loft` | **WHERE THE BASE GOES** |
-| `land.loft` | **A SEEDED WORLD, and the patch of it round the vehicle** |
+| `land.loft` | **A SEEDED WORLD, and the tiles of it round the vehicle** |
 | `ride.loft` | **THE RIDER: a smooth place and heading over the hexes** |
 | `land_view.loft` | **the seeded world, DRAWN: sun, haze, far land, sea** |
 | `helper.loft` | the NPC crew |

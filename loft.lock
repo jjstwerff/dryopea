@@ -177,3 +177,11 @@ url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_place-
 sha256 = "d4544c8d4314133aa0d081189169b4bf8d02371183a679ee319b89c3da58b9dc"
 source = "registry"
 deps = ["hex_draw", "hex_field", "hex_form"]
+
+[[package]]
+name = "hex_walk"
+version = "0.1.4"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_walk-v0.1.4/hex_walk-0.1.4.tar.gz"
+sha256 = "392f73bf80949500f852d21ebb9bf2463ba4f49e5cb8ddda9e9058fd938af1e5"
+source = "registry"
+deps = ["hex_body", "hex_edge"]

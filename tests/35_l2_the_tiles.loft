@@ -1,0 +1,99 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 L2 — the land as tiles made from the seed, under what is painted.
+
+#cwd
+
+use dryopea;
+use flow::*;
+use hex_ground;
+use gridmesh::*;
+use height::*;
+use land::*;
+use land_view::*;
+use lattice::*;
+use mesh_chunks::*;
+use painted::*;
+use palette::*;
+
+const PALETTE: text = "examples/palette.json";
+const CELLS: integer = 14;
+const WALL:  integer = 9;
+
+fn u(n: integer) -> u8 { n as u8? ?? 0 }
+
+
+#test
+fn test_the_tiles_are_the_land_and_what_was_built_stays() {
+    tl_pal = load_palette(PALETTE);
+    tl_w  = land_new(3, tl_pal, CELLS);
+    tl_pw = painted_empty();
+    tl_at = land_start(tl_w);
+    assert(land_lay(tl_w, tl_pw, tl_at) >= 4, "what the game is played on is made at once");
+    tl_bad = 0; tl_n = 0; tl_land = 0;
+    for tl_r in -31..=31 { for tl_q in -31..=31 {
+        if (tl_q + tl_r) % 5 != 0 { continue; }
+        tl_h = Hex { q: tl_at.q + tl_q, r: tl_at.r + tl_r };
+        tl_a = land_at(tl_w, tl_h.q, tl_h.r);
+        tl_n += 1;
+        if tl_a.1 > 0 { tl_land += 1; }
+        if lookup_painted(tl_pw, tl_h.q, tl_h.r) as integer != tl_a.1
+           || abs(level_at(tl_pw, tl_h.q, tl_h.r) - tl_a.0) > 0.01 { tl_bad += 1; }
+    } }
+    assert(tl_bad == 0 && tl_land > tl_n / 2, "{tl_bad} of {tl_n} hexes are not the seed's; {tl_land} are land");
+
+    // A wall stands at the height of the land it is built on.
+    tl_was = level_at(tl_pw, tl_at.q, tl_at.r);
+    tl_kind = lookup_painted(tl_pw, tl_at.q, tl_at.r);
+    paint(tl_pw, tl_at.q, tl_at.r, u(WALL));
+    assert(level_at(tl_pw, tl_at.q, tl_at.r) == tl_was, "the wall is at {level_at(tl_pw, tl_at.q, tl_at.r)}, the land at {tl_was}");
+
+    // Ridden far enough for its tile to be let go, and back.
+    tl_k = chunk_of(tl_at.q, tl_at.r, LAND_TILE_SHIFT).ck;
+    tl_far = Hex { q: tl_at.q + 150, r: tl_at.r };
+    land_lay(tl_w, tl_pw, tl_far);
+    land_lay(tl_w, tl_pw, tl_far);
+    assert(tl_pw.tiles[tl_k] == null, "the tile left behind is let go");
+    land_lay(tl_w, tl_pw, tl_at);
+    assert(lookup_painted(tl_pw, tl_at.q, tl_at.r) == u(WALL), "the wall is still there");
+    paint(tl_pw, tl_at.q, tl_at.r, 0);
+    assert(lookup_painted(tl_pw, tl_at.q, tl_at.r) == tl_kind && level_at(tl_pw, tl_at.q, tl_at.r) == tl_was,
+           "and taking it away gives the land back");
+}
+
+// The seed is not asked here: what must hold is which tiles are there, and
+// a made-up world of them is enough.
+fn flat_tiles(lo: integer, hi: integer) -> PaintedWorld {
+    ft = painted_empty();
+    ft.reach = LAND_REACH;
+    for ft_y in lo..=hi { for ft_x in lo..=hi {
+        ft_k = chunk_of(ft_x * 32, ft_y * 32, LAND_TILE_SHIFT);
+        ft.tiles += [LandTile { ck: ft_k.ck, cx: ft_x, cy: ft_y,
+                                ground: hex_ground::ground_new(ft_x * 32 - 1, ft_y * 32 - 1, 34, 34, HEX_FLAT_TO_FLAT, 5) }];
+    } }
+    ft
+}
+
+#test
+fn test_the_game_is_played_on_no_more_land_than_before() {
+    tg_pal = load_palette(PALETTE);
+    tg_pw = flat_tiles(-2, 1);
+    tg_f = flow_build(tg_pal, tg_pw, height_layer_empty(), 0, Hex { q: 0, r: 0 });
+    assert(flow_count(tg_f) == 1 + 3 * LAND_REACH * (LAND_REACH + 1), "the field fills the reach and stops: {flow_count(tg_f)}");
+    assert(lookup_painted(tg_pw, 50, 0) == u(5), "with land beyond it");
+}
+
+#test
+fn test_no_tile_is_baked_before_the_land_round_it_is_there() {
+    tb_pw = flat_tiles(-1, 0);
+    assert(mesh_chunk_ready(tb_pw, 2, 2), "inside the land");
+    assert(!mesh_chunk_ready(tb_pw, 3, 0), "its corners read the tile that is missing");
+    tb_near: hash<ChunkKey[ck]> = [];
+    tb_all = near_wanted(tb_pw, tb_near, 1000);
+    assert(len(tb_all) == 36, "6 x 6 of the 8 x 8 are: {len(tb_all)}");
+    assert(len(near_wanted(tb_pw, tb_near, 2)) == 2, "two at a time when asked");
+    for tb_k in tb_all { tb_near += [ChunkKey { ck: tb_k.ck, cx: tb_k.cx, cy: tb_k.cy }]; }
+    assert(len(near_wanted(tb_pw, tb_near, 1000)) == 0, "and none twice");
+    assert(mesh_chunk_ready(painted_empty(), 99, 99), "an authored map is always there");
+}

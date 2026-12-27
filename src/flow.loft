@@ -285,6 +285,7 @@ pub fn flow_empty() -> FlowField {
 // whole of what separates the two fields.
 fn sweep_ground(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                 besiege: boolean, q: integer, r: integer) -> boolean {
+    if !in_play(pw, q, r) { return false; }
     if hex_walkable(pal, pw, hl, q, r) { return true; }
     besiege && moat_at(pal, pw, q, r)
 }

@@ -81,10 +81,13 @@ fn emit_markers(mw: const MarkerWorld) -> text {
 // written once per KIND instead of once per hex.
 fn emit_ground(pal: vector<GroundType>, pw: const PaintedWorld) -> text {
     eg_out = "";
+    // A scenario holds the ground itself: it knows no seed.
+    eg_all = land_bare(pw);
+    for eg_p in pw.painted { eg_all += [PaintedHex { q: eg_p.q, r: eg_p.r, kind: eg_p.kind, level: eg_p.level }]; }
     eg_k = 0;
     for _ in pal {
         eg_any = false;
-        for eg_h in pw.painted {
+        for eg_h in eg_all {
             if (eg_h.kind as integer) == eg_k {
                 if !eg_any {
                     eg_out = eg_out + "palette {eg_k}\n";
@@ -95,7 +98,7 @@ fn emit_ground(pal: vector<GroundType>, pw: const PaintedWorld) -> text {
         }
         eg_k += 1;
     }
-    for eg_l in pw.painted {
+    for eg_l in eg_all {
         if eg_l.level != 0.0 {
             eg_out = eg_out + "level {eg_l.q} {eg_l.r} {eg_l.level}\n";
         }
@@ -565,6 +568,12 @@ fn in_crop(centre: const Hex, radius: integer, q: integer, r: integer) -> boolea
 fn crop_painted(pw: const PaintedWorld, centre: const Hex,
                 radius: integer) -> PaintedWorld {
     cp_out = painted_empty();
+    for cp_b in land_bare(pw) {
+        if in_crop(centre, radius, cp_b.q, cp_b.r) {
+            paint(cp_out, cp_b.q, cp_b.r, cp_b.kind);
+            _ = level_set(cp_out, cp_b.q, cp_b.r, cp_b.level);
+        }
+    }
     for cp_h in pw.painted {
         if in_crop(centre, radius, cp_h.q, cp_h.r) {
             paint(cp_out, cp_h.q, cp_h.r, cp_h.kind);

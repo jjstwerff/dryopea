@@ -17,18 +17,18 @@
 //
 // ── The game sees a PATCH ───────────────────────────────────────
 //
-// `land_follow` paints the hexes within `LAND_REACH` of the vehicle and
-// takes away the ones it left behind.  Everything else in dryopea goes on
-// reading a `PaintedWorld` and knows nothing about seeds.  A hex is a
-// function of the seed and its place alone, so land left behind comes back
-// the same.
-//
-// ⚠ What the player BUILT on a hex that goes out of reach is lost.  Plan
-// 35 B1 has to keep it.
+// `land_follow` keeps the tiles of land round the vehicle in the
+// `PaintedWorld`, under what was painted (`painted.loft` § A seeded world
+// has LAND under the paint).  A tile is a function of the seed and its
+// place alone, so land left behind comes back the same, and what was built
+// on it never left.
 
 use hex_grid;
 use hex_terrain;
 use hex_body;
+use hex_field;
+use hex_ground;
+use gridmesh;
 use lattice::*;
 use markers::*;
 use painted::*;
@@ -46,7 +46,9 @@ use height::*;
 pub const LAND_CELLS: integer = 40;             // the coarse world's side, unless asked
 pub const LAND_CELL_METRES: float = 1500.0;     // of land, centre to centre
 pub const LAND_METRES_PER_HEX: float = 15.0;
-pub const LAND_REACH: integer = 32;             // hexes painted around the vehicle
+pub const LAND_REACH: integer = 32;             // hexes round the vehicle the game is played on
+const LAND_AHEAD: integer = 64;                 // hexes round it that are made in advance
+const LAND_KEEP:  integer = 96;                 // and beyond which a tile is let go
 const LAND_SCALE: float = HEX_FLAT_TO_FLAT / LAND_METRES_PER_HEX;
 
 const LAND_SEA:   integer = 0;
@@ -82,7 +84,8 @@ pub struct Land {
     kinds:  vector<integer>,        // each biome's ground, as a palette index
     tri:    vector<integer>,        // each triangle's biome, two per cell
     water_drop: float,              // how far a water hex stands below its level
-    at:     Hex,                    // the middle of the painted patch
+    next:   LandTile,               // the tile being made
+    made:   integer,                // its rows made so far; -1 when none is
 }
 
 // ─── Making one ─────────────────────────────────────────────────
@@ -108,7 +111,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cells: integer = LAND_CE
     ln_w = Land { seed: seed, t: ln_t, p: ln_p, types: ln_y,
                   rivers: hex_terrain::terrain_rivers(ln_t, ln_y, ln_p),
                   biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
-                  kinds: [], tri: [], water_drop: 0.0, at: Hex { q: 0, r: 0 } };
+                  kinds: [], tri: [], water_drop: 0.0, next: tile_new(0, 0), made: -1 };
     for ln_b in ln_w.biomes { ln_w.kinds += [palette_index_of(pal, ln_b.ground)]; }
     ln_w.water_drop = moat_depth(pal[ln_w.kinds[5] ?? 0]?);
     for ln_r in 0..cells { for ln_c in 0..cells { for ln_k in 0..2 {
@@ -187,40 +190,88 @@ fn land_lake_level(w: Land, x: float, y: float) -> float {
 
 // ─── The patch ──────────────────────────────────────────────────
 
-// Paint the land within reach of `at` and take away what is out of it.
-// How many hexes changed.
-fn land_lay(w: Land, pw: PaintedWorld, at: const Hex) -> integer {
-    ll_n = 0;
-    ll_gone: vector<Hex> = [];
-    for ll_h in pw.painted {
-        if lat_distance(at, Hex { q: ll_h.q, r: ll_h.r }) > LAND_REACH { ll_gone += [Hex { q: ll_h.q, r: ll_h.r }]; }
+// One row of a tile, from the seed.
+fn tile_row(w: Land, g: hex_ground::Ground, r: integer) {
+    for tr_q in g.gr_q0..g.gr_q0 + g.gr_w {
+        tr_a = land_at(w, tr_q, r);
+        hex_field::height_set(g.gr_heights, tr_q, r, level_snap(tr_a.0));
+        hex_field::label_set(g.gr_kinds, tr_q, r, tr_a.1);
     }
-    for ll_g in ll_gone { paint(pw, ll_g.q, ll_g.r, 0); ll_n += 1; }
-    // Only hexes the last patch did not reach are new: asked of the
-    // DISTANCE, not of the paint, because sea is never painted.
-    ll_cold = painted_count(pw) == 0;
-    for ll_r in at.r - LAND_REACH..=at.r + LAND_REACH {
-        for ll_q in at.q - LAND_REACH - 1..=at.q + LAND_REACH + 1 {
-            ll_x = Hex { q: ll_q, r: ll_r };
-            if lat_distance(at, ll_x) > LAND_REACH { continue; }
-            if !ll_cold && lat_distance(w.at, ll_x) <= LAND_REACH { continue; }
-            ll_a = land_at(w, ll_q, ll_r);
-            if ll_a.1 == 0 { continue; }
-            paint(pw, ll_q, ll_r, ll_a.1 as u8? ?? 0);
-            _ = level_set(pw, ll_q, ll_r, ll_a.0);
-            ll_n += 1;
-        }
-    }
-    w.at = Hex { q: at.q, r: at.r };
-    ll_n
 }
 
-// Keep the patch around the vehicle.  Call after every tick; it does
-// nothing while the vehicle stands still.
+// A tile with nothing in it yet: 32 x 32 hexes and one more all round,
+// because the corners of its outer hexes are shared with the next tile's.
+fn tile_new(cx: integer, cy: integer) -> LandTile {
+    tn_s = land_tile_span();
+    tn_k = gridmesh::chunk_of(cx * tn_s, cy * tn_s, LAND_TILE_SHIFT);
+    LandTile { ck: tn_k.ck, cx: cx, cy: cy,
+               ground: hex_ground::ground_new(cx * tn_s - 1, cy * tn_s - 1, tn_s + 2, tn_s + 2,
+                                              HEX_FLAT_TO_FLAT, 0) }
+}
+
+fn tile_gap(at: const Hex, cx: integer, cy: integer) -> integer {
+    tg_s = land_tile_span();
+    square_gap(at, cx * tg_s, cy * tg_s, tg_s)
+}
+
+// The nearest tile within `reach` of `at` that is not there yet, or null.
+fn tile_wanted(pw: const PaintedWorld, at: const Hex, reach: integer) -> Hex? {
+    tw_out: Hex? = null;
+    tw_best = reach + 1;
+    tw_a = gridmesh::chunk_of(at.q - reach, at.r - reach, LAND_TILE_SHIFT);
+    tw_b = gridmesh::chunk_of(at.q + reach, at.r + reach, LAND_TILE_SHIFT);
+    for tw_y in tw_a.cy..=tw_b.cy { for tw_x in tw_a.cx..=tw_b.cx {
+        tw_g = tile_gap(at, tw_x, tw_y);
+        if tw_g >= tw_best { continue; }
+        if pw.tiles[gridmesh::chunk_of(tw_x * land_tile_span(), tw_y * land_tile_span(), LAND_TILE_SHIFT).ck] != null { continue; }
+        tw_best = tw_g;
+        tw_out = Hex { q: tw_x, r: tw_y };
+    } }
+    tw_out
+}
+
+// Give the world the land round `at`.  How much work it did: 0 when there
+// was nothing left to do.
+//
+// What the game is played on is there when this returns.  The land beyond
+// it is made a row at a time, so that no frame waits for a whole tile.
+pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex) -> integer {
+    pw.mid   = Hex { q: at.q, r: at.r };
+    pw.reach = LAND_REACH;
+    ll_n = 0;
+#bound 64
+    while true {
+        ll_near = tile_wanted(pw, at, LAND_REACH + 1);
+        if ll_near == null { break; }
+        ll_t = tile_new(ll_near.q, ll_near.r);
+        for ll_r in ll_t.ground.gr_r0..ll_t.ground.gr_r0 + ll_t.ground.gr_h { tile_row(w, ll_t.ground, ll_r); }
+        pw.tiles += [ll_t];
+        ll_n += 1;
+    }
+    if ll_n > 0 { return ll_n; }
+
+    if w.made < 0 {
+        ll_next = tile_wanted(pw, at, LAND_AHEAD);
+        if ll_next == null { return 0; }
+        w.next = tile_new(ll_next.q, ll_next.r);
+        w.made = 0;
+        ll_gone: vector<i64> = [];
+        for ll_o in pw.tiles { if tile_gap(at, ll_o.cx, ll_o.cy) > LAND_KEEP { ll_gone += [ll_o.ck]; } }
+        for ll_g in ll_gone { pw.tiles[ll_g] = null; }
+    }
+    tile_row(w, w.next.ground, w.next.ground.gr_r0 + w.made);
+    w.made += 1;
+    if w.made == w.next.ground.gr_h {
+        if pw.tiles[w.next.ck] == null { pw.tiles += [w.next]; }
+        w.made = -1;
+    }
+    1
+}
+
+// Keep the land round the vehicle.  Call once a frame.
 pub fn land_follow(w: Land, s: EditorState, ps: const PlayState) -> integer {
-    lw_v = ps.wave.player;
-    if !vehicle_present(lw_v) || (lw_v.q == w.at.q && lw_v.r == w.at.r) { return 0; }
-    land_lay(w, s.pw, Hex { q: lw_v.q, r: lw_v.r })
+    if !vehicle_present(ps.wave.player) { return 0; }
+    land_lay(w, s.pw, Hex { q: ps.wave.player.q, r: ps.wave.player.r })
 }
 
 // ─── Landing ────────────────────────────────────────────────────
@@ -291,7 +342,7 @@ pub fn land_open(w: Land, s: EditorState, ps: PlayState) -> text {
     if lo_f != "" { return lo_f; }
     lo_at = land_start(w);
     land_lay(w, s.pw, lo_at);
-    if painted_count(s.pw) == 0 { return "world {w.seed} has nowhere to land"; }
+    if lookup_painted(s.pw, lo_at.q, lo_at.r) == 0 as u8 { return "world {w.seed} has nowhere to land"; }
     place_marker(s.mw, lo_at.q, lo_at.r, MARKER_KIND_TARGET, 0);
     play_set_mode(ps, s, true);
     ride_begin(ps.rider, ps.wave.player, s.picker.palette, s.pw, ps.wave.heights);

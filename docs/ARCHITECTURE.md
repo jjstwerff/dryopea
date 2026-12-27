@@ -902,6 +902,10 @@ src/
                    + PaintedWorld { painted: hash<PaintedHex[q, r]> }
                    + paint(), lookup_painted(), paint_line()
                    (sea-default sparse storage — un-painted hex is sea)
+                   + in a seeded world the LandTiles under the paint,
+                   which lookup_painted and level_at answer from where
+                   nothing was painted; `painted` is then the CHANGES
+                   alone, and land_bare() the rest of the ground in play
   palette.loft     GroundType { name, color, sub_palette, slope, drop,
                    drainage, walk_*, buildable }
                    + load_palette(path) via `text as vector<GroundType>`
@@ -2346,12 +2350,13 @@ src/
                    has to stand at a fixed distance and dig
   land.loft        A SEEDED WORLD (plans/35 W2, W5): land_new(seed, pal),
                    land_at -> (height, palette index, 0 = sea),
-                   land_open, land_follow (the patch of hexes round the
-                   vehicle), land_start, land_arg (`world=<seed>`).
-                   What leaves the patch is forgotten, buildings too
+                   land_open, land_follow (the tiles of land round the
+                   vehicle, `hex_ground`'s, a row a frame ahead of it),
+                   land_start, land_arg (`world=<seed>`)
   ride.loft        THE RIDER (plans/35 W5): a smooth place and heading
                    over the hexes.  Rider, ride_begin, ride_step,
-                   ride_matrix.  Entering a hex still asks can_hover,
+                   ride_matrix.  `hex_walk` moves it, among the edges
+                   can_hover refuses,
                    and the vehicle's hex is always the rider's
   land_view.loft   THE SEEDED WORLD, DRAWN: its own shader with sun and
                    haze, the far land (far_bake) and the sea.  The GL
@@ -2506,7 +2511,7 @@ suite redirects its own shots into `tests/actual/`.
 | `CameraRig` | `render_camera.loft` | `{ cam: RenderCamera, boom: float, rested: boolean }` — the LIVE camera plus what the world cannot supply (plan 21 R2, `@X070`).  ⚠ **Two booms, and they are different facts**: `boom` is what the player asked for and the wheel writes; `cam.distance` is what the eye HAS after easing and occlusion.  Collapse them and a wall the vehicle drove past permanently rewrites the zoom.  ⚠ Lives on `PlayState.cam`, which closes `@X014` |
 | `InputState` | `camera.loft` | per-frame camera flags (in_pan_*, in_zoom_*) — folds into `EditorInput` in plan 08 V0b |
 | `PaintedHex` | `painted.loft` | `{ q, r, kind: u8 }` — one painted cell |
-| `PaintedWorld` | `painted.loft` | wrapper holding `hash<PaintedHex[q, r]>` |
+| `PaintedWorld` | `painted.loft` | `hash<PaintedHex[q, r]>`, and in a seeded world the `LandTile`s under it |
 | `GroundType` | `palette.loft` | one row from `examples/palette.json` |
 | `Picker` | `picker.loft` | palette UI state |
 | `MapFile` | `map_file.loft` | save record (6 fields; see Known constraints) |

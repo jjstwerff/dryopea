@@ -104,14 +104,15 @@ fn test_the_patch_is_the_same_land_whichever_way_you_came() {
     tp_s = editor_state_new(PALETTE);
     tp_p = play_state_new();
     assert(land_open(tp_w, tp_s, tp_p) == "", "opens");
-    tp_n0 = painted_count(tp_s.pw);
+    tp_n0 = len(land_bare(tp_s.pw));
+    assert(painted_count(tp_s.pw) == 0 && tp_n0 > 1000, "the land is under the paint, not in it: {tp_n0} hexes");
     tp_at = Hex { q: tp_p.wave.player.q, r: tp_p.wave.player.r };
     tp_v = &tp_p.wave.player;
     for _ in 0..2 { tp_v.q += 7; land_follow(tp_w, tp_s, tp_p); }
     for _ in 0..2 { tp_v.r += 6; land_follow(tp_w, tp_s, tp_p); }
     tp_bad = 0; tp_far = 0;
     tp_now = Hex { q: tp_v.q, r: tp_v.r };
-    for tp_h in tp_s.pw.painted {
+    for tp_h in land_bare(tp_s.pw) {
         tp_l = land_at(tp_w, tp_h.q, tp_h.r);
         if tp_l.1 != tp_h.kind as integer || abs(tp_l.0 - tp_h.level) > 0.01 { tp_bad += 1; }
         if lat_distance(tp_now, Hex { q: tp_h.q, r: tp_h.r }) > LAND_REACH { tp_far += 1; }
@@ -119,8 +120,7 @@ fn test_the_patch_is_the_same_land_whichever_way_you_came() {
     assert(tp_bad == 0 && tp_far == 0, "{tp_bad} hexes are not the land's, {tp_far} left behind");
     tp_v.q = tp_at.q; tp_v.r = tp_at.r;
     land_follow(tp_w, tp_s, tp_p);
-    assert(painted_count(tp_s.pw) == tp_n0, "back where it began: {painted_count(tp_s.pw)} of {tp_n0} hexes");
-    assert(land_follow(tp_w, tp_s, tp_p) == 0, "and standing still changes nothing");
+    assert(len(land_bare(tp_s.pw)) == tp_n0, "back where it began: {len(land_bare(tp_s.pw))} of {tp_n0} hexes");
 }
 
 #test

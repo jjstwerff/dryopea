@@ -16,6 +16,9 @@
 // Plan 01 phase E1/E3.
 
 use lattice::*;
+use gridmesh;
+use hex_field;
+use hex_ground;
 
 // One painted hex.
 //
@@ -40,13 +43,37 @@ pub struct PaintedHex {
 
 // The world container — a hash must be a struct field (loft idiom)
 // rather than a bare local.
+//
+// ── A seeded world has LAND under the paint (plan 35 L2, `@X371`) ──
+//
+// `tiles` is the land the seed made, `hex_ground`'s own data, 32 x 32 hexes
+// each.  Nobody changes a tile: `painted` holds what was done to the land,
+// and `lookup_painted` and `level_at` answer from it first.  So what walks
+// `painted` (save, undo, compare) sees the changes and not the land.
+//
+// An authored map has no tiles, and its `reach` is 0.
 pub struct PaintedWorld {
     pub painted: hash<PaintedHex[q, r]>,
+    pub tiles:   hash<LandTile[ck]>,
+    pub mid:     Hex,               // where the player is, in a seeded world
+    pub reach:   integer,           // hexes round `mid` the game is played on
 }
+
+// One tile of land: `ck`, `cx` and `cy` are `gridmesh::chunk_of`'s.
+pub struct LandTile {
+    pub ck:     i64,
+    pub cx:     integer,
+    pub cy:     integer,
+    pub ground: hex_ground::Ground,
+}
+
+pub const LAND_TILE_SHIFT: integer = 5;
+
+pub fn land_tile_span() -> integer { 1 << LAND_TILE_SHIFT }
 
 // Factory: empty world (sea everywhere by implicit default).
 pub fn painted_empty() -> PaintedWorld {
-    PaintedWorld { painted: [] }
+    PaintedWorld { painted: [], tiles: [], mid: Hex { q: 0, r: 0 }, reach: 0 }
 }
 
 // Paint a hex.  Painting sea (type 0) ERASES the entry to keep the
@@ -54,14 +81,14 @@ pub fn painted_empty() -> PaintedWorld {
 //
 // ⚠ Painting over a hex KEEPS its level: a wall built on a hill, and
 // the ground it breaks to, stand at the height the hill has.  Erasing
-// to sea drops it with the entry.
+// to sea drops it with the entry; in a seeded world the land comes back.
 pub fn paint(w: PaintedWorld, q: integer, r: integer, kind: u8) {
     if kind == 0 as u8 {
         w.painted[q, r] = null;        // remove
     } else {
         pt_e = &w.painted[q, r];
         if pt_e == null {
-            w.painted[q, r] = PaintedHex { q: q, r: r, kind: kind };
+            w.painted[q, r] = PaintedHex { q: q, r: r, kind: kind, level: level_at(w, q, r) };
         } else {
             pt_e.kind = kind;
         }
@@ -83,8 +110,13 @@ pub const LEVEL_STEPS_PER_METRE: float = 256.0;
 pub fn level_set(w: PaintedWorld, q: integer, r: integer, metres: float) -> text {
     ls_e = &w.painted[q, r];
     if ls_e == null { return "no ground at ({q}, {r}) to give a height — it is sea"; }
-    ls_e.level = (round(metres * LEVEL_STEPS_PER_METRE) / LEVEL_STEPS_PER_METRE)?;
+    ls_e.level = level_snap(metres);
     ""
+}
+
+// The height land can lie at that is nearest to `metres`.
+pub fn level_snap(metres: float) -> float {
+    (round(metres * LEVEL_STEPS_PER_METRE) / LEVEL_STEPS_PER_METRE)?
 }
 
 // How high the land lies at (q, r); the sea is at 0.
@@ -94,13 +126,52 @@ pub fn level_set(w: PaintedWorld, q: integer, r: integer, metres: float) -> text
 // is for what stores, copies and compares worlds.
 pub fn level_at(w: const PaintedWorld, q: integer, r: integer) -> float {
     la_e = w.painted[q, r];
-    if la_e == null { 0.0 } else { la_e.level }
+    if la_e != null { return la_e.level; }
+    if w.reach == 0 { return 0.0; }
+    la_k = gridmesh::chunk_of(q, r, LAND_TILE_SHIFT).ck;
+    if w.tiles[la_k] == null { return 0.0; }
+    hex_field::height_get(w.tiles[la_k]!.ground.gr_heights, q, r)
 }
 
 // Look up a hex.  Returns the palette index; 0 (sea) on miss.
 pub fn lookup_painted(w: const PaintedWorld, q: integer, r: integer) -> u8 {
     e = w.painted[q, r];
-    if e == null { 0 as u8 } else { e.kind }
+    if e != null { return e.kind; }
+    if w.reach == 0 { return 0 as u8; }
+    lup_k = gridmesh::chunk_of(q, r, LAND_TILE_SHIFT).ck;
+    if w.tiles[lup_k] == null { return 0 as u8; }
+    hex_field::label_get(w.tiles[lup_k]!.ground.gr_kinds, q, r) as u8? ?? 0
+}
+
+// Is this hex on the part of the world the game is played on?  Everywhere
+// on an authored map; within `reach` of the player on a seeded one.
+//
+// ⚠ Land beyond it is there, drawn and answered for.  This is what keeps a
+// distance field from flooding all of it (`flow.loft::sweep_ground`).
+pub fn in_play(w: const PaintedWorld, q: integer, r: integer) -> boolean {
+    w.reach == 0 || lat_distance(w.mid, Hex { q: q, r: r }) <= w.reach
+}
+
+// How many hexes lie between a square of `span` hexes from (q0, r0) and
+// `at`, along the lattice's two axes: never more than the real distance.
+pub fn square_gap(at: const Hex, q0: integer, r0: integer, span: integer) -> integer {
+    max(0, max(max(q0 - at.q, at.q - q0 - span + 1), max(r0 - at.r, at.r - r0 - span + 1)))
+}
+
+// The land in play that nothing was painted over: with `painted`, all the
+// ground there is.  Empty on an authored map.
+pub fn land_bare(w: const PaintedWorld) -> vector<PaintedHex> {
+    lb_out: vector<PaintedHex> = [];
+    if w.reach == 0 { return lb_out; }
+    for lb_r in w.mid.r - w.reach..=w.mid.r + w.reach {
+        for lb_q in w.mid.q - w.reach - 1..=w.mid.q + w.reach + 1 {
+            if !in_play(w, lb_q, lb_r) || w.painted[lb_q, lb_r] != null { continue; }
+            lb_k = lookup_painted(w, lb_q, lb_r);
+            if lb_k == 0 as u8 { continue; }
+            lb_out += [PaintedHex { q: lb_q, r: lb_r, kind: lb_k, level: level_at(w, lb_q, lb_r) }];
+        }
+    }
+    lb_out
 }
 
 // Count of painted (non-sea) hexes.  Sparse — sea hexes are not stored.
