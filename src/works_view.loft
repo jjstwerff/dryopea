@@ -1,0 +1,127 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// BUILDINGS, MINES AND TUNNELS, DRAWN (plans/35 P2t and P2b, @X398, @X399).
+//
+// Each building, and each part of a bore, is baked once when it comes near
+// and let go when it is far, one a frame.  `land_view` draws them in the sun
+// and the haze the land has.
+
+use bores::*;
+use works::*;
+use lattice::*;
+use ground_gl::*;
+use graphics::*;
+
+const WORKS_FAR:  float = 470.0;    // metres at which a building is lost in the haze
+const BORES_FAR:  float = 200.0;    // and at which nobody sees into a mouth
+const WORKS_STEP: integer = 6;      // hexes ridden before looking for others
+pub const WORKS_MOUTHS: integer = 4;        // the nearest, for which the land is cut open
+const BORE_PARTS: integer = 1000;   // keys kept for one bore
+
+struct WorkKey { ck: i64 }
+
+pub struct WorksView {
+    set:    GroupMeshes,
+    near:   hash<WorkKey[ck]>,      // what is uploaded
+    at:     Hex,                    // where it last looked round
+    busy:   boolean,                // whether some were left for the next frame
+    cold:   boolean,                // nothing was ever uploaded
+    pub mouths: vector<(integer, boolean)>,     // the nearest: of which bore, and whether its far end
+}
+
+pub fn works_view_new() -> WorksView {
+    WorksView { set: group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES), near: [], at: Hex { q: 0, r: 0 }, busy: true, cold: true, mouths: [] }
+}
+
+pub fn works_view_set(wv: const WorksView) -> const &GroupMeshes { wv.set }
+
+// Bring what is uploaded up to date with where the vehicle is.  Call once a frame.
+pub fn works_view_sync(win: Window, wv: WorksView, works: const vector<Work>, bores: const vector<Bore>, at: const Hex) {
+    if !wv.busy && lat_distance(at, wv.at) < WORKS_STEP { return; }
+    // The first time there is nothing to look at meanwhile, so all of them.
+    wy_left = if wv.cold { 100000 } else { 1 };
+    wv.cold = false;
+    wv.at = Hex { q: at.q, r: at.r };
+    wv.busy = false;
+    wy_m = lat_to_metres(at);
+    wy_x = wy_m.0;
+    wy_y = 0.0 - wy_m.1;
+    for wy_w in works {
+        wy_d = max(abs(wy_w.x - wy_x), abs(wy_w.y - wy_y));
+        wy_k = -1 - wy_w#index;
+        wy_do = works_keep(win, wv, wy_k, wy_d, WORKS_FAR, wy_left);
+        if wy_do == 0 { continue; }
+        if wy_do < 0 { wv.busy = true; return; }
+        wy_left -= 1;
+        wv.set.upsert(win, wy_k, works_corners(work_quads(wy_w), wy_w.what), 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    for wy_b in bores {
+        wy_e = max(max(wy_b.x0 - wy_x, wy_x - wy_b.x1), max(wy_b.y0 - wy_y, wy_y - wy_b.y1));
+        if wy_e > 2.0 * BORES_FAR { continue; }
+        for wy_p in 0..=((len(wy_b.x) - 2) / BORE_PART)? {
+            wy_i = min(len(wy_b.x) - 1, wy_p * BORE_PART + BORE_PART / 2);
+            wy_f = max(abs(wy_b.x[wy_i]? - wy_x), abs(wy_b.y[wy_i]? - wy_y));
+            wy_n = wy_b#index * BORE_PARTS + wy_p;
+            wy_go = works_keep(win, wv, wy_n, wy_f, BORES_FAR, wy_left);
+            if wy_go == 0 { continue; }
+            if wy_go < 0 { wv.busy = true; return; }
+            wy_left -= 1;
+            wv.set.upsert(win, wy_n, works_corners(bore_quads(wy_b, wy_p), wy_b.what), 0.0f, 0.0f, 0.0f, 0.0f);
+        }
+    }
+    wv.mouths = mouths_near(bores, wy_x, wy_y);
+}
+
+// What to do with a thing: 1 bake it, 0 nothing, -1 bake it next frame.  One too far off is let go here.
+fn works_keep(win: Window, wv: WorksView, k: integer, far: float, most: float, left: integer) -> integer {
+    wk_is = wv.near[k] != null;
+    // Kept a little longer than wanted, or riding along the edge would bake it over and over.
+    if far > most * if wk_is { 1.15 } else { 1.0 } {
+        if wk_is { wv.set.upsert(win, k, [], 0.0f, 0.0f, 0.0f, 0.0f); wv.near[k] = null; }
+        return 0;
+    }
+    if wk_is { return 0; }
+    if left <= 0 { return -1; }
+    wv.near += [WorkKey { ck: k }];
+    1
+}
+
+// The mouths nearest to a place, `WORKS_MOUTHS` at the most.
+pub fn mouths_near(bores: const vector<Bore>, x: float, y: float) -> vector<(integer, boolean)> {
+    mn: vector<(integer, boolean)> = [];
+    mn_d: vector<float> = [];
+    for mn_b in bores { for mn_e in [false, true] {
+        if mn_e && !mn_b.open { continue; }
+        mn_i = if mn_e { len(mn_b.x) - 1 } else { 0 };
+        mn_f = (mn_b.x[mn_i]? - x) * (mn_b.x[mn_i]? - x) + (mn_b.y[mn_i]? - y) * (mn_b.y[mn_i]? - y);
+        if mn_f > 4.0 * BORES_FAR * BORES_FAR { continue; }
+        if len(mn) < WORKS_MOUTHS { mn += [(mn_b#index, mn_e)]; mn_d += [mn_f]; continue; }
+        mn_w = 0;
+        for mn_k in 1..len(mn_d) { if mn_d[mn_k]? > mn_d[mn_w]? { mn_w = mn_k; } }
+        if mn_f < mn_d[mn_w]? { mn[mn_w] = (mn_b#index, mn_e); mn_d[mn_w] = mn_f; }
+    } }
+    mn
+}
+
+// Tell the land's shader where to leave the land out: in the first metres of the nearest mouths.
+pub fn works_view_open(wv: const WorksView, bores: const vector<Bore>, shader: Shader) {
+    shader.set_int("uMouths", len(wv.mouths));
+    for wo_m in wv.mouths {
+        wo_b = bores[wo_m.0]!;
+        wo_n = len(wo_b.x) - 1;
+        wo_i = if wo_m.1 { wo_n } else { 0 };
+        // The way in at that end, from a point some metres on.
+        wo_j = wo_i;
+        #bound 64
+        while wo_j >= 0 && wo_j <= wo_n && abs(wo_b.far[wo_j]? - wo_b.far[wo_i]?) < BORE_OPEN / 2.0 { wo_j += if wo_m.1 { -1 } else { 1 }; }
+        wo_j = max(0, min(wo_n, wo_j));
+        wo_u = wo_b.x[wo_j]? - wo_b.x[wo_i]?;
+        wo_v = wo_b.y[wo_j]? - wo_b.y[wo_i]?;
+        wo_l = max(0.001, sqrt(wo_u * wo_u + wo_v * wo_v)?);
+        shader.set_vec4("uMouthAt[{wo_m#index}]", wo_b.x[wo_i]?, wo_b.y[wo_i]?, wo_b.z[wo_i]?, bore_crown(wo_b) + 0.35);
+        shader.set_vec4("uMouthWay[{wo_m#index}]", (wo_u / wo_l)?, (wo_v / wo_l)?, ((wo_b.z[wo_j]? - wo_b.z[wo_i]?) / wo_l)?, wo_b.half + 0.35);
+    }
+}
+
+const BORE_OPEN: float = 7.0;       // metres in from a mouth; the shader has the same

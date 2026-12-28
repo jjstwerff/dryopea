@@ -1,0 +1,775 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// WHAT STANDS AT A PLACE THE ROBOTS BUILT (plans/35 P2b, @X399): the halls,
+// tanks, stacks and docks of `examples/works.json`, and where each one goes.
+//
+// A building is laid as tile-world-game lays a house: an outline, a shell
+// round it (`hex_draw`), openings cut in its walls (`hex_edge`), and a roof
+// the end walls rise to (`hex_roof`).  It stands at one of twelve headings,
+// clear of every way that comes in and of whatever stands there already.
+//
+// The camera's frame: x east, y NORTH, z up, metres as drawn.
+
+use hex_edge;
+use hex_draw;
+use hex_roof;
+use hex_way;
+use bores::*;
+
+// One building of a site.  `long` is a round one's width.
+pub struct WorkPiece { form: text, long: float, wide: float, high: float, gate: float, roof: text }
+struct WorkSite { kind: text, what: text, pieces: vector<WorkPiece> }
+pub struct WorkPlan { sites: vector<WorkSite>, round_mines: vector<text> }
+
+pub struct Work {
+    pub form: text, pub roof: text, pub what: text,
+    pub x: float, pub y: float, pub z: float,
+    pub ux: float, pub uy: float,       // which way its length runs
+    pub a: float, pub b: float,         // half its length and half its width
+    pub high: float,                    // of its walls
+    pub gate: float,                    // how wide its gates are, 0 for none
+}
+
+pub const WORKS_PATH: text = "examples/works.json";
+pub const WORK_THICK: float = 0.35;     // of a wall
+const WORK_APART: float = 2.8;          // metres between two buildings, and beside a way: room to ride
+const WORK_FORMS: vector<text> = ["hall", "round", "tank", "stack", "heap", "dock"];
+const WORK_ROOFS: vector<text> = ["", "ridge", "round", "dome", "cone"];
+
+// Why this plan cannot be built, "" when it can.
+pub fn works_fault(p: const WorkPlan) -> text {
+    if len(p.sites) == 0 { return "names no sites"; }
+    for wf_s in p.sites { for wf_p in wf_s.pieces {
+        wf_n = "{wf_s.kind} {wf_s.what}: {wf_p.form}";
+        if !WORK_FORMS.contains(wf_p.form) { return "{wf_n} is no form"; }
+        if !WORK_ROOFS.contains(wf_p.roof) { return "{wf_n} has a roof '{wf_p.roof}'"; }
+        if wf_p.long <= 0.0 || wf_p.high <= 0.0 { return "{wf_n} has no size"; }
+        if (wf_p.form == "hall" || wf_p.form == "dock") && (wf_p.wide <= 0.0 || wf_p.wide > wf_p.long) { return "{wf_n} is wider than long"; }
+        if wf_p.gate > 0.0 && wf_p.form == "hall" && wf_p.gate > wf_p.wide - 2.0 { return "{wf_n} has a gate wider than its wall"; }
+    } }
+    ""
+}
+
+pub fn work_round(w: const Work) -> boolean { w.form != "hall" && w.form != "dock" }
+
+// How far a place lies outside a building, negative inside it.
+pub fn work_far(w: const Work, x: float, y: float) -> float {
+    wf_x = x - w.x;
+    wf_y = y - w.y;
+    if work_round(w) { return sqrt(wf_x * wf_x + wf_y * wf_y)? - w.a; }
+    max(abs(wf_x * w.ux + wf_y * w.uy) - w.a, abs(wf_y * w.ux - wf_x * w.uy) - w.b)
+}
+
+// Whether a hex with its middle at a place is filled by the building: by its
+// walls, or by all of one that has no gate.
+//
+// Example: @X399
+pub fn work_fills(w: const Work, x: float, y: float) -> boolean {
+    wi_d = work_far(w, x, y);
+    if wi_d > 0.35 { return false; }
+    wi_u = (x - w.x) * w.ux + (y - w.y) * w.uy;
+    wi_v = (y - w.y) * w.ux - (x - w.x) * w.uy;
+    // A dock: the hull in its cradle; one rides between that and the crane's legs.
+    if w.form == "dock" { return abs(wi_v) < 0.34 * w.b && abs(wi_u) < w.a - 1.0; }
+    if w.gate <= 0.0 { return true; }
+    if wi_d < -0.95 { return false; }
+    // Its gates are at the ends of its length.
+    !(abs(wi_v) < w.gate / 2.0 - 0.35 && abs(wi_u) > w.a - 1.6)
+}
+
+// How high the ceiling is over the floor there; null for outdoors.
+pub fn work_ceiling(w: const Work, x: float, y: float) -> float? {
+    if w.gate <= 0.0 || work_far(w, x, y) > 0.0 { return null; }
+    w.high
+}
+
+// Lay a site's buildings on its yard: round `mid`, `reach` metres wide, clear
+// of the ways through `near`.  One that has no room is left out.
+pub fn works_site(p: const WorkPlan, kind: text, what: text, mid: (float, float, float), reach: float,
+                  near: const vector<(float, float)>, start: float) -> vector<Work> {
+    ws: vector<Work> = [];
+    ws_s = -1;
+    for ws_i in p.sites { if ws_i.kind == kind && (ws_i.what == what || (ws_i.what == "" && ws_s < 0)) { ws_s = ws_i#index; } }
+    if ws_s < 0 { return ws; }
+    for ws_p in p.sites[ws_s]!.pieces {
+        ws_c = Work { form: ws_p.form, roof: ws_p.roof, what: what, x: 0.0, y: 0.0, z: mid.2, ux: 1.0, uy: 0.0,
+                      a: ws_p.long / 2.0, b: if ws_p.wide > 0.0 { ws_p.wide / 2.0 } else { ws_p.long / 2.0 }, high: ws_p.high, gate: ws_p.gate };
+        ws_done = false;
+        // From the middle out, and round it at each distance.
+        for ws_r in 0..14 {
+            if ws_done { break; }
+            for ws_k in 0..24 {
+                ws_a = start + (ws_k as float) * 0.2617994;
+                ws_f = (ws_r as float) * reach / 14.0;
+                ws_c.x = mid.0 + ws_f * cos(ws_a);
+                ws_c.y = mid.1 + ws_f * sin(ws_a);
+                for ws_h in 0..6 {
+                    ws_c.ux = cos((ws_h as float) * 0.5235988);
+                    ws_c.uy = sin((ws_h as float) * 0.5235988);
+                    if work_fits(ws_c, mid, reach, near, ws) { ws_done = true; break; }
+                    if work_round(ws_c) && ws_c.gate <= 0.0 { break; }
+                }
+                if ws_done { break; }
+            }
+        }
+        if ws_done { ws += [ws_c]; }
+    }
+    ws
+}
+
+fn work_corners(w: const Work, more: float) -> vector<(float, float)> {
+    wc_a = w.a + more;
+    wc_b = w.b + more;
+    [for wc_s in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        (w.x + wc_s.0 * wc_a * w.ux - wc_s.1 * wc_b * w.uy, w.y + wc_s.0 * wc_a * w.uy + wc_s.1 * wc_b * w.ux) }]
+}
+
+fn work_fits(w: const Work, mid: (float, float, float), reach: float, near: const vector<(float, float)>, there: const vector<Work>) -> boolean {
+    wt_c = work_corners(w, 0.0);
+    if work_round(w) {
+        wt_r = reach - w.a;
+        if wt_r < 0.0 || (w.x - mid.0) * (w.x - mid.0) + (w.y - mid.1) * (w.y - mid.1) > wt_r * wt_r { return false; }
+    } else { for wt_p in wt_c { if (wt_p.0 - mid.0) * (wt_p.0 - mid.0) + (wt_p.1 - mid.1) * (wt_p.1 - mid.1) > reach * reach { return false; } } }
+    for wt_n in near { if work_far(w, wt_n.0, wt_n.1) < WORK_APART { return false; } }
+    for wt_o in there {
+        wt_d = work_corners(wt_o, 0.0);
+        if work_far(w, wt_o.x, wt_o.y) < WORK_APART || work_far(wt_o, w.x, w.y) < WORK_APART { return false; }
+        if work_round(w) || work_round(wt_o) {
+            // How far a round one is off is how far its middle is.
+            if work_round(w) && work_far(wt_o, w.x, w.y) < WORK_APART + w.a { return false; }
+            if work_round(wt_o) && work_far(w, wt_o.x, wt_o.y) < WORK_APART + wt_o.a { return false; }
+            continue;
+        }
+        for wt_i in 0..4 { for wt_k in 0..8 {
+            wt_f = (wt_k as float) / 8.0;
+            wt_j = (wt_i + 1) % 4;
+            if work_far(w, wt_d[wt_i]!.0 + wt_f * (wt_d[wt_j]!.0 - wt_d[wt_i]!.0), wt_d[wt_i]!.1 + wt_f * (wt_d[wt_j]!.1 - wt_d[wt_i]!.1)) < WORK_APART { return false; }
+            if work_far(wt_o, wt_c[wt_i]!.0 + wt_f * (wt_c[wt_j]!.0 - wt_c[wt_i]!.0), wt_c[wt_i]!.1 + wt_f * (wt_c[wt_j]!.1 - wt_c[wt_i]!.1)) < WORK_APART { return false; }
+        } }
+    }
+    true
+}
+
+const MINE_HALF:   float = 2.2;     // metres: half as wide as its way in
+const MINE_SPRING: float = 1.5;     // how high its walls stand under a round ceiling
+const MINE_PROPS:  float = 3.3;     // and under one held up by beams
+const MINE_LONG:   integer = 13;    // steps of two metres from its mouth to the middle of its room
+const MINE_ROOM:   float = 5.6;
+
+// A mine beside its yard: into the hill where that rises most, clear of the
+// ways that come in, bending a little, to a round room at its end.
+//
+// Example: @X398
+pub fn mine_lay(p: const WorkPlan, what: text, mid: (float, float, float), reach: float, near: const vector<(float, float)>,
+                turn: float, lie: fn(float, float) -> float) -> Bore {
+    ml_best = -1.0e18;
+    ml_a = 0.0;
+    for ml_k in 0..24 {
+        ml_c = (ml_k as float) * 0.2617994;
+        ml_v = 0.0;
+        for ml_r in [10.0, 18.0, 28.0] { ml_v += min(12.0, lie(mid.0 + (reach + ml_r) * cos(ml_c), mid.1 + (reach + ml_r) * sin(ml_c)) - mid.2); }
+        for ml_n in near {
+            ml_u = (ml_n.0 - mid.0) * cos(ml_c) + (ml_n.1 - mid.1) * sin(ml_c);
+            ml_w = abs((ml_n.1 - mid.1) * cos(ml_c) - (ml_n.0 - mid.0) * sin(ml_c));
+            if ml_u > 0.3 * reach && ml_w < 6.0 { ml_v -= 40.0; break; }
+        }
+        if ml_v > ml_best { ml_best = ml_v; ml_a = ml_c; }
+    }
+    ml_x = [mid.0 + (reach - BORE_SLEEVE) * cos(ml_a)];
+    ml_y = [mid.1 + (reach - BORE_SLEEVE) * sin(ml_a)];
+    for ml_i in 1..=MINE_LONG {
+        // Straight at the mouth and into the room.
+        if ml_i > 3 && ml_i < MINE_LONG - 3 { ml_a += turn; }
+        ml_x += [ml_x[-1]? + 2.0 * cos(ml_a)];
+        ml_y += [ml_y[-1]? + 2.0 * sin(ml_a)];
+    }
+    ml_round = p.round_mines.contains(what);
+    bore_new(ml_x, ml_y, [for _ in ml_x { mid.2 }], MINE_HALF, if ml_round { MINE_SPRING } else { MINE_PROPS },
+             if ml_round { BORE_ROUND } else { BORE_BEAMS }, false, MINE_ROOM, what)
+}
+
+// ─── As faces ───────────────────────────────────────────────────
+
+pub const M_WALL:    integer = 0;
+pub const M_PLINTH:  integer = 1;
+pub const M_ROOF:    integer = 2;
+pub const M_METAL:   integer = 3;
+pub const M_DARK:    integer = 4;
+pub const M_GLASS:   integer = 5;
+pub const M_HULL:    integer = 6;
+pub const M_CRANE:   integer = 7;
+pub const M_BRICK:   integer = 8;
+pub const M_HEAP:    integer = 9;       // what is dug: `works_colour` says of what
+pub const M_LINING:  integer = 10;      // from here on it is lit by lamps, not by the sun
+pub const M_ROCK:    integer = 11;
+pub const M_TIMBER:  integer = 12;
+pub const M_FLOOR:   integer = 13;
+pub const M_INSIDE:  integer = 14;
+pub const M_UNDER:   integer = 15;
+pub const M_ENGINE:  integer = 16;
+pub const M_SEAM:    integer = 17;      // what is dug, in the rock
+pub const M_LAMP:    integer = 18;
+
+pub fn works_colour(m: integer, what: text) -> (float, float, float) {
+    if m == M_HEAP || m == M_SEAM {
+        wc_d = if what == "copper" { (0.72, 0.40, 0.24) } else if what == "lithium" { (0.86, 0.84, 0.90) }
+               else if what == "crystal" { (0.36, 0.74, 0.86) } else if what == "carbon" { (0.16, 0.16, 0.18) } else { (0.52, 0.30, 0.22) };
+        // In a heap it lies among the stone it came out of.
+        return if m == M_SEAM { wc_d } else { (0.5 * wc_d.0 + 0.23, 0.5 * wc_d.1 + 0.22, 0.5 * wc_d.2 + 0.21) };
+    }
+    wc_t: vector<(float, float, float)> = [
+        (0.66, 0.65, 0.61), (0.47, 0.46, 0.45), (0.36, 0.42, 0.46), (0.58, 0.61, 0.64), (0.20, 0.21, 0.23), (0.45, 0.62, 0.70),
+        (0.55, 0.36, 0.26), (0.88, 0.66, 0.16), (0.56, 0.34, 0.27), (0.5, 0.5, 0.5), (0.64, 0.62, 0.58), (0.44, 0.41, 0.38),
+        (0.50, 0.35, 0.21), (0.42, 0.41, 0.40), (0.62, 0.62, 0.60), (0.46, 0.50, 0.53), (0.30, 0.42, 0.50), (0.5, 0.5, 0.5), (1.0, 0.92, 0.70),
+        (0.70, 0.71, 0.74), (0.28, 0.21, 0.15), (0.36, 0.34, 0.33)];
+    wc_t[m] ?? (1.0, 0.0, 1.0)
+}
+
+const PART: integer = hex_edge::PART_FACE;
+
+// A ring of faces from one circle up to another: a round wall, a cone, a band of a dome.
+fn ring_add(q: hex_edge::Quads, x: float, y: float, r0: float, z0: float, r1: float, z1: float, mat: integer, inward: boolean = false) {
+    (ra_x, ra_y) = hex_draw::ring_corners(hex_draw::Ring { rg_x: 0.0, rg_y: 0.0, rg_r: 1.0 });
+    ra_n = len(ra_x);
+    ra_w = if inward { -1.0 } else { 1.0 };
+    for ra_i in 0..ra_n {
+        ra_j = ((ra_i + 1) % ra_n)?;
+        ra_a = (ra_x[ra_i]?, ra_y[ra_i]?);
+        ra_b = (ra_x[ra_j]?, ra_y[ra_j]?);
+        ra_o = (ra_w * (ra_a.0 + ra_b.0) * (z1 - z0), ra_w * (ra_a.1 + ra_b.1) * (z1 - z0), ra_w * 2.0 * (r0 - r1));
+        ra_p = [(x + r0 * ra_a.0, y + r0 * ra_a.1, z0), (x + r0 * ra_b.0, y + r0 * ra_b.1, z0), (x + r1 * ra_b.0, y + r1 * ra_b.1, z1), (x + r1 * ra_a.0, y + r1 * ra_a.1, z1)];
+        if r1 < 0.001 { hex_edge::face_add(q, [ra_p[0]!, ra_p[1]!, ra_p[2]!], ra_o, mat, PART); }
+        else if r0 < 0.001 { hex_edge::face_add(q, [ra_p[0]!, ra_p[2]!, ra_p[3]!], ra_o, mat, PART); }
+        else { hex_edge::quad_add(q, ra_p[0]!, ra_p[1]!, ra_p[2]!, ra_p[3]!, ra_o, mat, PART); }
+    }
+}
+
+// A dome of so high a rise on a circle.
+pub fn dome_add(q: hex_edge::Quads, x: float, y: float, r: float, z: float, rise: float, mat: integer, inward: boolean = false) {
+    for da_k in 0..6 {
+        da_a = (da_k as float) * PI / 12.0;
+        da_b = ((da_k + 1) as float) * PI / 12.0;
+        ring_add(q, x, y, r * cos(da_a), z + rise * sin(da_a), if da_k == 5 { 0.0 } else { r * cos(da_b) }, z + rise * sin(da_b), mat, inward);
+    }
+}
+
+// A straight member between two points, `t` thick.
+pub fn strut_add(q: hex_edge::Quads, a: (float, float, float), b: (float, float, float), t: float, mat: integer, ends: boolean = true) {
+    sa = (b.0 - a.0, b.1 - a.1, b.2 - a.2);
+    sa_l = sqrt(sa.0 * sa.0 + sa.1 * sa.1 + sa.2 * sa.2)?;
+    if sa_l < 0.001 { return; }
+    sa_g = sqrt(sa.0 * sa.0 + sa.1 * sa.1)?;
+    sa_h = t / 2.0;
+    // Level across it, and what is square to both.
+    sa_u = if sa_g < 0.001 { (1.0, 0.0, 0.0) } else { ((0.0 - sa.1 / sa_g)?, (sa.0 / sa_g)?, 0.0) };
+    sa_v = (((sa.1 * sa_u.2 - sa.2 * sa_u.1) / sa_l)?, ((sa.2 * sa_u.0 - sa.0 * sa_u.2) / sa_l)?, ((sa.0 * sa_u.1 - sa.1 * sa_u.0) / sa_l)?);
+    sa_p: vector<(float, float, float)> = [];
+    for sa_e in [a, b] { for sa_s in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        sa_p += [(sa_e.0 + sa_h * (sa_s.0 * sa_u.0 + sa_s.1 * sa_v.0), sa_e.1 + sa_h * (sa_s.0 * sa_u.1 + sa_s.1 * sa_v.1), sa_e.2 + sa_h * (sa_s.0 * sa_u.2 + sa_s.1 * sa_v.2))];
+    } }
+    for sa_k in 0..4 {
+        sa_j = (sa_k + 1) % 4;
+        sa_c = sa_p[sa_k]!;
+        sa_d = sa_p[sa_j]!;
+        sa_o = ((sa_c.0 + sa_d.0) / 2.0 - a.0, (sa_c.1 + sa_d.1) / 2.0 - a.1, (sa_c.2 + sa_d.2) / 2.0 - a.2);
+        hex_edge::quad_add(q, sa_c, sa_d, sa_p[sa_j + 4]!, sa_p[sa_k + 4]!, sa_o, mat, PART);
+    }
+    if !ends { return; }
+    hex_edge::quad_add(q, sa_p[0]!, sa_p[1]!, sa_p[2]!, sa_p[3]!, (0.0 - sa.0, 0.0 - sa.1, 0.0 - sa.2), mat, PART);
+    hex_edge::quad_add(q, sa_p[4]!, sa_p[5]!, sa_p[6]!, sa_p[7]!, sa, mat, PART);
+}
+
+// A place in a building's own axes: along its length, to its left, up.
+fn work_at(w: const Work, u: float, v: float, z: float) -> (float, float, float) { (w.x + u * w.ux - v * w.uy, w.y + u * w.uy + v * w.ux, w.z + z) }
+
+fn work_box(q: hex_edge::Quads, w: const Work, u0: float, u1: float, v0: float, v1: float, z0: float, z1: float, mat: integer) {
+    // The library measures across to the right.
+    hex_edge::box_add(q, w.x, w.y, w.ux, w.uy, u0, u1, 0.0 - v1, 0.0 - v0, w.z + z0, w.z + z1, mat, PART);
+}
+
+const GATE_FOOT: float = 2.3;   // how high a gate's sides stand before its head bends: a half circle on them
+
+// The faces of a building.
+//
+// Example: @X399
+pub fn work_quads(w: const Work) -> hex_edge::Quads {
+    wq = hex_edge::quads_new();
+    if w.form == "hall" { hall_quads(wq, w); }
+    else if w.form == "round" { rotunda_quads(wq, w); }
+    else if w.form == "dock" { dock_quads(wq, w); }
+    else if w.form == "heap" {
+        ring_add(wq, w.x, w.y, w.a, w.z - 0.1, w.a * 0.45, w.z + w.high * 0.72, M_HEAP);
+        ring_add(wq, w.x, w.y, w.a * 0.45, w.z + w.high * 0.72, 0.0, w.z + w.high, M_HEAP);
+    } else if w.form == "stack" {
+        ring_add(wq, w.x, w.y, w.a, w.z - 0.2, w.a, w.z + 1.4, M_PLINTH);
+        ring_add(wq, w.x, w.y, w.a, w.z + 1.4, w.a * 0.8, w.z + 1.4, M_PLINTH);
+        ring_add(wq, w.x, w.y, w.a * 0.8, w.z + 1.4, w.a * 0.5, w.z + w.high, M_BRICK);
+        ring_add(wq, w.x, w.y, w.a * 0.62, w.z + w.high - 0.7, w.a * 0.62, w.z + w.high, M_PLINTH);
+        ring_add(wq, w.x, w.y, w.a * 0.62, w.z + w.high, w.a * 0.36, w.z + w.high, M_PLINTH);
+        ring_add(wq, w.x, w.y, w.a * 0.36, w.z + w.high, 0.0, w.z + w.high - 0.3, M_DARK);
+    } else { tank_quads(wq, w); }
+    wq
+}
+
+fn tank_quads(q: hex_edge::Quads, w: const Work) {
+    ring_add(q, w.x, w.y, w.a + 0.18, w.z - 0.2, w.a + 0.18, w.z + 0.35, M_PLINTH);
+    ring_add(q, w.x, w.y, w.a + 0.18, w.z + 0.35, w.a, w.z + 0.35, M_PLINTH);
+    ring_add(q, w.x, w.y, w.a, w.z + 0.35, w.a, w.z + w.high, M_METAL);
+    // The hoops that hold it.
+    for tq_k in 1..=3 {
+        tq_z = w.z + w.high * (tq_k as float) / 3.0 - 0.12;
+        ring_add(q, w.x, w.y, w.a, tq_z - 0.12, w.a + 0.08, tq_z - 0.06, M_DARK);
+        ring_add(q, w.x, w.y, w.a + 0.08, tq_z - 0.06, w.a + 0.08, tq_z + 0.06, M_DARK);
+        ring_add(q, w.x, w.y, w.a + 0.08, tq_z + 0.06, w.a, tq_z + 0.12, M_DARK);
+    }
+    if w.roof == "cone" { ring_add(q, w.x, w.y, w.a + 0.2, w.z + w.high, 0.0, w.z + w.high + 0.7 * w.a, M_ROOF); }
+    else { dome_add(q, w.x, w.y, w.a, w.z + w.high, 0.55 * w.a, M_METAL); }
+    // A ladder up its side.
+    for tq_s in [-0.22, 0.22] { strut_add(q, work_at(w, w.a + 0.16, tq_s, 0.0), work_at(w, w.a + 0.16, tq_s, w.high + 0.5), 0.06, M_DARK); }
+    for tq_r in 0..(w.high / 0.4) as integer { strut_add(q, work_at(w, w.a + 0.16, -0.22, 0.4 * (tq_r as float) + 0.3), work_at(w, w.a + 0.16, 0.22, 0.4 * (tq_r as float) + 0.3), 0.04, M_DARK); }
+}
+
+// Cut a gate with a round head in the wall on a surface, its middle at `at`, and lay the stones round it.
+fn gate_cut(q: hex_edge::Quads, sf: const hex_edge::Surfaces, f: hex_edge::Features, id: integer, w: const Work, side: float) {
+    gc_p = work_at(w, side * w.a, 0.0, 0.0);
+    gc_t = hex_edge::surf_param(sf, id, gc_p.0, gc_p.1);
+    gc_h = w.gate / 2.0;
+    gc_top = min(GATE_FOOT + gc_h, w.high + if w.form == "hall" { 0.6 } else { -0.3 });
+    gc_i = hex_edge::feature_add(f, id, gc_t - gc_h, gc_t + gc_h, w.z - 0.3, w.z + gc_top, hex_edge::FEAT_DOOR, M_DARK);
+    hex_edge::feature_set_arch(f, gc_i, gc_h);
+    // Along the wall is across the building.
+    hex_edge::arch_add(q, gc_p.0, gc_p.1, 0.0 - w.uy, w.ux, 0.0 - gc_h, gc_h, w.z + gc_top, gc_h, (-0.02, 0.38), (-0.30, 0.30), M_PLINTH, PART);
+    for gc_s in [-1.0, 1.0] {
+        gc_v = gc_s * (gc_h + 0.18);
+        work_box(q, w, side * w.a - 0.30, side * w.a + 0.30, gc_v - 0.20, gc_v + 0.20, -0.2, gc_top - gc_h, M_PLINTH);
+    }
+}
+
+// How high a hall's roof is over its walls' foot, `v` to a side: its rounded roof is part of a circle.
+fn hall_round(w: const Work, v: float) -> float {
+    hr_up = 0.62 * w.b;
+    hr_r = ((w.b * w.b + hr_up * hr_up) / (2.0 * hr_up))?;
+    w.high + hr_up - hr_r + sqrt(max(0.0, hr_r * hr_r - v * v))?
+}
+
+fn hall_quads(q: hex_edge::Quads, w: const Work) {
+    hq_s = hex_edge::surfaces_new();
+    hq_f = hex_edge::features_new();
+    hq_c = work_corners(w, 0.0);
+    hq_sh = hex_draw::shell_of(hq_s, [for hq_x in hq_c { hq_x.0 }], [for hq_y in hq_c { hq_y.1 }], WORK_THICK);
+    // Wall i runs from corner i - 1 to corner i: the ends are walls 0 and 2.
+    gate_cut(q, hq_s, hq_f, hq_sh.sh_surf[0]?, w, -1.0);
+    gate_cut(q, hq_s, hq_f, hq_sh.sh_surf[2]?, w, 1.0);
+    hq_n = max(1, floor(w.a / 1.5) as integer);
+    hq_first = hq_f.fe_n;
+    for hq_i in [1, 3] { for hq_k in 0..hq_n {
+        hq_u = (((hq_k as float) + 0.5) / (hq_n as float) * 2.0 - 1.0)? * (w.a - 0.6);
+        hq_p = work_at(w, hq_u, if hq_i == 1 { 0.0 - w.b } else { w.b }, 0.0);
+        hq_t = hex_edge::surf_param(hq_s, hq_sh.sh_surf[hq_i]?, hq_p.0, hq_p.1);
+        _ = hex_edge::feature_add(hq_f, hq_sh.sh_surf[hq_i]?, hq_t - 0.75, hq_t + 0.75, w.z + w.high - 1.7, w.z + w.high - 0.6, hex_edge::FEAT_WINDOW, M_GLASS);
+    } }
+    hq_slope = 0.62;
+    hq_track = hex_way::track_new();
+    hex_way::track_straight(hq_track, w.x - 900.0 * w.ux, w.y - 900.0 * w.uy, w.x + 900.0 * w.ux, w.y + 900.0 * w.uy);
+    hq_peak = w.z + w.high + hq_slope * w.b;
+    for hq_j in 0..4 {
+        hq_tops: vector<float> = [];
+        if w.roof == "ridge" { hq_tops = hex_draw::shell_roof_tops(hq_s, hq_sh, hq_j, hq_track, hq_peak, hq_slope, hex_roof::roof_details_new()); }
+        else if hq_j % 2 == 0 {
+            // The end walls rise to the round of the roof.
+            for hq_g in 0..=16 {
+                hq_v = ((hq_g as float) / 8.0 - 1.0) * w.b;
+                hq_e = work_at(w, if hq_j == 0 { 0.0 - w.a } else { w.a }, hq_v, 0.0);
+                hq_tops += [hex_edge::surf_param(hq_s, hq_sh.sh_surf[hq_j]?, hq_e.0, hq_e.1), w.z + hall_round(w, hq_v)];
+            }
+            if hq_tops[0]? > hq_tops[-2]? {
+                hq_back: vector<float> = [];
+                for hq_h in 0..17 { hq_back += [hq_tops[2 * (16 - hq_h)]?, hq_tops[2 * (16 - hq_h) + 1]?]; }
+                hq_tops = hq_back;
+            }
+        }
+        _ = hex_draw::shell_wall_quads(q, hq_s, hq_f, hq_sh, hq_j, (w.z - 0.3, w.z + w.high), (M_WALL, M_INSIDE), hq_tops);
+    }
+    for hq_o in hq_first..hq_f.fe_n { _ = hex_edge::feature_quads(q, hq_s, hq_f, hq_o, WORK_THICK, M_DARK, 0.0); }
+
+    if w.roof == "ridge" {
+        hq_out = work_corners(w, 0.45);
+        hq_rf = hex_roof::roof_ridge_faces(hq_track, hq_peak + 0.12, hq_slope, [for hq_x2 in hq_out { hq_x2.0 }], [for hq_y2 in hq_out { hq_y2.1 }]);
+        hex_draw::roof_faces_quads(q, hq_rf, M_ROOF, M_UNDER, M_ROOF, PART);
+        hex_draw::roof_faces_quads(q, hex_roof::roof_thickness_faces(hq_rf, 0.16), M_ROOF, M_UNDER, M_ROOF, PART);
+    } else {
+        // A round roof: the section of a pipe, from end to end.
+        hq_sec: vector<(float, float)> = [];
+        for hq_m in 0..=16 { hq_w = 1.0 - (hq_m as float) / 8.0; hq_sec += [(hq_w * (w.b + 0.16), hall_round(w, hq_w * w.b) + 0.18)]; }
+        hq_from = q.qd_n;
+        for hq_m2 in 0..=16 { hq_w2 = (hq_m2 as float) / 8.0 - 1.0; hq_sec += [(hq_w2 * w.b, hall_round(w, hq_w2 * w.b))]; }
+        hex_edge::run_add(q, hex_edge::frame_new(w.x, w.y, w.z, w.ux, w.uy), [(0.0 - w.a - 0.35, 0.0, 0.0), (w.a + 0.35, 0.0, 0.0)], hq_sec, M_ROOF, PART);
+        // What of it is seen from inside.
+        for hq_z in hq_from + 17..min(q.qd_n, hq_from + 33) { q.qd_mat[hq_z] = M_UNDER; }
+    }
+    hall_inside(q, w);
+}
+
+// Ribs under the roof, a line of machines along one wall, and the lane between the gates left free.
+fn hall_inside(q: hex_edge::Quads, w: const Work) {
+    hi_n = max(2, floor(w.a / 1.7) as integer);
+    for hi_k in 0..=hi_n {
+        hi_u = ((hi_k as float) / (hi_n as float) * 2.0 - 1.0)? * (w.a - 0.7);
+        for hi_s in [-1.0, 1.0] { work_box(q, w, hi_u - 0.12, hi_u + 0.12, hi_s * (w.b - 0.48) - 0.12, hi_s * (w.b - 0.48) + 0.12, 0.0, w.high, M_ENGINE); }
+        if w.roof == "ridge" {
+            work_box(q, w, hi_u - 0.10, hi_u + 0.10, 0.4 - w.b, w.b - 0.4, w.high - 0.05, w.high + 0.18, M_ENGINE);
+            for hi_r in [-1.0, 1.0] { strut_add(q, work_at(w, hi_u, hi_r * (w.b - 0.5), w.high + 0.1), work_at(w, hi_u, 0.0, w.high + 0.62 * w.b - 0.35), 0.16, M_ENGINE); }
+        } else {
+            for hi_a in 0..8 {
+                hi_v0 = ((hi_a as float) / 4.0 - 1.0) * (w.b - 0.3);
+                hi_v1 = (((hi_a + 1) as float) / 4.0 - 1.0) * (w.b - 0.3);
+                strut_add(q, work_at(w, hi_u, hi_v0, hall_round(w, hi_v0) - 0.16), work_at(w, hi_u, hi_v1, hall_round(w, hi_v1) - 0.16), 0.2, M_ENGINE, false);
+            }
+        }
+    }
+    work_box(q, w, 0.4 - w.a, w.a - 0.4, 0.4 - w.b, w.b - 0.4, -0.1, 0.03, M_FLOOR);
+    hi_e = w.b - 0.75;
+    if hi_e - w.gate / 2.0 < 0.5 { return; }
+    // A belt along the left wall, and a machine over it here and there.
+    hi_d = min(1.1, hi_e - w.gate / 2.0);
+    work_box(q, w, 1.2 - w.a, w.a - 1.2, hi_e - hi_d, hi_e, 0.0, 0.62, M_ENGINE);
+    for hi_m in 0..hi_n {
+        hi_x = (((hi_m as float) + 0.5) / (hi_n as float) * 2.0 - 1.0)? * (w.a - 1.6);
+        if hi_m % 2 == 0 { work_box(q, w, hi_x - 0.7, hi_x + 0.7, hi_e - hi_d, hi_e, 0.62, 1.9, M_UNDER); }
+        else { work_box(q, w, hi_x - 0.3, hi_x + 0.3, hi_e - hi_d + 0.2, hi_e - 0.2, 0.62, 1.1, M_SEAM); }
+        work_box(q, w, hi_x - 0.5, hi_x + 0.5, -0.12, 0.12, w.high - 0.35, w.high - 0.22, M_LAMP);
+    }
+}
+
+// A round hall under a dome, its gates at both ends of one line.
+fn rotunda_quads(q: hex_edge::Quads, w: const Work) {
+    rq_s = hex_edge::surfaces_new();
+    rq_f = hex_edge::features_new();
+    rq_r = w.a - WORK_THICK / 2.0;
+    rq_l = PI * rq_r;
+    // The wall's seam is at the west; a gate may not lie on it.
+    for rq_g in [-1.0, 1.0] {
+        rq_id = hex_edge::surf_arc(rq_s, w.x, w.y, rq_r);
+        gate_cut(q, rq_s, rq_f, rq_id, w, rq_g);
+        // Half a turn of wall about its own gate.
+        rq_p = work_at(w, rq_g * w.a, 0.0, 0.0);
+        rq_t = hex_edge::surf_param(rq_s, rq_id, rq_p.0, rq_p.1);
+        rq_from = q.qd_n;
+        _ = hex_edge::wall_quads(q, rq_s, rq_f, rq_id, rq_t - rq_l / 2.0, rq_t + rq_l / 2.0, rq_t - rq_l / 2.0, rq_t + rq_l / 2.0, w.z - 0.3, w.z + w.high, WORK_THICK, M_WALL);
+        for rq_i in rq_from..q.qd_n { if quad_turned(q, rq_i, w.x, w.y) { q.qd_mat[rq_i] = M_INSIDE; } }
+    }
+    ring_add(q, w.x, w.y, w.a + 0.25, w.z + w.high - 0.1, w.a + 0.25, w.z + w.high + 0.2, M_PLINTH);
+    ring_add(q, w.x, w.y, w.a - 0.4, w.z + w.high - 0.1, w.a + 0.25, w.z + w.high - 0.1, M_PLINTH);
+    dome_add(q, w.x, w.y, w.a + 0.25, w.z + w.high + 0.2, 0.62 * w.a, M_ROOF);
+    dome_add(q, w.x, w.y, w.a - WORK_THICK, w.z + w.high, 0.58 * w.a, M_UNDER, true);
+    ring_add(q, w.x, w.y, w.a - 0.2, w.z + 0.03, 0.0, w.z + 0.031, M_FLOOR);
+    // What it is for: a great core on either hand, and the lane between them.
+    for rq_h in [-1.0, 1.0] {
+        rq_c = work_at(w, 0.0, rq_h * (w.gate / 2.0 + (w.a - w.gate / 2.0) * 0.48), 0.0);
+        rq_w = min(1.1, (w.a - w.gate / 2.0) * 0.3);
+        ring_add(q, rq_c.0, rq_c.1, rq_w, w.z, rq_w, w.z + 0.7, M_ENGINE);
+        ring_add(q, rq_c.0, rq_c.1, rq_w, w.z + 0.7, 0.0, w.z + 0.71, M_ENGINE);
+        ring_add(q, rq_c.0, rq_c.1, rq_w * 0.3, w.z + 0.7, rq_w * 0.75, w.z + 1.7, M_SEAM);
+        ring_add(q, rq_c.0, rq_c.1, rq_w * 0.75, w.z + 1.7, 0.0, w.z + 3.4, M_SEAM);
+    }
+}
+
+// Whether a face looks towards (x, y).
+pub fn quad_turned(q: const hex_edge::Quads, i: integer, x: float, y: float) -> boolean {
+    qt = i * 12;
+    qt_a = (q.qd_xyz[qt + 6]? - q.qd_xyz[qt]?, q.qd_xyz[qt + 7]? - q.qd_xyz[qt + 1]?, q.qd_xyz[qt + 8]? - q.qd_xyz[qt + 2]?);
+    qt_b = (q.qd_xyz[qt + 9]? - q.qd_xyz[qt + 3]?, q.qd_xyz[qt + 10]? - q.qd_xyz[qt + 4]?, q.qd_xyz[qt + 11]? - q.qd_xyz[qt + 5]?);
+    (qt_a.1 * qt_b.2 - qt_a.2 * qt_b.1) * (x - (q.qd_xyz[qt]? + q.qd_xyz[qt + 6]?) / 2.0)
+        + (qt_a.2 * qt_b.0 - qt_a.0 * qt_b.2) * (y - (q.qd_xyz[qt + 1]? + q.qd_xyz[qt + 7]?) / 2.0) > 0.000001
+}
+
+// Where one large robot is built: its hull on a cradle, ribs first and plates after, under two cranes.
+fn dock_quads(q: hex_edge::Quads, w: const Work) {
+    dq_a = w.a - 1.4;
+    dq_r = 0.32 * w.b;
+    work_box(q, w, 0.0 - w.a, w.a, -0.4 * w.b, 0.4 * w.b, -0.1, 0.25, M_PLINTH);
+    dq_n = 13;
+    dq_ribs: vector<vector<(float, float, float)>> = [];
+    for dq_i in 0..=dq_n {
+        dq_t = ((dq_i as float) / (dq_n as float) * 2.0 - 1.0)?;
+        // Fullest a little before the middle, as a hull is.
+        dq_w = dq_r * sqrt(max(0.05, 1.0 - 0.92 * (dq_t - 0.12) * (dq_t - 0.12)))?;
+        dq_h = 1.35 * dq_w;
+        dq_u = dq_t * dq_a;
+        dq_rib: vector<(float, float, float)> = [];
+        for dq_k in 0..=12 {
+            dq_g = (dq_k as float) / 12.0 * 1.5 * PI - 0.25 * PI;
+            dq_rib += [work_at(w, dq_u, dq_w * cos(dq_g + PI), 0.75 + dq_h - dq_h * sin(dq_g))];
+        }
+        for dq_j in 0..12 { strut_add(q, dq_rib[dq_j]!, dq_rib[dq_j + 1]!, 0.2, M_HULL); }
+        if dq_i % 2 == 0 { for dq_s in [-1.0, 1.0] { strut_add(q, work_at(w, dq_u, dq_s * 0.38 * w.b, 0.2), work_at(w, dq_u, dq_s * dq_w * 0.8, 0.75 + dq_h * 0.45), 0.18, M_TIMBER); } }
+        dq_ribs += [dq_rib];
+    }
+    strut_add(q, work_at(w, 0.0 - dq_a, 0.0, 0.72), work_at(w, dq_a, 0.0, 0.72), 0.34, M_HULL);
+    // Plated from the stern; the bow is still ribs.
+    for dq_p in 0..7 { for dq_c in 1..11 {
+        dq_e = [dq_ribs[dq_p]![dq_c]!, dq_ribs[dq_p + 1]![dq_c]!, dq_ribs[dq_p + 1]![dq_c + 1]!, dq_ribs[dq_p]![dq_c + 1]!];
+        dq_m = work_at(w, (((dq_p as float) + 0.5) / (dq_n as float) * 2.0 - 1.0)? * dq_a, 0.0, 0.75 + 1.35 * dq_r);
+        dq_o = (dq_e[0]!.0 + dq_e[2]!.0 - 2.0 * dq_m.0, dq_e[0]!.1 + dq_e[2]!.1 - 2.0 * dq_m.1, dq_e[0]!.2 + dq_e[2]!.2 - 2.0 * dq_m.2);
+        if dq_p == 6 && dq_c > 6 { continue; }
+        for dq_y in [[0, 1, 2], [0, 2, 3]] {
+            dq_v = [dq_e[dq_y[0]!]!, dq_e[dq_y[1]!]!, dq_e[dq_y[2]!]!];
+            hex_edge::face_add(q, dq_v, dq_o, M_METAL, PART);
+            hex_edge::face_add(q, dq_v, (0.0 - dq_o.0, 0.0 - dq_o.1, 0.0 - dq_o.2), M_DARK, PART);
+        }
+    } }
+    for dq_x in [-0.38, 0.52] {
+        dq_q = dq_x * w.a;
+        for dq_f in [-1.0, 1.0] {
+            for dq_l in [-1.1, 1.1] { strut_add(q, work_at(w, dq_q + dq_l, dq_f * (w.b - 0.3), 0.0), work_at(w, dq_q + 0.35 * dq_l, dq_f * (w.b - 0.3), w.high), 0.32, M_CRANE); }
+            strut_add(q, work_at(w, dq_q - 0.8, dq_f * (w.b - 0.3), w.high * 0.42), work_at(w, dq_q + 0.8, dq_f * (w.b - 0.3), w.high * 0.42), 0.2, M_CRANE);
+        }
+        for dq_d in [-0.38, 0.38] { strut_add(q, work_at(w, dq_q + dq_d, 0.0 - w.b, w.high), work_at(w, dq_q + dq_d, w.b, w.high), 0.34, M_CRANE); }
+        dq_z = 0.3 * w.b;
+        work_box(q, w, dq_q - 0.6, dq_q + 0.6, dq_z - 0.6, dq_z + 0.6, w.high - 0.7, w.high - 0.1, M_DARK);
+        strut_add(q, work_at(w, dq_q, dq_z, w.high - 0.6), work_at(w, dq_q, dq_z, 0.75 + 2.9 * dq_r), 0.07, M_DARK);
+    }
+}
+
+// ─── A bore's inside ────────────────────────────────────────────
+
+const M_RAIL:    integer = 19;
+const M_SLEEPER: integer = 20;
+const M_BED:     integer = 21;
+const BORE_SHELL: float = 7.6;      // metres of its outside that show before the hill has closed over it
+const BORE_HEAD:  float = 1.5;      // how far its headwall reaches to either side of the opening
+const BORE_LAMPS: integer = 3;      // points between two lamps
+pub const BORE_PART: integer = 24;  // points of a bore made into faces at once
+
+// Its section from the right foot over the ceiling to the left one: (left, up).
+fn bore_section(b: const Bore, more: float) -> vector<(float, float)> {
+    bs: vector<(float, float)> = [(0.0 - b.half - more, 0.0)];
+    if b.lining == BORE_ROUND {
+        for bs_k in 0..=12 {
+            bs_a = PI * (1.0 - (bs_k as float) / 12.0);
+            bs += [((b.half + more) * cos(bs_a), b.spring + (b.half + more) * sin(bs_a))];
+        }
+    } else {
+        bs += [(0.0 - b.half - 0.15 - more, 1.4), (0.0 - b.half - more, b.spring - 0.5), (0.0 - b.half + 0.55, b.spring + 0.15 + more),
+               (0.3, b.spring + 0.3 + more), (b.half - 0.5, b.spring + 0.1 + more), (b.half + more, b.spring - 0.6), (b.half + 0.2 + more, 1.2)];
+    }
+    bs += [(b.half + more, 0.0)];
+    bs
+}
+
+fn bore_spot(b: const Bore, i: integer, v: float, up: float) -> (float, float, float) {
+    bp = bore_side(b, i, v);
+    (bp.0, bp.1, b.z[i]? + up)
+}
+
+// Which way it goes at a point, level.
+fn bore_way(b: const Bore, i: integer) -> (float, float) {
+    bw_a = bore_side(b, i, 1.0);
+    // Its left, a quarter back.
+    (bw_a.1 - b.y[i]?, b.x[i]? - bw_a.0)
+}
+
+// The faces of part `part` of a bore: `BORE_PART` of its steps, and with them
+// the mouths and the room that lie there.  Its lining is seen from inside only.
+//
+// Example: @X398
+pub fn bore_quads(b: const Bore, part: integer) -> hex_edge::Quads {
+    bq = hex_edge::quads_new();
+    bq_n = len(b.x) - 1;
+    bq_end = bore_long(b) - bore_hidden(b);
+    bq_in = bore_section(b, 0.0);
+    bq_out = bore_section(b, 0.4);
+    bq_wall = if b.lining == BORE_ROUND { M_LINING } else { M_ROCK };
+    for bq_i in part * BORE_PART..min(bq_n, (part + 1) * BORE_PART) {
+        if b.far[bq_i]? >= bq_end { break; }
+        bq_mid = ((b.x[bq_i]? + b.x[bq_i + 1]?) / 2.0, (b.y[bq_i]? + b.y[bq_i + 1]?) / 2.0, (b.z[bq_i]? + b.z[bq_i + 1]?) / 2.0 + 1.6);
+        for bq_k in 0..len(bq_in) - 1 {
+            bq_s = bq_in[bq_k]!;
+            bq_t = bq_in[bq_k + 1]!;
+            bq_a = bore_spot(b, bq_i, bq_s.0, bq_s.1);
+            bq_c = bore_spot(b, bq_i + 1, bq_t.0, bq_t.1);
+            bq_m = if b.what != "" && b.lining == BORE_BEAMS && bq_i > 1 && (bq_i * 7 + bq_k * 5) % 6 == 0 { M_SEAM } else { bq_wall };
+            hex_edge::quad_add(bq, bq_a, bore_spot(b, bq_i + 1, bq_s.0, bq_s.1), bq_c, bore_spot(b, bq_i, bq_t.0, bq_t.1),
+                               (2.0 * bq_mid.0 - bq_a.0 - bq_c.0, 2.0 * bq_mid.1 - bq_a.1 - bq_c.1, 2.0 * bq_mid.2 - bq_a.2 - bq_c.2), bq_m, PART);
+        }
+        hex_edge::quad_add(bq, bore_spot(b, bq_i, 0.0 - b.half, 0.04), bore_spot(b, bq_i + 1, 0.0 - b.half, 0.04), bore_spot(b, bq_i + 1, b.half, 0.04), bore_spot(b, bq_i, b.half, 0.04),
+                           (0.0, 0.0, 1.0), M_FLOOR, PART);
+        bq_far = if b.open { min(b.far[bq_i]?, bore_long(b) - b.far[bq_i + 1]?) } else { b.far[bq_i]? };
+        if bq_far < BORE_SHELL {
+            for bq_j in 0..len(bq_out) - 1 {
+                bq_u = bq_out[bq_j]!;
+                bq_v = bq_out[bq_j + 1]!;
+                bq_d = bore_spot(b, bq_i, bq_u.0, bq_u.1);
+                bq_f = bore_spot(b, bq_i + 1, bq_v.0, bq_v.1);
+                hex_edge::quad_add(bq, bq_d, bore_spot(b, bq_i + 1, bq_u.0, bq_u.1), bq_f, bore_spot(b, bq_i, bq_v.0, bq_v.1),
+                                   (bq_d.0 + bq_f.0 - 2.0 * bq_mid.0, bq_d.1 + bq_f.1 - 2.0 * bq_mid.1, bq_d.2 + bq_f.2 - 2.0 * bq_mid.2), M_PLINTH, PART);
+            }
+        }
+        bore_holds_up(bq, b, bq_i);
+        if b.what == "" { bore_rails(bq, b, bq_i); }
+    }
+    if part == 0 { mouth_quads(bq, b, 0, 1.0); }
+    if part == ((bq_n - 1) / BORE_PART)? {
+        if b.open { mouth_quads(bq, b, bq_n, -1.0); }
+        if b.room > 0.0 { room_quads(bq, b); }
+        // One that ends at another's side ends in a face of rock.
+        if !b.open && b.room <= 0.0 {
+            bq_e = bore_way(b, bq_n);
+            hex_edge::face_add(bq, [for bq_p in bq_in { bore_spot(b, bq_n, bq_p.0, bq_p.1) }], (0.0 - bq_e.0, 0.0 - bq_e.1, 0.0), M_ROCK, PART);
+        }
+    }
+    bq
+}
+
+// What keeps the ceiling up at a point: a rib of stone, or two posts and a beam; and here and there a lamp.
+fn bore_holds_up(q: hex_edge::Quads, b: const Bore, i: integer) {
+    if i == 0 || b.far[i]? > bore_long(b) - bore_hidden(b) - 0.3 { return; }
+    if b.lining == BORE_BEAMS {
+        hu_v = b.half - 0.16;
+        for hu_s in [-1.0, 1.0] {
+            strut_add(q, bore_spot(b, i, hu_s * hu_v, 0.0), bore_spot(b, i, hu_s * (hu_v - 0.12), b.spring - 0.1), 0.26, M_TIMBER);
+            strut_add(q, bore_spot(b, i, hu_s * (hu_v - 0.08), b.spring - 0.95), bore_spot(b, i, hu_s * (hu_v - 0.85), b.spring - 0.12), 0.16, M_TIMBER);
+        }
+        strut_add(q, bore_spot(b, i, 0.3 - b.half, b.spring), bore_spot(b, i, b.half - 0.3, b.spring), 0.28, M_TIMBER);
+    } else if i % 2 == 0 {
+        hu_c = bore_section(b, -0.07);
+        for hu_k in 0..len(hu_c) - 1 { strut_add(q, bore_spot(b, i, hu_c[hu_k]!.0, hu_c[hu_k]!.1), bore_spot(b, i, hu_c[hu_k + 1]!.0, hu_c[hu_k + 1]!.1), 0.2, M_PLINTH, false); }
+    }
+    if i % BORE_LAMPS == 1 {
+        hu_w = bore_way(b, i);
+        hu_l = bore_spot(b, i, 0.0, bore_crown(b) - 0.3);
+        strut_add(q, (hu_l.0 - 0.22 * hu_w.0, hu_l.1 - 0.22 * hu_w.1, hu_l.2), (hu_l.0 + 0.22 * hu_w.0, hu_l.1 + 0.22 * hu_w.1, hu_l.2), 0.16, M_LAMP);
+    }
+}
+
+// The railway goes on through its tunnel, in the light that is there.
+fn bore_rails(q: hex_edge::Quads, b: const Bore, i: integer) {
+    hex_edge::quad_add(q, bore_spot(b, i, -1.5, 0.08), bore_spot(b, i + 1, -1.5, 0.08), bore_spot(b, i + 1, 1.5, 0.08), bore_spot(b, i, 1.5, 0.08), (0.0, 0.0, 1.0), M_BED, PART);
+    for br_g in [-0.62, 0.62] { strut_add(q, bore_spot(b, i, br_g, 0.14), bore_spot(b, i + 1, br_g, 0.14), 0.1, M_RAIL); }
+    br_l = b.far[i + 1]? - b.far[i]?;
+    br_n = max(1, round((br_l / 0.9)?) as integer);
+    for br_k in 0..br_n {
+        br_f = (((br_k as float) + 0.5) / (br_n as float))?;
+        br_a = bore_spot(b, i, -1.0, 0.07); br_b = bore_spot(b, i + 1, -1.0, 0.07);
+        br_c = bore_spot(b, i, 1.0, 0.07); br_d = bore_spot(b, i + 1, 1.0, 0.07);
+        strut_add(q, (br_a.0 + br_f * (br_b.0 - br_a.0), br_a.1 + br_f * (br_b.1 - br_a.1), br_a.2 + br_f * (br_b.2 - br_a.2)),
+                  (br_c.0 + br_f * (br_d.0 - br_c.0), br_c.1 + br_f * (br_d.1 - br_c.1), br_c.2 + br_f * (br_d.2 - br_c.2)), 0.12, M_SLEEPER);
+    }
+}
+
+// A wall of stone across a mouth, with a round opening in it.  `turn` is 1
+// where one goes in along the bore, -1 at its other end.
+fn mouth_quads(q: hex_edge::Quads, b: const Bore, i: integer, turn: float) {
+    mq_w = bore_way(b, i);
+    mq_x = b.x[i]?;
+    mq_y = b.y[i]?;
+    mq_z = b.z[i]?;
+    mq_s = hex_edge::surfaces_new();
+    mq_f = hex_edge::features_new();
+    mq_id = hex_edge::surf_straight(mq_s, mq_w.0, mq_w.1, mq_x * mq_w.0 + mq_y * mq_w.1);
+    mq_t = hex_edge::surf_param(mq_s, mq_id, mq_x, mq_y);
+    mq_top = mq_z + bore_crown(b);
+    mq_d = hex_edge::feature_add(mq_f, mq_id, mq_t - b.half, mq_t + b.half, mq_z - 0.6, mq_top, hex_edge::FEAT_DOOR, M_DARK);
+    hex_edge::feature_set_arch(mq_f, mq_d, b.half);
+    mq_o = b.half + BORE_HEAD;
+    _ = hex_edge::wall_quads(q, mq_s, mq_f, mq_id, mq_t - mq_o, mq_t + mq_o, mq_t - mq_o, mq_t + mq_o, mq_z - 0.6, mq_top + 0.9, 0.5, M_WALL);
+    // A sill of stone: where a way bends into its mouth the land is left out a little before it.
+    hex_edge::box_add(q, mq_x, mq_y, 0.0 - mq_w.1, mq_w.0, 0.0 - b.half - 0.4, b.half + 0.4, if turn > 0.0 { -0.9 } else { -0.2 }, if turn > 0.0 { 0.2 } else { 0.9 }, mq_z - 0.6, mq_z + 0.03, M_PLINTH, PART);
+    // The ring of stones stands out of it, towards who comes.
+    mq_n = if turn > 0.0 { (-0.42, 0.0) } else { (0.0, 0.42) };
+    hex_edge::arch_add(q, mq_x, mq_y, 0.0 - mq_w.1, mq_w.0, 0.0 - b.half, b.half, mq_top, b.half, (-0.02, 0.42), mq_n, M_PLINTH, PART);
+    for mq_g in [-1.0, 1.0] {
+        mq_c = mq_g * (b.half + 0.2);
+        hex_edge::box_add(q, mq_x, mq_y, 0.0 - mq_w.1, mq_w.0, mq_c - 0.22, mq_c + 0.22, mq_n.0, mq_n.1, mq_z - 0.6, mq_top - b.half, M_PLINTH, PART);
+    }
+    hex_edge::box_add(q, mq_x, mq_y, 0.0 - mq_w.1, mq_w.0, 0.0 - mq_o - 0.15, mq_o + 0.15, -0.4, 0.4, mq_top + 0.9, mq_top + 1.15, M_PLINTH, PART);
+}
+
+// The room at the end of a mine: a round wall with the way in cut in it, a dome, and what is dug there.
+fn room_quads(q: hex_edge::Quads, b: const Bore) {
+    rm_n = len(b.x) - 1;
+    rm_x = b.x[rm_n]?;
+    rm_y = b.y[rm_n]?;
+    rm_z = b.z[rm_n]?;
+    rm_s = hex_edge::surfaces_new();
+    rm_f = hex_edge::features_new();
+    rm_r = b.room + 0.2;
+    rm_id = hex_edge::surf_arc(rm_s, rm_x, rm_y, rm_r);
+    rm_t = hex_edge::surf_param(rm_s, rm_id, b.x[rm_n - 1]?, b.y[rm_n - 1]?);
+    rm_d = hex_edge::feature_add(rm_f, rm_id, rm_t - b.half, rm_t + b.half, rm_z - 0.3, rm_z + bore_crown(b), hex_edge::FEAT_DOOR, M_DARK);
+    if b.lining == BORE_ROUND { hex_edge::feature_set_arch(rm_f, rm_d, b.half); }
+    rm_h = PI * rm_r;
+    rm_all = hex_edge::quads_new();
+    _ = hex_edge::wall_quads(rm_all, rm_s, rm_f, rm_id, rm_t - rm_h, rm_t + rm_h, rm_t - rm_h, rm_t + rm_h, rm_z - 0.1, rm_z + bore_wall(b), 0.4, M_ROCK);
+    // Nobody stands behind this wall: its inner side is all of it that shows.
+    for rm_i in 0..rm_all.qd_n {
+        if !quad_turned(rm_all, rm_i, rm_x, rm_y) { continue; }
+        q.qd_xyz += rm_all.qd_xyz[rm_i * 12..rm_i * 12 + 12];
+        q.qd_mat += [if rm_i % 5 == 0 { M_SEAM } else { M_ROCK }];
+        q.qd_part += [PART];
+        q.qd_n += 1;
+    }
+    dome_add(q, rm_x, rm_y, b.room, rm_z + bore_wall(b), 0.5 * b.room, bore_lined(b), true);
+    ring_add(q, rm_x, rm_y, b.room, rm_z + 0.04, 0.0, rm_z + 0.041, M_FLOOR);
+    rm_a = atan2(b.y[rm_n - 1]? - rm_y, b.x[rm_n - 1]? - rm_x);
+    rm_top = rm_z + bore_wall(b) + 0.5 * b.room;
+    for rm_k in 0..8 {
+        rm_g = rm_a + ((rm_k as float) + 0.5) * PI / 4.0;
+        rm_u = cos(rm_g);
+        rm_v = sin(rm_g);
+        rm_c = b.room - 0.15;
+        rm_m = if b.lining == BORE_BEAMS { M_TIMBER } else { M_PLINTH };
+        strut_add(q, (rm_x + rm_c * rm_u, rm_y + rm_c * rm_v, rm_z), (rm_x + rm_c * rm_u, rm_y + rm_c * rm_v, rm_z + bore_wall(b)), 0.3, rm_m);
+        // Up to the middle: straight timbers, or ribs along the dome.
+        rm_p = if b.lining == BORE_BEAMS { 1 } else { 5 };
+        for rm_j in 0..rm_p {
+            rm_e = (rm_j as float) / (rm_p as float)? * PI / 2.0;
+            rm_l = ((rm_j + 1) as float) / (rm_p as float)? * PI / 2.0;
+            strut_add(q, (rm_x + rm_c * cos(rm_e) * rm_u, rm_y + rm_c * cos(rm_e) * rm_v, rm_z + bore_wall(b) + (rm_top - 0.15 - rm_z - bore_wall(b)) * sin(rm_e)),
+                      (rm_x + rm_c * cos(rm_l) * rm_u, rm_y + rm_c * cos(rm_l) * rm_v, rm_z + bore_wall(b) + (rm_top - 0.15 - rm_z - bore_wall(b)) * sin(rm_l)), 0.24, rm_m);
+        }
+        if rm_k == 0 || rm_k == 7 { continue; }
+        // What was dug lies along the wall; crystal grows there.
+        rm_w = rm_g + PI / 8.0;
+        rm_o = b.room - 0.65;
+        rm_q = (rm_x + rm_o * cos(rm_w), rm_y + rm_o * sin(rm_w));
+        if b.what == "crystal" {
+            for rm_y2 in [(0.0, 0.0, 1.9), (0.5, 0.2, 1.2), (-0.45, 0.25, 1.4)] {
+                strut_add(q, (rm_q.0 + rm_y2.0 * rm_v, rm_q.1 - rm_y2.0 * rm_u, rm_z), (rm_q.0 + 1.5 * rm_y2.0 * rm_v - 0.3 * rm_u, rm_q.1 - 1.5 * rm_y2.0 * rm_u - 0.3 * rm_v, rm_z + rm_y2.2), 0.3, M_SEAM);
+            }
+        } else { ring_add(q, rm_q.0, rm_q.1, 0.8, rm_z, 0.0, rm_z + 0.9, M_SEAM); }
+    }
+    strut_add(q, (rm_x, rm_y, rm_top - 0.2), (rm_x, rm_y, rm_top - 1.0), 0.05, M_DARK);
+    strut_add(q, (rm_x - 0.3, rm_y, rm_top - 1.1), (rm_x + 0.3, rm_y, rm_top - 1.1), 0.3, M_LAMP);
+}
+
+fn bore_lined(b: const Bore) -> integer { if b.lining == BORE_ROUND { M_LINING } else { M_ROCK } }
+
+// How a material is lit: 0 by the sun, 1 by lamps, 2 gives light itself.
+pub fn works_light(m: integer) -> float { if m == M_LAMP { 2.0 } else if m >= M_LINING { 1.0 } else { 0.0 } }
+
+// Faces as `ground_gl` takes them: place, normal, and its colour and light where land has its mix.
+//
+// Example: @X399
+pub fn works_corners(q: const hex_edge::Quads, what: text) -> vector<single> {
+    wo: vector<single> = [];
+    for wo_i in 0..q.qd_n {
+        wo_p = [for wo_c in 0..4 { (q.qd_xyz[wo_i * 12 + wo_c * 3]?, q.qd_xyz[wo_i * 12 + wo_c * 3 + 1]?, q.qd_xyz[wo_i * 12 + wo_c * 3 + 2]?) }];
+        // Across the two diagonals: right for a triangle too, given as a quad with a corner twice.
+        wo_a = (wo_p[2]!.0 - wo_p[0]!.0, wo_p[2]!.1 - wo_p[0]!.1, wo_p[2]!.2 - wo_p[0]!.2);
+        wo_b = (wo_p[3]!.0 - wo_p[1]!.0, wo_p[3]!.1 - wo_p[1]!.1, wo_p[3]!.2 - wo_p[1]!.2);
+        wo_n = (wo_a.1 * wo_b.2 - wo_a.2 * wo_b.1, wo_a.2 * wo_b.0 - wo_a.0 * wo_b.2, wo_a.0 * wo_b.1 - wo_a.1 * wo_b.0);
+        wo_l = sqrt(wo_n.0 * wo_n.0 + wo_n.1 * wo_n.1 + wo_n.2 * wo_n.2)?;
+        if wo_l < 0.0000001 { continue; }
+        wo_m = q.qd_mat[wo_i]?;
+        wo_c2 = works_colour(wo_m, what);
+        wo_s = works_light(wo_m);
+        for wo_k in if wo_p[2]! == wo_p[3]! { [0, 1, 2] } else { [0, 1, 2, 0, 2, 3] } {
+            wo_v = wo_p[wo_k]!;
+            wo += [wo_v.0 as single, wo_v.1 as single, wo_v.2 as single, (wo_n.0 / wo_l)? as single, (wo_n.1 / wo_l)? as single, (wo_n.2 / wo_l)? as single,
+                   wo_c2.0 as single, wo_c2.1 as single, wo_c2.2 as single, wo_s as single];
+        }
+    }
+    wo
+}

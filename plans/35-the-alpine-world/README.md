@@ -885,8 +885,7 @@ robots in others, and the big ones in yards like shipyards.
 - **The ground is levelled** under a way and round a place (`land_built`), with cuttings and banks;
   `src/ways_view.loft` draws the surface, the rails and the tunnel mouths along the true curve.
 
-Open: a way over water is a dam, not a bridge; a tunnel is a mouth you cannot enter; climbing
-loops; the places themselves are bare yards.
+Open: a way over water is a dam, not a bridge; climbing loops.
 
 **After that came the great trees as bodies**: the next section.
 
@@ -908,6 +907,27 @@ loops; the places themselves are bare yards.
 ⚠ Not yet: a trunk's top is not ground, so nobody drives on it (`bark`, and a level of its own); a
 stem does not hide what is behind it from a tower; the camera can end up inside one; and the flood
 fill has not been run with trees in it.
+
+### Tunnels, mines and buildings  `@X398`, `@X399`, `@M125`
+
+![A tunnel, two mines, a hall, factories and the dock of a big robot, in the game](../../probe/w0/works.png)
+
+The owner, 2026-12-28: mines with round openings and ceilings, factories and yards with the
+building routines of tile-world-game; tunnels need round ceilings, mines may have beams instead.
+
+- **A tunnel and a mine are one thing, a bore** (`src/bores.loft`): a line with its own floor and
+  walls under land that stays land.  The rider goes under at a mouth and comes up at one; what lies
+  above has no say meanwhile.  `hex_walk` moves the rider there too.
+- **The land over it is raised** where the ceiling would show, and the cutting before a mouth ends in a round.
+  It is not meshed again: the shader leaves it out in the first 7 m of the four nearest mouths.
+- **Buildings are data**, `examples/works.json`: a hall, a round hall, a tank, a chimney, a heap or a dock,
+  with sizes, gate and roof.  `works_site` finds each a spot in the yard, on one of twelve headings, clear of
+  the ways and of each other, so one can ride round all of them and in at a gate.
+- **Walls are met as trunks are**: the hexes they fill are shut to everybody.
+- **The camera** goes low and close under a ceiling, and comes nearer when a wall stands behind the rider.
+
+Open: robots do not go into bores; a tunnel that meets another underground ends in rock there; halls
+stand still, nothing is made in them; no train runs.
 
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 

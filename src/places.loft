@@ -55,6 +55,15 @@ pub struct Place {
     pub h: float,
 }
 
+// How far round a place its ground is level, in metres of land: its yard.
+pub fn place_yard(kind: integer) -> float {
+    if kind == PLACE_YARD { 320.0 } else if kind == PLACE_ROBOTS { 250.0 } else if kind == PLACE_PARTS { 210.0 }
+    else if kind == PLACE_ROUGH { 180.0 } else if kind == PLACE_PLANT { 110.0 } else if kind == PLACE_MINE { 95.0 } else { 60.0 }
+}
+
+// What `examples/works.json` calls a kind of place; "" for one with nothing built.
+pub fn place_kind(kind: integer) -> text { ["mine", "plant", "rough", "parts", "robots", "yard"][kind] ?? "" }
+
 pub struct Ways {
     pub places: vector<Place>,
     pub rails:  vector<hex_terrain::TerrainLine>,
@@ -104,10 +113,10 @@ fn draw(g: Ground, least: float, most: float) -> float {
 
 // How high dry land lies at a point and how much it leans within 300 m; null where it is wet.
 struct Stand { h: float, lean: float }
-fn stand(g: Ground, x: float, y: float) -> Stand? {
+fn stand(g: Ground, x: float, y: float, kind: integer) -> Stand? {
     sd_n = hex_terrain::terrain_rivers_near(g.rivers, g.p, x - 300.0, y - 300.0, x + 300.0, y + 300.0);
     sd_s = hex_terrain::terrain_sample(g.t, g.types, g.p, sd_n, x, y);
-    if sd_s.ts_water != 0 || sd_s.ts_h < 4.0 || sd_s.ts_rdist < 150.0 || sd_s.ts_mat == 5 { return null; }
+    if sd_s.ts_water != 0 || sd_s.ts_h < 4.0 || sd_s.ts_rdist < 90.0 + place_yard(kind) || sd_s.ts_mat == 5 { return null; }
     sd_l = 0.0;
     for sd_o in [(300.0, 0.0), (-300.0, 0.0), (0.0, 300.0), (0.0, -300.0)] {
         sd_a = hex_terrain::terrain_sample(g.t, g.types, g.p, sd_n, x + sd_o.0, y + sd_o.1);
@@ -137,7 +146,7 @@ fn sites(g: Ground, out: vector<Place>, kind: integer, many: integer, on: const 
         st_x = draw(g, 0.03, 0.97) * st_w;
         st_y = draw(g, 0.03, 0.97) * st_h;
         if apart(out, st_x, st_y) < on.room { continue; }
-        st_s = stand(g, st_x, st_y);
+        st_s = stand(g, st_x, st_y, kind);
         if st_s == null { continue; }
         if st_s!.h < on.low || st_s!.h > on.high || st_s!.lean < on.flat || st_s!.lean > on.steep { continue; }
         out += [Place { kind: kind, what: "", x: st_x, y: st_y, h: st_s!.h }];
@@ -166,7 +175,7 @@ fn beside(g: Ground, places: const vector<Place>, m: const Place) -> Place? {
         bs_r = 2000.0 + 900.0 * (((bs_i - bs_i % 8) / 8)? as float);
         bs_x = m.x + bs_r * cos(bs_a);
         bs_y = m.y + bs_r * sin(bs_a);
-        bs_s = stand(g, bs_x, bs_y);
+        bs_s = stand(g, bs_x, bs_y, PLACE_ROUGH);
         if bs_s == null || apart(places, bs_x, bs_y) < 1800.0 { continue; }
         bs_w = 0.3 * bs_s!.h + 1500.0 * bs_s!.lean + 0.03 * bs_r;
         if bs_w < bs_top { bs_top = bs_w; bs_out = Place { kind: PLACE_ROUGH, what: m.what, x: bs_x, y: bs_y, h: bs_s!.h }; }
@@ -278,7 +287,25 @@ pub fn ways_lay(t: hex_terrain::Terrain, types: vector<hex_terrain::TerrainType>
     // What nothing leads to was never built.
     wl_out.places = wl_all.filter(|p| { min(hex_terrain::terrain_line_at(wl_out.rails, p.x, p.y).la_off, hex_terrain::terrain_line_at(wl_out.roads, p.x, p.y).la_off) < 1.0 });
     hex_terrain::terrain_lines_meet(wl_out.roads, wl_out.rails, WAYS_CROSS, e.road.grade);
+    ways_level(wl_out.rails, wl_out.places, e.rail.grade);
+    ways_level(wl_out.roads, wl_out.places, e.road.grade);
     wl_out
+}
+
+// Bring the ways that enter a yard in at its level, and no steeper than `grade` more than they were.
+fn ways_level(lines: vector<hex_terrain::TerrainLine>, places: const vector<Place>, grade: float) {
+    for wv_p in places {
+        wv_r = place_yard(wv_p.kind);
+        for wv_l in lines {
+            if wv_p.x < wv_l.tl_x0 - wv_r || wv_p.x > wv_l.tl_x1 + wv_r || wv_p.y < wv_l.tl_y0 - wv_r || wv_p.y > wv_l.tl_y1 + wv_r { continue; }
+            for wv_i in 0..len(wv_l.tl_x) {
+                wv_d = hypot(wv_l.tl_x[wv_i]? - wv_p.x, wv_l.tl_y[wv_i]? - wv_p.y) - wv_r - 15.0;
+                wv_m = 1.4 * grade * max(0.0, wv_d);
+                wv_l.tl_z[wv_i] = min(wv_p.h + wv_m, max(wv_p.h - wv_m, wv_l.tl_z[wv_i]?));
+                if wv_d < 60.0 { wv_l.tl_on[wv_i] = 0; }
+            }
+        }
+    }
 }
 
 const WAYS_CROSS: float = 100.0;    // metres from a railway in which a road lies as high
@@ -319,7 +346,7 @@ fn shore_place(g: Ground, out: vector<Place>, i: integer, kind: integer) -> bool
         sp_u = sp_x + sp_r * cos(sp_a);
         sp_v = sp_y + sp_r * sin(sp_a);
         if apart(out, sp_u, sp_v) < 5000.0 { continue; }
-        sp_s = stand(g, sp_u, sp_v);
+        sp_s = stand(g, sp_u, sp_v, kind);
         if sp_s == null || sp_s!.lean > 0.12 { continue; }
         out += [Place { kind: kind, what: "", x: sp_u, y: sp_v, h: sp_s!.h }];
         return true;

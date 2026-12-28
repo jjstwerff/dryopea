@@ -1,0 +1,209 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// BORES (plans/35 P2t, @X398): what runs under the land, a railway's tunnel or a mine.
+//
+// A bore is a line with a floor of its own, as wide all along, and maybe a
+// round room at its end.  The land over it stays land: it is ridden over as
+// ever, and raised where it would be thinner than the ceiling.  A rider who
+// goes in at a mouth is on the bore's floor, between the bore's walls, until
+// it comes out of one.
+//
+// Everything here is in the camera's frame: x east, y NORTH, z up, metres as
+// drawn.  Nothing here knows of land, hexes or places.
+
+use hex_walk;
+
+pub const BORE_ROUND: integer = 0;      // a round lining: every tunnel, and some mines
+pub const BORE_BEAMS: integer = 1;      // rough rock held up by timber
+
+const BORE_COVER: float = 0.6;          // of land over the ceiling, at the least
+const BORE_BANK:  float = 0.7;          // how steeply that land falls away beside it
+pub const BORE_SLEEVE: float = 2.6;     // what stands out of the hill: no land over it
+const BORE_MOUTH: float = 1.0;          // how far past a mouth a rider is taken in
+const BORE_LOOK:  float = 9.0;          // metres of wall met ahead and behind
+
+pub struct Bore {
+    pub x: vector<float>, pub y: vector<float>, pub z: vector<float>,
+    pub far: vector<float>,             // metres from the first point, along it
+    pub half: float,                    // half its width
+    pub spring: float,                  // how high its walls stand before the ceiling bends over
+    pub lining: integer,
+    pub open: boolean,                  // whether its far end is a mouth too
+    pub room: float = 0.0,              // the radius of the room round its last point, 0 for none
+    pub what: text = "",                // what is dug there
+    pub x0: float, pub y0: float, pub x1: float, pub y1: float,     // the box round it
+}
+
+// The nearest place on a bore: how far to its left, how far along, how high, and before which point.
+pub struct BoreAt { pub off: float, pub along: float, pub z: float, pub i: integer, pub dx: float, pub dy: float }
+
+pub fn bore_new(x: const vector<float>, y: const vector<float>, z: const vector<float>,
+                half: float, spring: float, lining: integer, open: boolean, room: float = 0.0, what: text = "") -> Bore {
+    bn = Bore { x: [for bn_a in x { bn_a }], y: [for bn_b in y { bn_b }], z: [for bn_c in z { bn_c }], far: [0.0],
+                half: half, spring: spring, lining: lining, open: open, room: room, what: what,
+                x0: 1.0e18, y0: 1.0e18, x1: -1.0e18, y1: -1.0e18 };
+    bn_g = half + room;
+    for bn_i in 0..len(x) {
+        if bn_i > 0 { bn.far += [bn.far[-1]? + bore_gap(x[bn_i]? - x[bn_i - 1]?, y[bn_i]? - y[bn_i - 1]?)]; }
+        bn.x0 = min(bn.x0, x[bn_i]? - bn_g); bn.x1 = max(bn.x1, x[bn_i]? + bn_g);
+        bn.y0 = min(bn.y0, y[bn_i]? - bn_g); bn.y1 = max(bn.y1, y[bn_i]? + bn_g);
+    }
+    bn
+}
+
+fn bore_gap(x: float, y: float) -> float { sqrt(x * x + y * y)? }
+
+pub fn bore_long(b: const Bore) -> float { b.far[-1]? }
+
+// How high its ceiling is over its floor, in the middle.
+pub fn bore_crown(b: const Bore) -> float { b.spring + if b.lining == BORE_ROUND { b.half } else { 0.3 } }
+
+// And in its room.
+pub fn bore_dome(b: const Bore) -> float { bore_wall(b) + 0.5 * b.room }
+
+// How high the room's walls stand: the way in lies whole within them.
+pub fn bore_wall(b: const Bore) -> float { bore_crown(b) + 0.4 }
+
+// The nearest place on the points `from` to `to` of a bore.  Before its first
+// point and past its last `along` runs on, so that outside is told from inside.
+pub fn bore_near(b: const Bore, x: float, y: float, from: integer = 0, to: integer = 1000000) -> BoreAt {
+    br = BoreAt { off: 1.0e9, along: 0.0, z: 0.0, i: 0, dx: 1.0, dy: 0.0 };
+    br_best = 1.0e18;
+    br_last = len(b.x) - 2;
+    for br_i in max(0, from)..=min(br_last, to) {
+        br_u = b.x[br_i + 1]? - b.x[br_i]?;
+        br_v = b.y[br_i + 1]? - b.y[br_i]?;
+        br_l = b.far[br_i + 1]? - b.far[br_i]?;
+        if br_l < 0.000001 { continue; }
+        br_px = x - b.x[br_i]?;
+        br_py = y - b.y[br_i]?;
+        br_t = ((br_px * br_u + br_py * br_v) / br_l)?;
+        br_c = min(br_l, max(0.0, br_t));
+        br_d = bore_gap(br_px - (br_u * br_c / br_l)?, br_py - (br_v * br_c / br_l)?);
+        if br_d >= br_best { continue; }
+        br_best = br_d;
+        br_e = if (br_i == 0 && br_t < 0.0) || (br_i == br_last && br_t > br_l) { br_t } else { br_c };
+        br.off = if br_u * br_py - br_v * br_px < 0.0 { 0.0 - br_d } else { br_d };
+        br.along = b.far[br_i]? + br_e;
+        br.z = b.z[br_i]? + (b.z[br_i + 1]? - b.z[br_i]?) * (br_c / br_l)?;
+        br.i = br_i;
+        br.dx = (br_u / br_l)?;
+        br.dy = (br_v / br_l)?;
+    }
+    br
+}
+
+// How high the land has to lie at a place to cover the bore; null where that is any height.
+pub fn bore_cover(b: const Bore, x: float, y: float, from: integer = 0, to: integer = 1000000) -> float? {
+    bc = bore_near(b, x, y, from, to);
+    bc_out: float? = null;
+    if bc.along > BORE_SLEEVE && (!b.open || bc.along < bore_long(b) - BORE_SLEEVE) {
+        bc_out = bc.z + bore_crown(b) + BORE_COVER - BORE_BANK * max(0.0, abs(bc.off) - b.half - 0.8);
+    }
+    if b.room > 0.0 {
+        bc_r = bore_gap(x - b.x[-1]?, y - b.y[-1]?);
+        bc_h = b.z[-1]? + bore_dome(b) + BORE_COVER - BORE_BANK * max(0.0, bc_r - b.room * 0.7);
+        if bc.along > BORE_SLEEVE { bc_out = if bc_out == null { bc_h } else { max(bc_out!, bc_h) }; }
+    }
+    bc_out
+}
+
+// Whether a place is in a bore: past its mouth and between its walls.
+pub fn bore_holds(b: const Bore, x: float, y: float) -> boolean {
+    bh = bore_near(b, x, y);
+    if b.room > 0.0 && bore_gap(x - b.x[-1]?, y - b.y[-1]?) < b.room { return true; }
+    abs(bh.off) <= b.half && bh.along >= 0.0 && bh.along <= bore_long(b)
+}
+
+// The bore a rider at (x, y, z) has just come into, -1 for none.
+pub fn bore_enter(all: const vector<Bore>, x: float, y: float, z: float) -> integer {
+    for be_b in all {
+        if x < be_b.x0 || x > be_b.x1 || y < be_b.y0 || y > be_b.y1 { continue; }
+        be = bore_near(be_b, x, y);
+        be_in = if be_b.open { min(be.along, bore_long(be_b) - be.along) } else { be.along };
+        if be_in > 0.0 && be_in < BORE_MOUTH && abs(be.off) < be_b.half && abs(be.z - z) < 1.5 { return be_b#index; }
+    }
+    -1
+}
+
+// The side of a bore, `side` metres to the left of point `i`: its turns mitred.
+pub fn bore_side(b: const Bore, i: integer, side: float) -> (float, float) {
+    bs_n = len(b.x);
+    bs_a = max(0, i - 1);
+    bs_c = min(bs_n - 1, i + 1);
+    bs_u = b.x[bs_c]? - b.x[bs_a]?;
+    bs_v = b.y[bs_c]? - b.y[bs_a]?;
+    bs_l = max(0.000001, bore_gap(bs_u, bs_v));
+    (b.x[i]? - (bs_v * side / bs_l)?, b.y[i]? + (bs_u * side / bs_l)?)
+}
+
+// The walls about a place in a bore, as `hex_walk` meets them.
+//
+// Example: @X398
+pub fn bore_walls(b: const Bore, x: float, y: float) -> vector<hex_walk::Stretch> {
+    bw: vector<hex_walk::Stretch> = [];
+    bw_at = bore_near(b, x, y).along;
+    bw_end = bore_long(b) - bore_hidden(b);
+    for bw_i in 0..len(b.x) - 1 {
+        if b.far[bw_i + 1]? < bw_at - BORE_LOOK || b.far[bw_i]? > bw_at + BORE_LOOK || b.far[bw_i]? >= bw_end { continue; }
+        for bw_s in [0.0 - b.half, b.half] {
+            bw_p = bore_side(b, bw_i, bw_s);
+            bw_q = bore_side(b, bw_i + 1, bw_s);
+            // In the room there is no wall beside the line.
+            bw_f = min(1.0, ((bw_end - b.far[bw_i]?) / (b.far[bw_i + 1]? - b.far[bw_i]?))?);
+            bw += [bore_stretch(bw_p.0, bw_p.1, bw_p.0 + bw_f * (bw_q.0 - bw_p.0), bw_p.1 + bw_f * (bw_q.1 - bw_p.1))];
+        }
+    }
+    if b.room > 0.0 {
+        // Round the room from one side of the way in to the other.
+        bw_n = len(b.x) - 1;
+        bw_a = atan2(b.y[bw_n - 1]? - b.y[bw_n]?, b.x[bw_n - 1]? - b.x[bw_n]?);
+        bw_g = asin((b.half / b.room)?)?;
+        bw_r = bore_stretch(b.x[-1]? + b.room * cos(bw_a + bw_g), b.y[-1]? + b.room * sin(bw_a + bw_g),
+                            b.x[-1]? + b.room * cos(bw_a - bw_g), b.y[-1]? + b.room * sin(bw_a - bw_g));
+        bw_r.sr_cx = b.x[-1]?;
+        bw_r.sr_cy = b.y[-1]?;
+        bw_r.sr_r = b.room;
+        bw += [bw_r];
+    } else if !b.open {
+        bw_l = bore_side(b, len(b.x) - 1, b.half);
+        bw_k = bore_side(b, len(b.x) - 1, 0.0 - b.half);
+        bw += [bore_stretch(bw_l.0, bw_l.1, bw_k.0, bw_k.1)];
+    }
+    bw
+}
+
+// The walls of the mouths about a place, for who is not in the bore: its
+// headwalls, and its sides up to where the hill closes over it.
+pub fn bore_fronts(all: const vector<Bore>, x: float, y: float) -> vector<hex_walk::Stretch> {
+    bf: vector<hex_walk::Stretch> = [];
+    for bf_b in all {
+        if x < bf_b.x0 - 4.0 || x > bf_b.x1 + 4.0 || y < bf_b.y0 - 4.0 || y > bf_b.y1 + 4.0 { continue; }
+        for bf_e in [false, true] {
+            if bf_e && !bf_b.open { continue; }
+            bf_n = len(bf_b.x) - 1;
+            bf_i = if bf_e { bf_n } else { 0 };
+            if bore_gap(bf_b.x[bf_i]? - x, bf_b.y[bf_i]? - y) > BORE_LOOK { continue; }
+            for bf_s in [-1.0, 1.0] {
+                bf_p = bore_side(bf_b, bf_i, bf_s * bf_b.half);
+                bf_q = bore_side(bf_b, bf_i, bf_s * (bf_b.half + 1.5));
+                bf_r = bore_side(bf_b, if bf_e { max(0, bf_n - 2) } else { min(bf_n, 2) }, bf_s * bf_b.half);
+                for bf_t in [bf_q, bf_r] {
+                    bf_w = bore_stretch(bf_p.0, bf_p.1, bf_t.0, bf_t.1);
+                    bf_w.sr_z0 = bf_b.z[bf_i]? - 2.0;
+                    bf_w.sr_z1 = bf_b.z[bf_i]? + bore_crown(bf_b);
+                    bf += [bf_w];
+                }
+            }
+        }
+    }
+    bf
+}
+
+// How much of its line lies in its room.
+pub fn bore_hidden(b: const Bore) -> float { if b.room > b.half { sqrt(b.room * b.room - b.half * b.half)? } else { 0.0 } }
+
+fn bore_stretch(ax: float, ay: float, bx: float, by: float) -> hex_walk::Stretch {
+    hex_walk::Stretch { sr_ax: ax, sr_ay: ay, sr_bx: bx, sr_by: by, sr_z0: -1000.0, sr_z1: 1000.0 }
+}

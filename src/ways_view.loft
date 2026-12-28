@@ -6,7 +6,7 @@
 // `land.loft` has already levelled the hexes under a way.  What is drawn
 // here lies on them and follows the way's own curve, so no hexagon shows
 // along its edge: a road's surface, a railway's bed, and close by the
-// sleepers and the rails.  Where one goes into the ground stands a portal.
+// sleepers and the rails.  A tunnel is `bores.loft`'s.
 //
 // Each stretch of way is baked once when it comes near and let go when it
 // is far, a few a frame.
@@ -23,9 +23,7 @@ pub const WAYS_ROAD:    integer = 0;
 pub const WAYS_BED:     integer = 1;
 pub const WAYS_SLEEPER: integer = 2;
 pub const WAYS_RAIL:    integer = 3;
-pub const WAYS_PORTAL:  integer = 4;
-pub const WAYS_DARK:    integer = 5;
-pub const WAYS_SETS:    integer = 6;
+pub const WAYS_SETS:    integer = 4;
 
 const WAYS_FAR:   float = 470.0;    // metres, as drawn, at which a way is lost in the haze
 const WAYS_CLOSE: float = 130.0;    // and its sleepers are too small to see
@@ -36,7 +34,6 @@ const ROAD_HALF:  float = 2.3;      // metres, as drawn
 const BED_HALF:   float = 1.5;
 const GAUGE_HALF: float = 0.62;
 const SLEEPER_GAP: float = 0.9;
-const PORTAL_HIGH: float = 3.3;
 
 struct WayKey { ck: i64, close: boolean }
 
@@ -94,12 +91,8 @@ pub fn way_bake(l: const hex_terrain::TerrainLine, rail: boolean, close: boolean
         wb_b = wb_p[wb_i + 1]?;
         wb_u = wb_d[wb_i]?;
         wb_v = wb_d[wb_i + 1]?;
-        wb_in = (l.tl_on[wb_i]?) == 1;
-        wb_out = (l.tl_on[wb_i + 1]?) == 1;
-        if wb_in && wb_out { continue; }
-        // The mouth stands where the way comes out, and looks away from the hill.
-        if wb_in { way_portal(wb, wb_b, vec3(0.0 - wb_v.x, 0.0 - wb_v.y, 0.0), wb_half); continue; }
-        if wb_out { way_portal(wb, wb_a, wb_u, wb_half); continue; }
+        // Inside its tunnel `works.loft` draws it, in the light that is there.
+        if (l.tl_on[wb_i]?) == 1 && (l.tl_on[wb_i + 1]?) == 1 { continue; }
         way_strip(wb[if rail { WAYS_BED } else { WAYS_ROAD }]!, wb_a, wb_b, wb_u, wb_v, 0.0, wb_half, if rail { 0.08 } else { 0.10 });
         if !rail || !close { continue; }
         for wb_g in [0.0 - GAUGE_HALF, GAUGE_HALF] { way_strip(wb[WAYS_RAIL]!, wb_a, wb_b, wb_u, wb_v, wb_g, 0.06, 0.17); }
@@ -122,22 +115,6 @@ pub fn way_bake(l: const hex_terrain::TerrainLine, rail: boolean, close: boolean
 fn way_strip(out: vector<single>, a: Vec3, b: Vec3, u: Vec3, v: Vec3, side: float, half: float, up: float) {
     way_quad(out, way_beside(a, u, side - half, up), way_beside(b, v, side - half, up),
              way_beside(b, v, side + half, up), way_beside(a, u, side + half, up));
-}
-
-// The mouth of a tunnel at `p` for a way that goes in along `u`: a dark opening in a frame of stone.
-fn way_portal(out: vector<vector<single>>, p: Vec3, u: Vec3, half: float) {
-    wo_s = &out[WAYS_PORTAL]!;
-    wo_d = &out[WAYS_DARK]!;
-    wo_w = half + 0.2;
-    wo_o = half + 0.9;
-    wo_t = PORTAL_HIGH + 0.8;
-    // Left to right for who rides in: that side is seen.
-    way_quad(wo_d, way_beside(p, u, wo_w, 0.0), way_beside(p, u, 0.0 - wo_w, 0.0),
-             way_beside(p, u, 0.0 - wo_w, PORTAL_HIGH), way_beside(p, u, wo_w, PORTAL_HIGH));
-    for wo_q in [(0.0 - wo_o, 0.0 - wo_w, -1.0, wo_t), (wo_w, wo_o, -1.0, wo_t), (0.0 - wo_w, wo_w, PORTAL_HIGH, wo_t)] {
-        way_quad(wo_s, way_beside(p, u, wo_q.1, wo_q.2), way_beside(p, u, wo_q.0, wo_q.2),
-                 way_beside(p, u, wo_q.0, wo_q.3), way_beside(p, u, wo_q.1, wo_q.3));
-    }
 }
 
 // How far off the box round a stretch lies, in metres as drawn.
@@ -193,7 +170,5 @@ pub fn ways_view_colour(i: integer) -> (float, float, float) {
     if i == WAYS_ROAD { (0.47, 0.44, 0.39) }
     else if i == WAYS_BED { (0.36, 0.34, 0.33) }
     else if i == WAYS_SLEEPER { (0.20, 0.15, 0.11) }
-    else if i == WAYS_RAIL { (0.70, 0.71, 0.74) }
-    else if i == WAYS_PORTAL { (0.58, 0.57, 0.54) }
-    else { (0.02, 0.02, 0.03) }
+    else { (0.70, 0.71, 0.74) }
 }

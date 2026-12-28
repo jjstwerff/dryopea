@@ -1,0 +1,221 @@
+#cwd
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// plans/35 P2t and P2b: tunnels and mines one can ride into (@X398), and
+// what the robots built in their yards (@X399).
+use bindings::*;
+use bores::*;
+use works::*;
+use works_view::*;
+use editor_step::*;
+use hex_edge;
+use lattice::*;
+use painted::*;
+use passable::*;
+use play::*;
+use ride::*;
+use vehicle::*;
+
+const GRASS: integer = 5;
+const WALL:  integer = 9;
+
+fn u(n: integer) -> u8 { n as u8? ?? 0 }
+
+// A flat field, as wide as it needs, with a wall right across it, and a rider heading east.
+fn walled(bores: const vector<Bore>) -> (EditorState, PlayState) {
+    s = editor_state_new("examples/palette.json");
+    for r in -8..=8 { for q in -4..=34 { paint(s.pw, q, r, u(if q == 13 { WALL } else { GRASS })); } }
+    p = play_state_new();
+    vehicle_place(p.wave.player, 0, 0);
+    play_set_mode(p, s, true);
+    ride_begin(p.rider, p.wave.player, s.picker.palette, s.pw, p.wave.heights);
+    p.rider.heading = 0.0;
+    floor_z = hex_height(s.picker.palette, s.pw, p.wave.heights, 0, 0);
+    for b in bores { s.pw.bores += [bore_new(b.x, b.y, [for _ in b.x { floor_z }], b.half, b.spring, b.lining, b.open, b.room, b.what)]; }
+    (s, p)
+}
+
+fn ride(s: EditorState, p: PlayState, frames: integer, gas: boolean) {
+    i = editor_input_empty();
+    i.in_playing = true;
+    i.in_drive_north = gas;
+    i.in_drive_south = !gas;
+    for _ in 0..frames { play_step(p, s, i, 1.0 / 60.0); }
+}
+
+fn straight(from: float, to: float, open: boolean, room: float, lining: integer, what: text) -> Bore {
+    n = round((to - from) / 2.0) as integer;
+    bore_new([for k in 0..=n { from + 2.0 * (k as float) }], [for _ in 0..=n { 0.0 }], [for _ in 0..=n { 0.0 }],
+             2.1, if lining == BORE_ROUND { 1.4 } else { 3.3 }, lining, open, room, what)
+}
+
+// @X398: a tunnel goes under what stops a rider on the land, and comes out at its other end.
+#test
+fn test_a_tunnel_is_ridden_through() {
+    (s, p) = walled([]);
+    ride(s, p, 500, true);
+    assert(p.rider.x < 17.0 && p.rider.under == -1, "the control: the wall stops who has no tunnel, at {p.rider.x}");
+
+    (t, q) = walled([straight(4.0, 30.0, true, 0.0, BORE_ROUND, "")]);
+    been = false;
+    out = false;
+    for _ in 0..100 {
+        ride(t, q, 5, true);
+        if q.rider.under == 0 { been = true; }
+        if been && q.rider.under == -1 { out = true; }
+        assert(q.rider.under == -1 || abs(q.rider.y) <= 1.2, "through the side: {q.rider.y}");
+        if q.rider.x > 34.0 { break; }
+    }
+    assert(been && out && q.rider.x > 30.0, "been in {been}, out {out}, at {q.rider.x}");
+    h = lat_from_metres(q.rider.x, 0.0 - q.rider.y);
+    assert(q.wave.player.q == h.q && q.wave.player.r == h.r, "the vehicle is where the rider is");
+}
+
+// Ridden at an angle it is held between the walls; a mine ends in a room, and one turns back out of it.
+#test
+fn test_a_mine_holds_its_rider_and_lets_them_out() {
+    (s, p) = walled([straight(4.0, 24.0, false, 5.0, BORE_BEAMS, "ore")]);
+    ride(s, p, 120, true);
+    assert(p.rider.under == 0, "in the mine at {p.rider.x}");
+    p.rider.heading = 25.0;
+    far = 0.0;
+    for _ in 0..60 {
+        ride(s, p, 10, true);
+        b = s.pw.bores[0]!;
+        d = sqrt((p.rider.x - 24.0) * (p.rider.x - 24.0) + p.rider.y * p.rider.y)?;
+        assert(p.rider.under == 0 && (d < 4.1 || abs(p.rider.y) < 1.2), "in the rock at {p.rider.x}, {p.rider.y}");
+        assert(bore_holds(b, p.rider.x, p.rider.y), "outside it");
+        far = max(far, p.rider.x);
+    }
+    assert(far > 22.0, "it reached the room: {far}");
+    // Back to the line, and out.
+    p.rider.x = 22.0; p.rider.y = 0.0; p.rider.heading = 180.0; p.rider.speed = 0.0;
+    h = lat_from_metres(22.0, 0.0);
+    vehicle_place(p.wave.player, h.q, h.r);
+    p.rider.under = 0;
+    for _ in 0..60 { ride(s, p, 10, true); if p.rider.under == -1 { break; } }
+    assert(p.rider.under == -1 && p.rider.x < 4.1, "out again at {p.rider.x}");
+}
+
+// The land over a bore covers it from a little past its mouth, and falls away beside it.
+#test
+fn test_the_land_covers_a_bore() {
+    b = straight(0.0, 20.0, true, 0.0, BORE_ROUND, "");
+    assert(bore_cover(b, 1.0, 0.0) == null && bore_cover(b, 19.0, 0.0) == null, "its mouths stand free");
+    mid = bore_cover(b, 10.0, 0.0) ?? 0.0;
+    assert(mid > bore_crown(b) + 0.3, "covered by {mid - bore_crown(b)} m");
+    assert((bore_cover(b, 10.0, 2.1) ?? 0.0) > bore_crown(b) + 0.3, "over its sides too");
+    assert((bore_cover(b, 10.0, 7.0) ?? 99.0) < mid - 2.0, "and beside it the land comes down");
+}
+
+// How the faces of a bore look: inwards, round for a tunnel, on timber for a mine that has beams, and
+// nothing in the space a rider needs.
+#test
+fn test_a_lining_is_round_or_stands_on_beams() {
+    for what in ["", "ore"] {
+        b = straight(0.0, 30.0, what == "", if what == "" { 0.0 } else { 5.0 }, if what == "" { BORE_ROUND } else { BORE_BEAMS }, what);
+        q = bore_quads(b, 0);
+        skin = 0; timber = 0; arch = 0; lamps = 0;
+        for i in 0..q.qd_n {
+            m = q.qd_mat[i]?;
+            if m == M_TIMBER { timber += 1; }
+            if m == M_LAMP { lamps += 1; }
+            x = q.qd_xyz[i * 12]?; y = q.qd_xyz[i * 12 + 1]?; z = q.qd_xyz[i * 12 + 2]?;
+            if x > 0.5 && x < 24.0 { assert(abs(y) > 1.25 || z < 0.25 || z > 2.2, "something of {m} hangs at {x}, {y}, {z}"); }
+            if m != (if what == "" { M_LINING } else { M_ROCK }) || x > 24.0 { continue; }
+            skin += 1;
+            // Its normal, against the way to the middle of the bore.
+            a = (q.qd_xyz[i * 12 + 6]? - x, q.qd_xyz[i * 12 + 7]? - y, q.qd_xyz[i * 12 + 8]? - z);
+            c = (q.qd_xyz[i * 12 + 9]? - q.qd_xyz[i * 12 + 3]?, q.qd_xyz[i * 12 + 10]? - q.qd_xyz[i * 12 + 4]?, q.qd_xyz[i * 12 + 11]? - q.qd_xyz[i * 12 + 5]?);
+            my = y + a.1 / 2.0; mz = z + a.2 / 2.0;
+            assert((a.2 * c.0 - a.0 * c.2) * (0.0 - my) + (a.0 * c.1 - a.1 * c.0) * (1.6 - mz) > 0.0, "a face at {my}, {mz} looks away");
+            if what == "" && z > 1.41 {
+                arch += 1;
+                assert(abs(sqrt(y * y + (z - 1.4) * (z - 1.4))? - 2.1) < 0.001, "the ceiling is not round at {y}, {z}");
+            }
+        }
+        assert(skin > 50 && lamps > 0, "{skin} faces of lining, {lamps} of lamps");
+        assert(if what == "" { arch > 50 && timber == 0 } else { timber > 100 }, "'{what}': {arch} round, {timber} of timber");
+    }
+}
+
+#test
+fn test_a_plan_that_cannot_be_built_is_refused() {
+    text_ = file(WORKS_PATH).content()?;
+    assert(works_fault(text_ as WorkPlan) == "", "the shipped one: {works_fault(text_ as WorkPlan)}");
+    for bad in [("\"form\": \"dock\"", "\"form\": \"duck\"", "duck"), ("\"roof\": \"cone\"", "\"roof\": \"thatch\"", "thatch"), ("\"gate\": 5.2", "\"gate\": 10.5", "gate")] {
+        no = works_fault(text_.replace(bad.0, bad.1) as WorkPlan);
+        assert(no.contains(bad.2), "'{no}' does not say {bad.2}");
+    }
+}
+
+// @X399: every kind of place gets all its buildings, each its own, clear of each other and of the way in.
+#test
+fn test_a_yard_is_laid_out_with_room_to_ride() {
+    plan = file(WORKS_PATH).content()? as WorkPlan;
+    way: vector<(float, float)> = [for k in 0..60 { (0.0 - (k as float), 0.3 * (k as float)) }];
+    looks: vector<text> = [];
+    for k in [("rough", "ore", 4), ("parts", "motors", 3), ("parts", "batteries", 4), ("parts", "frames", 4), ("parts", "cores", 2), ("robots", "", 3), ("yard", "", 4)] {
+        there = works_site(plan, k.0, k.1, (0.0, 0.0, 5.0), if k.0 == "yard" { 27.0 } else if k.0 == "robots" { 21.0 } else { 18.0 }, way, 0.7);
+        assert(len(there) == k.2, "{k.0} {k.1}: {len(there)} of {k.2} stand");
+        look = "";
+        for w in there {
+            look += "{w.form} {w.roof} {w.a} ";
+            for p in way { assert(work_far(w, p.0, p.1) > 2.7, "{k.0} {k.1}: a {w.form} on the way in"); }
+            for o in there { if o#index != w#index { assert(work_far(w, o.x, o.y) > 2.7, "two in one place"); } }
+        }
+        assert(!looks.contains(look), "{k.0} {k.1} looks like another");
+        looks += [look];
+    }
+}
+
+// One rides in at a gate and out at the other, and not through a wall or a tank.
+#test
+fn test_a_hall_is_open_at_its_gates_only() {
+    for turn in 0..12 {
+        a = (turn as float) * 0.5235988;
+        w = Work { form: "hall", roof: "ridge", what: "", x: 3.1, y: -2.3, z: 0.0, ux: cos(a), uy: sin(a), a: 7.0, b: 4.0, high: 3.6, gate: 4.4 };
+        shut = 0;
+        for k in 0..=40 {
+            d = (k as float) / 2.0 - 10.0;
+            // Every hex on the line through both gates, and on one across the walls.
+            h = lat_to_metres(lat_from_metres(w.x + d * w.ux, 0.0 - w.y - d * w.uy));
+            assert(!work_fills(w, h.0, 0.0 - h.1), "turned {turn}: the lane is shut at {d}");
+            c = lat_to_metres(lat_from_metres(w.x - d * w.uy, 0.0 - w.y - d * w.ux));
+            if work_fills(w, c.0, 0.0 - c.1) { shut += 1; }
+        }
+        assert(shut >= 2, "turned {turn}: its walls stop nobody");
+        w.gate = 0.0;
+        assert(work_fills(w, w.x, w.y), "without a gate all of it is in the way");
+    }
+}
+
+// A hall is roofed on the outside as on the inside, whichever roof it has, and nothing stands in its gate.
+#test
+fn test_a_hall_has_a_roof() {
+    for roof in ["ridge", "round"] {
+        w = Work { form: "hall", roof: roof, what: "", x: 0.0, y: 0.0, z: 0.0, ux: 1.0, uy: 0.0, a: 7.0, b: 4.0, high: 3.6, gate: 4.4 };
+        q = work_quads(w);
+        up = 0.0; down = 0.0;
+        for i in 0..q.qd_n {
+            m = q.qd_mat[i]?;
+            p = [for c in 0..4 { (q.qd_xyz[i * 12 + 3 * c]?, q.qd_xyz[i * 12 + 3 * c + 1]?, q.qd_xyz[i * 12 + 3 * c + 2]?) }];
+            for v in p { assert(abs(v.0) < 6.0 || abs(v.1) > 1.9 || v.2 < 0.1 || v.2 > 2.0, "{m} stands in the gate at {v.0}, {v.1}, {v.2}"); }
+            // Twice its area as seen from above; below nothing for a face that looks down.
+            flat = (p[2]!.0 - p[0]!.0) * (p[3]!.1 - p[1]!.1) - (p[2]!.1 - p[0]!.1) * (p[3]!.0 - p[1]!.0);
+            if m == M_ROOF && flat > 0.0 { up += flat / 2.0; }
+            if m == M_UNDER && flat < 0.0 && p[0]!.2 > 3.0 { down -= flat / 2.0; }
+        }
+        // 14 by 8 metres stand under it.
+        assert(up > 112.0 && down > 105.0, "{roof}: {up:.0} square metres of roof from above, {down:.0} from inside");
+    }
+}
+
+#test
+fn test_the_nearest_mouths_are_the_ones_opened() {
+    all = [for k in 0..6 { straight(40.0 * (k as float), 40.0 * (k as float) + 20.0, true, 0.0, BORE_ROUND, "") }];
+    m = mouths_near(all, 0.0, 0.0);
+    assert(len(m) == WORKS_MOUTHS, "{len(m)} mouths");
+    for k in m { assert(k.0 < 2, "bore {k.0} is not among the nearest"); }
+}

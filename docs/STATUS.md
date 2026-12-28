@@ -598,8 +598,10 @@ deltas (`@X392`); lakes lie in the hills and moors on flat land (`@X393`); a riv
 as its water asks.
 The vehicle is tile-world-game's hoverbike, drawn by its own code (`@X388`); cliffs are straight
 walls in 24 directions (`@X389`), and one ground runs into the next instead of ending on a hexagon.
-Roads and railways join mines, works, factories and yards, with cuttings, banks and tunnel
-mouths; you land beside a road (`@X396`).  Great trees lie across the woods, split, span valleys and
+Roads and railways join mines, works, factories and yards, with cuttings, banks and tunnels;
+you land beside a road (`@X396`).  Tunnels are vaulted and ridden through; mines have a round mouth, a
+vault or timber beams, and a room at the end (`@X398`).  Halls, tanks, chimneys and the docks of the big
+robots stand in the yards, each kind of place its own (`@X399`).  Great trees lie across the woods, split, span valleys and
 stand in the way; roads run under them (`@X397`).  Water is crossed on a dam, and nothing drives on them yet.
 
-Gates **1903 green / 163 files**, **79 scripts / 1395 measurements**.
+Gates **1912 green / 164 files**, **79 scripts / 1395 measurements**.

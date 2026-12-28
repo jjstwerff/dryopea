@@ -2365,6 +2365,20 @@ src/
                    Economy is examples/economy.json, economy_fault checks it.
                    `land.loft` levels the ground for them: land_ways,
                    land_built
+  bores.loft       WHAT RUNS UNDER THE LAND (@X398): Bore, a line with a floor
+                   and walls of its own, a tunnel or a mine; bore_near,
+                   bore_enter, bore_walls (what the rider meets inside),
+                   bore_cover (how high the land over it has to be).
+                   Knows no land, no hexes and no places.  `land.loft` makes
+                   the tunnels (land_bore: one for each, across the stretches
+                   a way is kept in); PaintedWorld.bores is what the ride reads
+  works.loft       WHAT STANDS AT A PLACE (@X399): works_site lays out the
+                   buildings of examples/works.json, mine_lay digs a mine,
+                   work_fills says which hexes are shut; work_quads and
+                   bore_quads are their faces, from hex_edge, hex_draw and
+                   hex_roof as tile-world-game builds its houses
+  works_view.loft  BUILDINGS, MINES AND TUNNELS, DRAWN: works_view_sync (one
+                   a frame), works_view_open (where the land is left out)
   trees.loft       THE GREAT TREES (@X397): trees_grow gives each stem and
                    limb its height (it climbs, sags and is held), trees_over
                    answers how low one hangs over a place.  land_trees lays

@@ -37,6 +37,7 @@ use model_gl::*;
 use model_view::*;
 use ways_view::*;
 use trees_view::*;
+use works_view::*;
 use mesh3d::*;
 use graphics::*;
 
@@ -79,6 +80,10 @@ uniform vec3 uHole;
 uniform float uHaze;
 uniform float uWild;
 uniform float uBark;
+uniform float uPaint;
+uniform int uMouths;
+uniform vec4 uMouthAt[4];
+uniform vec4 uMouthWay[4];
 out vec4 FragColor;
 float spot(vec2 p) {{ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }}
 float patches(vec2 p) {{
@@ -89,6 +94,13 @@ float patches(vec2 p) {{
 }}
 void main() {{
     if (distance(vPos.xy, uHole.xy) < uHole.z) discard;
+    // The land is left out where a way into it is: BORE_OPEN metres from the mouth.
+    if (uPaint < 0.5) for (int i = 0; i < uMouths; i++) {{
+        vec2 o = vPos.xy - uMouthAt[i].xy;
+        float along = dot(o, uMouthWay[i].xy);
+        float up = vPos.z - uMouthAt[i].z - uMouthWay[i].z * along;
+        if (along > 0.0 && along < 7.0 && abs(o.y * uMouthWay[i].x - o.x * uMouthWay[i].y) < uMouthWay[i].w && up > 0.02 && up < uMouthAt[i].w) discard;
+    }}
     float sun = max(dot(normalize(vNormal), normalize(vec3(-0.45, 0.35, 0.8))), 0.0);
     float d = distance(vPos, uEye) / uHaze;
     // Mottled, so the eye can tell how fast the ground goes by; it fades
@@ -126,7 +138,16 @@ void main() {{
         float moss = smoothstep(0.55, 0.95, vNormal.z + 0.5 * (patches(g * 0.35) - 0.5));
         base = mix(base, mix(vec3(0.20, 0.29, 0.13), vec3(0.34, 0.44, 0.20), patches(g * 1.7)), 0.85 * moss);
     }}
-    vec3 ground = base * (1.0 + 0.38 * m * exp(-d * 5.0));
+    if (uPaint > 0.5) base = vMix.rgb;
+    // Under a roof the light is the rider's own and that of lamps: less, the further in.
+    if (uPaint > 0.5 && vMix.a > 0.5) {{
+        vec3 to = uEye - vPos;
+        float near = exp(-length(to) / 26.0);
+        float lit = vMix.a > 1.5 ? 1.0 : (0.16 + 0.24 * abs(normalize(vNormal).z) + 0.55 * max(dot(normalize(vNormal), normalize(to)), 0.0)) * (0.25 + 0.9 * near);
+        FragColor = vec4(mix(base * (1.0 + 0.25 * m) * lit, uSky, 1.0 - exp(-d * d)), 1.0);
+        return;
+    }}
+    vec3 ground = base * (1.0 + (uPaint > 0.5 ? 0.14 : 0.38) * m * exp(-d * 5.0));
     FragColor = vec4(mix(ground * (0.5 + 0.55 * sun), uSky, 1.0 - exp(-d * d)), 1.0);
 }}
 `;
@@ -165,6 +186,7 @@ pub struct LandView {
     near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
     ways:  WaysView,
     trees: TreesView,
+    works: WorksView,
 }
 
 fn ring_new(step: integer, rings: integer, crags: boolean, moved: integer, cells: integer, sink: float) -> LandRing {
@@ -179,7 +201,7 @@ pub fn ring_middle() -> LandRing { ring_new(2, 80, true, 32, MID_CELLS, 0.3) }
 pub fn ring_far(rings: integer = FAR_RINGS) -> LandRing { ring_new(8, rings, false, 96, FAR_CELLS, 0.6) }
 
 pub fn land_view_new(win: Window) -> LandView {
-    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [], ways: ways_view_new(), trees: trees_view_new() }
+    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [], ways: ways_view_new(), trees: trees_view_new(), works: works_view_new() }
 }
 
 pub fn land_view_ready(lv: const LandView) -> boolean { lv.program != null }
@@ -330,6 +352,7 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
     ways_view_sync(win, lv.ways, w.ways, lvs_at);
     trees_view_sync(win, lv.trees, w.trees, lvs_at);
+    works_view_sync(win, lv.works, w.works, w.bores, lvs_at);
     // One ring a frame, the nearer first.
     lvs_first = lv.far.shown < 0;
     if ring_sync(win, lv.middle, w, lvs_at) && !lvs_first { return; }
@@ -380,6 +403,7 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     lvd_sh.set_vec3("uEye", lvd_eye.x, lvd_eye.y, lvd_eye.z);
     lvd_sh.set_vec3("uSky", (((LAND_SKY >> 16) & 255) as float / 255.0)?, (((LAND_SKY >> 8) & 255) as float / 255.0)?, ((LAND_SKY & 255) as float / 255.0)?);
     lvd_sh.set_float("uHaze", LAND_HAZE);
+    works_view_open(lv.works, w.bores, lvd_sh);
     for lvd_u in [("uSand", 0), ("uGrass", 1), ("uHill", 2), ("uStone", 3)] {
         lvd_c = land_colour(w, MIX_FIRST + lvd_u.1);
         lvd_sh.set_vec3(lvd_u.0, lvd_c.0, lvd_c.1, lvd_c.2);
@@ -396,6 +420,9 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     // Ways lie on the land, and further off on land drawn too coarsely to lie on.
     lvd_sh.set_float("uLift", WAYS_LIFT);
     for lvd_w in 0..WAYS_SETS { land_view_sheet(win, ways_view_set(lv.ways, lvd_w), lvd_sh, false, ways_view_colour(lvd_w), 0.0, 0.0, 0.0); }
+    lvd_sh.set_float("uPaint", 1.0);
+    land_view_sheet(win, works_view_set(lv.works), lvd_sh, false, (0.0, 0.0, 0.0), 0.0, 0.0, 0.0);
+    lvd_sh.set_float("uPaint", 0.0);
     lvd_sh.set_float("uLift", 0.0);
     lvd_sh.set_float("uBark", 1.0);
     land_view_sheet(win, trees_view_set(lv.trees), lvd_sh, false, (0.0, 0.0, 0.0), 0.0, 0.0, 0.0);

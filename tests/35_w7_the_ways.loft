@@ -7,6 +7,8 @@ use hex_terrain;
 use land::*;
 use places::*;
 use ways_view::*;
+use bores::*;
+use works::*;
 use palette::*;
 use lattice::*;
 use passable::*;
@@ -80,21 +82,65 @@ fn test_ways_lie_on_the_ground_they_need() {
         if min(hex_terrain::terrain_line_at(w.ways.rails, x, y).la_off, hex_terrain::terrain_line_at(w.ways.roads, x, y).la_off) < 700.0 { continue; }
         assert(land_at(w, 200 + 11 * q2, 0 - 900).0 == (before[q2]?).0, "the land moved far from any way");
     }
+
+    // @X398: a mine at every place that digs, a bore for every tunnel, and land over each of them.
+    mines = 0; tunnels = 0; bare = 0; over = 0; stood = 0;
+    for m in w.bores {
+        if m.what == "" { tunnels += 1; } else { mines += 1; }
+        if m.what == "" && m#index % 5 != 0 { continue; }
+        for c in 0..len(m.x) {
+            deep = if m.open { min(m.far[c]?, bore_long(m) - m.far[c]?) } else { m.far[c]? };
+            if deep < 4.0 || (m.what == "" && c % 4 != 0) { continue; }
+            g = lat_from_metres(m.x[c]?, 0.0 - m.y[c]?);
+            top = land_at(w, g.q, g.r);
+            if top.1 < 2 { continue; }
+            over += 1;
+            if top.0 < m.z[c]? + bore_crown(m) { bare += 1; }
+        }
+    }
+    // The stretches of one tunnel are one bore: no mouth opens inside a hill.
+    mouths = 0; buried = 0; longest = 0.0;
+    for t in w.bores {
+        if t.what != "" { continue; }
+        longest = max(longest, bore_long(t));
+        for e in if t.open { [0, len(t.x) - 1] } else { [0] } {
+            v = lat_from_metres(t.x[e]?, 0.0 - t.y[e]?);
+            mouths += 1;
+            if land_at(w, v.q, v.r).0 > t.z[e]? + 2.0 { buried += 1; }
+        }
+    }
+    println("{mouths} mouths, {buried} buried, the longest tunnel {longest:.0} m");
+    assert(longest > 135.0, "no tunnel is longer than one stretch of way: {longest}");
+    assert(buried * 20 <= mouths, "{buried} of {mouths} mouths open inside a hill");
+    dug = w.ways.places.filter(|p| { p.kind == PLACE_MINE });
+    println("{mines} mines, {tunnels} tunnels, {bare} of {over} places bare");
+    assert(mines == len(dug) && mines > 0 && tunnels > 3, "{mines} mines at {len(dug)} places, {tunnels} tunnels");
+    assert(over > 100 && bare == 0, "{bare} of {over} places where the ceiling shows");
+    // @X399: buildings stand on level ground, and leave the ways free.
+    for b2 in w.works {
+        for k2 in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+            f = lat_from_metres(b2.x + k2.0 * b2.a * b2.ux * 0.7 - k2.1 * b2.b * b2.uy * 0.7, 0.0 - b2.y - k2.0 * b2.a * b2.uy * 0.7 - k2.1 * b2.b * b2.ux * 0.7);
+            assert(abs(land_at(w, f.q, f.r).0 - b2.z) < 0.5, "a {b2.form} of {b2.what} stands {land_at(w, f.q, f.r).0 - b2.z} m off the ground");
+        }
+        stood += 1;
+        cx = (b2.x / LAND_SCALE)?; cy = 0.0 - (b2.y / LAND_SCALE)?;
+        assert(min(hex_terrain::terrain_line_at(w.ways.rails, cx, cy).la_off, hex_terrain::terrain_line_at(w.ways.roads, cx, cy).la_off) * LAND_SCALE > min(b2.a, b2.b) + 2.0, "a {b2.form} on a way");
+    }
+    assert(stood > 20, "{stood} buildings looked at");
 }
 
-// A stretch as drawn: a railway has a bed, two rails and sleepers, faces the sky, and shows a mouth
-// where it goes into the ground.
+// A stretch as drawn: a railway has a bed, two rails and sleepers, and faces the sky; what lies in a
+// tunnel is not drawn with it.
 #test
-fn test_a_railway_is_drawn_with_its_mouth() {
+fn test_a_railway_is_drawn_up_to_its_tunnel() {
     l = hex_terrain::TerrainLine { tl_x: [0.0, 100.0, 200.0, 300.0], tl_y: [0.0, 0.0, 0.0, 0.0], tl_z: [50.0, 50.0, 50.0, 50.0],
-                                   tl_on: [0, 0, 1, 1], tl_x0: 0.0, tl_y0: 0.0, tl_x1: 300.0, tl_y1: 0.0 };
+                                   tl_on: [0, 1, 1, 1], tl_x0: 0.0, tl_y0: 0.0, tl_x1: 300.0, tl_y1: 0.0 };
     b = way_bake(l, true, true);
     // Ten numbers a corner, six corners a face.
     assert(len(b[WAYS_BED]?) == 60, "one face of bed, not {len(b[WAYS_BED]?)}");
     assert(len(b[WAYS_RAIL]?) == 120, "two rails");
     assert(len(b[WAYS_SLEEPER]?) == 600, "a sleeper every 0.9 m of 8.66: {len(b[WAYS_SLEEPER]?)}");
     assert((b[WAYS_BED]?[5]?) > 0.99f, "the bed faces the sky");
-    assert(len(b[WAYS_DARK]?) == 60 && (b[WAYS_DARK]?[3]?) < -0.99f, "the mouth faces who comes from the west");
     far = way_bake(l, true, false);
     assert(len(far[WAYS_BED]?) == 60 && len(far[WAYS_SLEEPER]?) == 0, "far off only the bed");
     road = way_bake(l, false, true);

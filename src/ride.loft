@@ -29,6 +29,7 @@ use ground_mesh::*;
 use mesh3d::*;
 use fixstep::*;
 use hex_walk;
+use bores::*;
 
 pub const RIDE_TURN_DEGREES: float = 110.0;  // a second, at full lock
 const RIDE_EASE:  float = 3.0;               // how fast speed takes hold
@@ -38,6 +39,7 @@ const RIDE_STRIDE: float = 0.35;             // metres; under half a hex, so no 
 // one hex wide is that narrow where two hexes meet, and it must get through.
 const RIDE_RADIUS: float = 0.33;
 const RIDE_STEP_SLACK: float = 0.5;          // the slope of two hexes, on top of the climb between them
+const RIDE_BORE:  float = 1.0;               // half its width in a bore, which has room for all of it
 const RIDE_WALL:  float = 1000.0;            // a refused edge stands as high and as deep as this
 
 // Where the rider is, in the camera's frame: x east, y NORTH, z up.
@@ -48,6 +50,7 @@ pub struct Rider {
     pub z:       float,     // the ground under it, eased
     pub heading: float,     // degrees, 0 east, counter-clockwise: 90 is north
     pub speed:   float,     // metres a second along the heading
+    pub under:   integer = -1,  // the bore it is in, a place in the world's `bores`
 }
 
 pub fn rider_off() -> Rider {
@@ -65,6 +68,7 @@ pub fn ride_begin(rd: Rider, v: const Vehicle, pal: vector<GroundType>,
     rd.y = rb.y;
     rd.z = rb.z;
     rd.speed = 0.0;
+    rd.under = -1;
 }
 
 // One frame.  `gas` and `turn` are -1 .. 1; a positive turn is to the left.
@@ -83,7 +87,40 @@ pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorl
     for _ in 0..rs_n {
         if !ride_walk(rd, v, pal, pw, hl, (dt / (rs_n as float))?) { rd.speed = 0.0; break; }
     }
-    rd.z = approach(rd.z, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y), RIDE_LIFT, dt);
+    rs_z = if rd.under >= 0 { bore_near(pw.bores[rd.under]!, rd.x, rd.y).z } else { ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y) };
+    rd.z = approach(rd.z, rs_z, RIDE_LIFT, dt);
+}
+
+// `dt` seconds under the land.  What lies over it has no say.  False when it got nowhere.
+fn ride_under(rd: Rider, v: Vehicle, pw: const PaintedWorld, dt: float) -> boolean {
+    ru_far = abs(rd.speed) * dt;
+    if ru_far < 0.000001 { return true; }
+    ru_b = pw.bores[rd.under]!;
+    ru_w = hex_walk::walker_new();
+    ru_w.wk_radius = RIDE_BORE;
+    ru_w.wk_step_up = vehicle_climb(v) + RIDE_STEP_SLACK;
+    ru_w.wk_pace = abs(rd.speed);
+    ru_pl = hex_walk::place_new(bore_walls(ru_b, rd.x, rd.y));
+    ru_o = hex_walk::body_new(rd.x, rd.y, bore_near(ru_b, rd.x, rd.y).z, 90.0 - rd.heading);
+    ru_floor = fn(x: float, y: float, _from: float) -> float { bore_near(ru_b, x, y).z };
+    _ = hex_walk::walk_step(ru_w, ru_pl, ru_o, if rd.speed < 0.0 { -1.0 } else { 1.0 }, dt, ru_floor);
+    ru_x = ru_o.bd_x - rd.x;
+    ru_y = ru_o.bd_y - rd.y;
+    ride_to(rd, v, ru_o.bd_x, ru_o.bd_y);
+    ru_n = bore_near(ru_b, rd.x, rd.y);
+    if ru_n.along <= 0.0 || (ru_b.open && ru_n.along >= bore_long(ru_b)) { rd.under = -1; }
+    ru_x * ru_x + ru_y * ru_y > ru_far * ru_far * 0.0025
+}
+
+// The rider at a place, and the vehicle's hex the one it is over.
+fn ride_to(rd: Rider, v: Vehicle, x: float, y: float) {
+    rt = ride_hex(x, y);
+    rd.x = x;
+    rd.y = y;
+    v.q = rt.q;
+    v.r = rt.r;
+    v.to_q = rt.q;
+    v.to_r = rt.r;
 }
 
 // The walls about a hex: every edge that may not be crossed, of the hex
@@ -119,6 +156,7 @@ fn ride_edges(out: vector<hex_walk::Stretch>, pal: vector<GroundType>, pw: Paint
 // `dt` seconds of the way it goes.  False when it got nowhere.
 fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
              hl: const HeightLayer, dt: float) -> boolean {
+    if rd.under >= 0 { return ride_under(rd, v, pw, dt); }
     rk_far = abs(rd.speed) * dt;
     if rk_far < 0.000001 { return true; }
     rk_at = Hex { q: v.q, r: v.r };
@@ -126,7 +164,9 @@ fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
     rk_w.wk_radius  = RIDE_RADIUS;
     rk_w.wk_step_up = vehicle_climb(v) + RIDE_STEP_SLACK;
     rk_w.wk_pace    = abs(rd.speed);
-    rk_pl = hex_walk::place_new(ride_walls(pal, pw, hl, vehicle_climb(v), rk_at));
+    rk_all = ride_walls(pal, pw, hl, vehicle_climb(v), rk_at);
+    rk_all += bore_fronts(pw.bores, rd.x, rd.y);
+    rk_pl = hex_walk::place_new(rk_all);
     // The library's yaw turns from north towards the east.
     rk_b  = hex_walk::body_new(rd.x, rd.y, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y), 90.0 - rd.heading);
     rk_floor = fn(x: float, y: float, _from: float) -> float {
@@ -140,12 +180,8 @@ fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
     if (rk_to.q != v.q || rk_to.r != v.r) && !can_hover(pal, pw, hl, vehicle_climb(v), rk_at, rk_to) { return false; }
     rk_dx = rk_b.bd_x - rd.x;
     rk_dy = rk_b.bd_y - rd.y;
-    rd.x = rk_b.bd_x;
-    rd.y = rk_b.bd_y;
-    v.q = rk_to.q;
-    v.r = rk_to.r;
-    v.to_q = rk_to.q;
-    v.to_r = rk_to.r;
+    ride_to(rd, v, rk_b.bd_x, rk_b.bd_y);
+    rd.under = bore_enter(pw.bores, rd.x, rd.y, rk_b.bd_feet);
     rk_dx * rk_dx + rk_dy * rk_dy > rk_far * rk_far * 0.0025
 }
 

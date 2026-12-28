@@ -666,12 +666,33 @@ fn camera_over(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
 // The same rig behind a RIDER, whose place and heading are its own rather
 // than a hex and the hex it drives to (`ride.loft`).
 pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: float,
-                       pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float) {
+                       pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float, under: boolean = false) {
     crr_want = vec3(x, y, z + CAMERA_TARGET_HEIGHT_METRES);
     camera_ease_pose(rig.cam, crr_want, heading + 180.0, dt);
     // Up at once, down at leisure: a rider who drops off a ledge has the ledge
     // behind it.  The boom stays whole, for whatever stands there is looked over.
+    // Under the land only the ceiling counts: low, and close behind.
+    if under {
+        rig.cam.elevation = approach(rig.cam.elevation, CAMERA_UNDER, CAMERA_BOOM_IN, dt);
+        camera_ease_boom(rig.cam, CAMERA_UNDER_BOOM, dt);
+        return;
+    }
     crr_el = camera_over(pal, pw, hl, rig.cam, rig.boom, rig.low);
     rig.cam.elevation = approach(rig.cam.elevation, crr_el, if crr_el > rig.cam.elevation { CAMERA_BOOM_IN } else { CAMERA_BOOM_OUT }, dt);
-    camera_ease_boom(rig.cam, rig.boom, dt);
+    camera_ease_boom(rig.cam, camera_unwalled(pw, rig.cam, rig.boom), dt);
+}
+
+const CAMERA_UNDER:      float = 13.0;  // degrees, under a ceiling
+const CAMERA_UNDER_BOOM: float = 5.4;
+const CAMERA_NEAREST:    float = 2.6;
+
+// How much of the boom is free of walls and trunks: behind one nothing would be seen of the rider.
+fn camera_unwalled(pw: const PaintedWorld, cam: RenderCamera, boom: float) -> float {
+    for cu_i in 2..=15 {
+        cu_f = boom * (cu_i as float) / 15.0;
+        cu_e = camera_eye_at(cam, cu_f);
+        cu_h = lat_from_metres(cu_e.x, -cu_e.y);
+        if land_stem(pw, cu_h.q, cu_h.r) { return max(CAMERA_NEAREST, cu_f - 0.7); }
+    }
+    boom
 }

@@ -1,0 +1,42 @@
+{
+  "sites": [
+    {"kind": "mine", "what": "", "pieces": [
+      {"form": "heap",  "long": 3.4, "high": 1.7},
+      {"form": "heap",  "long": 2.4, "high": 1.2}]},
+    {"kind": "plant", "what": "", "pieces": [
+      {"form": "tank",  "long": 3.6, "high": 3.4, "roof": "dome"},
+      {"form": "tank",  "long": 3.6, "high": 3.4, "roof": "dome"}]},
+    {"kind": "rough", "what": "", "pieces": [
+      {"form": "hall",  "long": 13.0, "wide": 8.0, "high": 3.6, "gate": 4.4, "roof": "ridge"},
+      {"form": "tank",  "long": 3.4, "high": 6.5, "roof": "cone"},
+      {"form": "stack", "long": 1.8, "high": 12.0},
+      {"form": "heap",  "long": 4.2, "high": 2.2}]},
+    {"kind": "parts", "what": "motors", "pieces": [
+      {"form": "hall",  "long": 16.0, "wide": 8.4, "high": 4.0, "gate": 4.4, "roof": "ridge"},
+      {"form": "hall",  "long": 11.0, "wide": 7.4, "high": 3.6, "gate": 4.4, "roof": "ridge"},
+      {"form": "stack", "long": 1.6, "high": 10.0}]},
+    {"kind": "parts", "what": "batteries", "pieces": [
+      {"form": "hall",  "long": 12.0, "wide": 8.0, "high": 3.8, "gate": 4.4, "roof": "round"},
+      {"form": "tank",  "long": 4.4, "high": 4.2, "roof": "dome"},
+      {"form": "tank",  "long": 4.4, "high": 4.2, "roof": "dome"},
+      {"form": "tank",  "long": 4.4, "high": 4.2, "roof": "dome"}]},
+    {"kind": "parts", "what": "frames", "pieces": [
+      {"form": "hall",  "long": 19.0, "wide": 9.0, "high": 4.4, "gate": 4.8, "roof": "ridge"},
+      {"form": "stack", "long": 2.0, "high": 13.0},
+      {"form": "stack", "long": 2.0, "high": 13.0},
+      {"form": "heap",  "long": 3.8, "high": 1.9}]},
+    {"kind": "parts", "what": "cores", "pieces": [
+      {"form": "round", "long": 13.0, "high": 4.6, "gate": 4.4, "roof": "dome"},
+      {"form": "tank",  "long": 3.0, "high": 5.4, "roof": "dome"}]},
+    {"kind": "robots", "what": "", "pieces": [
+      {"form": "hall",  "long": 23.0, "wide": 11.0, "high": 4.6, "gate": 5.2, "roof": "round"},
+      {"form": "hall",  "long": 12.0, "wide": 8.0, "high": 3.8, "gate": 4.4, "roof": "ridge"},
+      {"form": "tank",  "long": 3.6, "high": 5.0, "roof": "dome"}]},
+    {"kind": "yard", "what": "", "pieces": [
+      {"form": "dock",  "long": 27.0, "wide": 12.0, "high": 10.0},
+      {"form": "hall",  "long": 15.0, "wide": 9.0, "high": 4.4, "gate": 4.8, "roof": "round"},
+      {"form": "tank",  "long": 4.0, "high": 5.0, "roof": "dome"},
+      {"form": "heap",  "long": 3.6, "high": 1.6}]}
+  ],
+  "round_mines": ["crystal", "copper"]
+}
