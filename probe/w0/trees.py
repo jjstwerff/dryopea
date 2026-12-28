@@ -4,6 +4,7 @@
 triangles do not send equally many.  Each triangle draws its piece (trees.json) as if alone.  A SIDE
 then pairs the trees that reach it from both: a pair meets on one spot, and both grow towards it; a
 tree left over ends, short of the side or past it, never on it.
+Roads (@X374) go through the same side code: a triangle sends the sides its route crosses.
 usage: trees.py out.png triangles-file... ; `trees.py - file` measures only; PAIR=0 is the control."""
 import sys, json, math, os
 from itertools import combinations
@@ -64,14 +65,24 @@ def curve(P):
         out.append(d[3])
     return out
 
-def lay(path, seed):
+def lay(path, seed, routes=None):
+    """with `routes` (a triangle's crossed sides, in order) it lays roads instead: only what a
+    triangle SENDS differs, the side does the same"""
     bio = [int(v) for l in open(path) for v in l.split()]
     T = {}; S = {}
     for r in range(1, N-2):
         for c in range(1, N-2):
             for k in (0, 1):
                 cs = tri(c, r, k); key = (c, r, k); ways = []
-                if bio[(r*N+c)*2+k] in TREES:
+                if routes is not None:
+                    q = [centre(*z) for z in cs]; mid = tuple(sum(p[ax] for p in q)/3 + 0.12*(h01(seed, c, r, k, 20+ax)-0.5) for ax in (0, 1))
+                    to = [{'side': sk, 'u': 0.35 + 0.3*h01(seed, c, r, k, 30+i)} for i, sk in enumerate(routes.get(key, []))]
+                    # between its two sides, not through the middle: along a row of triangles that is straight
+                    if len(to) > 1: mid = lerp(*[lerp(centre(*x['side'][0]), centre(*x['side'][1]), x['u']) for x in to[:2]], .5)
+                    # two sides are one road; a third side's road runs up to it; one side's ends at its place
+                    for i in range(0, 1 if len(to) else 0): ways.append({'tri': key, 'ends': [to[0], to[1] if len(to) > 1 else None], 'via': [mid], 'n': 0})
+                    for i in range(2, len(to)): ways.append({'tri': key, 'ends': [to[i], None], 'via': [mid], 'n': i-1, 'fork': True})
+                elif bio[(r*N+c)*2+k] in TREES:
                     tot = sum(p['weight'] for p in PIECES); x = h01(seed, c, r, k, 1) * tot
                     for p in PIECES:
                         x -= p['weight']
@@ -152,8 +163,10 @@ def lay(path, seed):
                         come = unit(inner[0]-before[0], inner[1]-before[1])
                         if come[0]*go[0] + come[1]*go[1] < 0.5: tips[e] = 'inner'; continue     # a hook of over 60 degrees
                     s0 = abs(sd.dist(inner)); s1 = min(far, s0 * 0.6); tips[e] = lerp(z, inner, s1 / s0)
+            if w.get('fork'):                       # it meets the road it joins, not that road's inner point
+                on = ws[0]['line']; z = w['ends'][0]['spot']; m = min(on, key=lambda p: math.dist(p, w['via'][0])); w['via'] = [lerp(z, m, .6), m]
             c = draw(w, tips)
-            if not any(x and 'spot' in x for x in w['ends']) and sum(math.dist(a, b) for a, b in zip(c, c[1:])) < LEAST: st['small'] += 1; continue
+            if routes is None and not any(x and 'spot' in x for x in w['ends']) and sum(math.dist(a, b) for a, b in zip(c, c[1:])) < LEAST: st['small'] += 1; continue
             w['line'] = c; w['tips'] = [tips.get(e) for e in (0, 1)]; lines.append(w)
     return bio, T, S, sides, lines, st
 
@@ -217,7 +230,7 @@ def measure(path, T, sides, lines, st):
     print(f"   touching another tree: {len(hit)}; tightest bend {over[0]:.1f} half widths, under 2: {sum(r < 2 for r in over)} | length {pc(km,.5):.1f} km typical, {pc(km,.9):.1f} one in ten, {km[-1]:.1f} longest, {ring} closed rings")
     return hit
 
-def picture(out, results):
+def picture(out, results, roads=None):
     from PIL import Image, ImageDraw
     RGB = [(24,62,110),(96,160,96),(226,238,248),(150,142,134),(160,196,96),(60,130,190),(92,122,66),(214,196,140),(176,200,120)]
     Z = 150; ims = []
@@ -228,6 +241,8 @@ def picture(out, results):
         for w in lines:
             for z, h in zip(w['line'], width(w, len(w['line']))):
                 (x, y), q = xy(z), h*Z; d.ellipse([x-q, y-q, x+q, y+q], fill=(112,58,32))
+        for w in (roads or {}).get(id(lines), []):
+            for i in range(len(w['line'])-1): d.line([xy(w['line'][i]), xy(w['line'][i+1])], fill=(245,240,225), width=7)
         for w in lines:
             for e in (0, 1):
                 x = w['ends'][e]
@@ -238,10 +253,64 @@ def picture(out, results):
     for i, im in enumerate(ims): W.paste(im, (i*(Z*8+8), 0))
     W.save(out, optimize=True)
 
+COST = {1: 1.6, 3: 5, 4: 1.2, 6: 2.5, 7: 1.4, 8: 1}
+def network(path, seed, places=9):
+    """places on land, joined by the cheapest ways through the triangles; a way already there is cheap,
+    so roads run together.  This looks at the whole map, once: what a tile reads is only its sides."""
+    import heapq
+    bio = [int(v) for l in open(path) for v in l.split()]; cost = {}; S = {}
+    for r in range(1, N-2):
+        for c in range(1, N-2):
+            for k in (0, 1):
+                b = bio[(r*N+c)*2+k]
+                if b not in COST: continue
+                cost[(c, r, k)] = COST[b]; cs = tri(c, r, k)
+                for i, j in ((0,1),(0,2),(1,2)): S.setdefault(tuple(sorted((cs[i], cs[j]))), []).append((c, r, k))
+    nb = {}
+    for sk, t in S.items():
+        if len(t) == 2: nb.setdefault(t[0], []).append((t[1], sk)); nb.setdefault(t[1], []).append((t[0], sk))
+    spots = sorted((k for k in nb if cost[k] < 1.5), key=lambda k: h01(seed, *k, 40))[:places]
+    routes = {}; done = [spots[0]]; missed = 0
+    for goal in spots[1:]:
+        D = {goal: 0}; back = {}; Q = [(0, goal)]; end = None
+        while Q:
+            d, t = heapq.heappop(Q)
+            if d > D[t]: continue
+            if t in done or t in routes: end = t; break
+            for n, sk in nb[t]:
+                e = d + cost[n]
+                if e < D.get(n, 1e9): D[n] = e; back[n] = (t, sk); heapq.heappush(Q, (e, n))
+        if end is None: missed += 1; done.append(goal); continue
+        t = end
+        while t != goal:
+            p, sk = back[t]
+            for x in (t, p):
+                if sk not in routes.setdefault(x, []): routes[x].append(sk)
+            t = p
+        done.append(goal)
+    return routes, spots, missed
+
 if __name__ == '__main__':
-    res = []
+    res = []; roads = {}
     for i, f in enumerate(sys.argv[2:]):
         g = lay(f, i + 1); measure(f, *g[1:2], *g[3:6])
-        best = max(((x, y) for x in range(2, 30, 2) for y in range(2, 26, 2)), key=lambda o: sum(o[0] < w['line'][0][0] < o[0]+8 and o[1] < w['line'][0][1] < o[1]+8 for w in g[4]))
+        net, places, missed = network(f, i + 1); q = lay(f, i + 1, net); st = q[5]; W = q[4]; roads[id(g[4])] = W
+        ends = sum(1 for w in W for e in (0, 1) if w['ends'][e] and 'spot' not in w['ends'][e])
+        bend = max(180 - math.degrees(math.acos(max(-1, min(1, sum((a['spot'][m]-A[m])*(a['spot'][m]-B[m]) for m in (0, 1)) / (math.dist(a['spot'], A)*math.dist(a['spot'], B))))))
+                   for w in W for e in (0, 1) if w['ends'][e] and 'mate' in w['ends'][e] for a in [w['ends'][e]]
+                   for A in [w['line'][1 if e == 0 else -2]] for v, h in [a['mate']] for B in [v['line'][1 if h == 0 else -2]])
+        turn = sum(abs(math.remainder(math.atan2(c[1]-b[1], c[0]-b[0]) - math.atan2(b[1]-a[1], b[0]-a[0]), 2*math.pi)) for w in W for a, b, c in zip(w['line'], w['line'][1:], w['line'][2:])) * 57.3 / len(W)
+        near = lambda w, v: min(math.dist(a, b) for a in w['line'] for b in v['line'])
+        box = lambda w, v: math.dist(w['line'][20], v['line'][20]) < 2.5
+        hit = [v for v in g[4] if any(box(w, v) and near(w, v) < HALF + 0.015 for w in W)]
+        spots = {}
+        for G in (g, q):
+            for w in G[4]:
+                for x in w['ends']:
+                    if x and 'spot' in x: spots.setdefault(x['side'], set()).add((G is q, x['spot']))
+        clash = sum(1 for v in spots.values() if any(a[0] != b[0] and math.dist(a[1], b[1]) < HALF + 0.015 for a in v for b in v))
+        print(f"   ROADS {len(W)} parts between {len(places)} places ({missed} on land of their own): {st['pairs']} joined, {st['uneven']} sides unequal, {ends} ends at a line, {sum(1 for w in W if w.get('fork'))} forks, worst bend {bend:.1f} deg, {turn:.0f} deg of turning a triangle; {len(hit)} of {len(g[4])} trees lie over a road, {clash} of them at a side")
+        near = [w['line'][0] for w in roads[id(g[4])]]
+        best = max(((x, y) for x in range(2, 30, 2) for y in range(2, 26, 2)), key=lambda o: sum(o[0] < z[0] < o[0]+8 and o[1] < z[1] < o[1]+8 for z in near))
         res.append((g, best))
-    if sys.argv[1] != '-': picture(sys.argv[1], res[:2])
+    if sys.argv[1] != '-': picture(sys.argv[1], res[:2], roads)

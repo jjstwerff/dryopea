@@ -384,7 +384,7 @@ The owner, 2026-12-28: a biome can hold several trees, so one triangle may send 
 a side where its neighbour sends one.  The extra one ends, and never exactly on the
 line; the others connect at the closest common spot and grow towards it from the start.
 
-![Two seeds.  Yellow: a spot where two triangles' trees join.  Red: a tree that ends](../../probe/w0/trees.png)
+![Two seeds.  Yellow: a spot where two triangles' trees join.  Red: a tree that ends.  White: roads](../../probe/w0/trees.png)
 
 1. **Each triangle draws its piece as if it were alone.**  Its trees say where along a
    side they would cross.  Any piece may lie beside any other, so the set needs no
@@ -417,12 +417,39 @@ one drawn tree in five became too short to lay, so a wood is thinner than its pi
 ⚠ **One tree in the four worlds is a closed ring.**  A trunk cannot be climbed, so a ring
 seals the land inside it, as a cliff does.  The flood fill of W3t must include the trees.
 
+### Roads use the same mechanism  `@X374`
+
+The owner, 2026-12-28: this is more universal, so it should also work for roads.  It
+does, with nothing changed in what a side does.  Two things differ, and both are data:
+
+| | Trees | Roads |
+|---|---|---|
+| **What a triangle sends** | a piece it picks for itself | the sides its route crosses |
+| **What a leftover does** | ends off the line | there is none: a route crosses a side from both triangles |
+| Its width | tapers to an end | the same all along |
+| Its points inside | the piece's | halfway between its two sides, so a row of triangles gives a straight road |
+
+**A road needs a reason to be somewhere, so it is routed once over the whole coarse map**,
+as the rivers are, before any tile is made.  A tile still reads only its own triangle and
+sides.  Places are joined by the cheapest way, and a way already laid costs nothing more,
+so roads run together and fork.
+
+Measured on the four seeds with nine places each (`@M105`): 534 pieces of road, all 516
+crossings joined, none ending at a line, 14 forks, 2.2° the sharpest bend at a joint, 17
+to 20° of turning a triangle (59° when they ran through the middles).
+
+**Rules meet, so they need an order.**  229 of 6670 parts of trees lie over a road, 25 of
+those at a side.  Rank decides: the road is laid first, and a tree that touches it ends
+before it, gives way, or is allowed to lie across as a bridge or a barrier.  Which of the
+three is a field of the rule, and a choice for the owner.  ⚠ The probe prices land by its
+biome alone; the game's roads must also keep under the grade the vehicle can drive.
+
 ### Who owns what
 
 | `hex_terrain` | dryopea |
 |---|---|
 | turning and mirroring, variants, the curve through a way's points | the pieces: `faces.json`, `trunks.json` |
-| the record of each side, and which rule wins it | the rules: a new `rules.json` |
+| the spots of each side, and which rule wins them; the routes between places | the rules: a new `rules.json`; the places roads join |
 | the contest between biomes (`land_contest`) | the biomes, and which one a triangle is (`land_biome`: Ortler heights) |
 | refusing a faulty set, with the reason | what a trunk or a cliff IS: height, ground, drawing |
 
@@ -438,7 +465,9 @@ It reads no files and knows no tree: the game hands it records.
 | `height`, least and most | 5 to 2300 m | above the sea |
 | `turn`: freely, or uphill | freely | uphill |
 | `half` width, and the taper to an end inside | 5 hexes, to 55 % | 2 hexes |
-| `rank`: who has the side when two want it | above | below |
+| `sends`: a piece, or a route | a piece | a piece |
+| `left over`: ends off the line, or cannot happen | ends | ends |
+| `rank`: who has the side when two want it, and what the other does | above | below |
 
 The values are the probe's; `biomes.json` holds the first row today as `faces` and
 `trunks`.  Trunk above cliff is the probe's order too.  A trunk that is a cliff's way up
@@ -464,7 +493,8 @@ tile depend on land not yet looked at.
 |---|---|---|---|
 | **P1** — the contest moves to the library | M | six seeds: every hex of a sample the same biome as `land_contest` gives | Open |
 | **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 end within 100 m of the line, 0 bend over 5°, 0 trees touching, 0 sides with two rules that do not share; the same spots from both triangles | Blocked on P1 |
-| **P3** — a third rule made up in the test: a road that turns freely, is narrow, and keeps under a drop | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2 |
+| **P2r** — roads: routes between places, and what gives way to them | M | every crossing joined, no end at a line, every place reached, no grade the vehicle cannot drive | Blocked on P2 |
+| **P3** — a rule nobody planned for, made up in the test: a pipe, narrow and routed, that lies over trees and under roads | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2r |
 | **P4** — released, and dryopea's own contest and the probe's placement deleted | S | the ride and the picture as before | Blocked on P3 |
 
 W3 (cliffs) and W3t (trees) then only give height and drawing to what is already laid.
