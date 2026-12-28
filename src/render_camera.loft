@@ -517,6 +517,8 @@ pub struct CameraRig {
     // Has everything arrived?  Read by the snap, and by a test that
     // wants to know whether the ease is still working.
     pub rested: boolean,
+    // How steeply a rider looks down where nothing is in the way.
+    pub low: float,
 }
 
 pub fn camera_rig_new() -> CameraRig {
@@ -524,6 +526,7 @@ pub fn camera_rig_new() -> CameraRig {
         cam:    render_camera_default(),
         boom:   CAMERA_FOLLOW_DISTANCE,
         rested: false,
+        low:    CAMERA_FOLLOW_ELEVATION,
     }
 }
 
@@ -634,11 +637,41 @@ pub fn camera_rig_step(rig: CameraRig, v: const Vehicle,
     if rig.rested { camera_snap(rig.cam, crs_want, crs_az, crs_free); }
 }
 
+const CAMERA_CLEAR: float = 0.9;        // metres the line of sight passes over open ground
+const CAMERA_STEEPEST: float = 86.0;    // with the back against a cliff: over the vehicle itself
+
+// The least elevation, `low` or more, at which the whole boom passes over the
+// land.  A hillside or a crest behind a rider is looked over: pulling in, as
+// for a wall, would end inside the vehicle and stay there all the way up.
+fn camera_over(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+               cam: RenderCamera, boom: float, low: float) -> float {
+    co_was = cam.elevation;
+    co = low;
+    #bound 32
+    while co < CAMERA_STEEPEST {
+        cam.elevation = co;
+        co_ok = true;
+        for co_i in 2..=15 {
+            co_e = camera_eye_at(cam, boom * (co_i as float) / 15.0);
+            co_h = lat_from_metres(co_e.x, -co_e.y);
+            if hex_height(pal, pw, hl, co_h.q, co_h.r) + CAMERA_CLEAR > co_e.z { co_ok = false; break; }
+        }
+        if co_ok { break; }
+        co += 3.0;
+    }
+    cam.elevation = co_was;
+    min(co, CAMERA_STEEPEST)
+}
+
 // The same rig behind a RIDER, whose place and heading are its own rather
 // than a hex and the hex it drives to (`ride.loft`).
 pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: float,
                        pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float) {
     crr_want = vec3(x, y, z + CAMERA_TARGET_HEIGHT_METRES);
     camera_ease_pose(rig.cam, crr_want, heading + 180.0, dt);
-    camera_ease_boom(rig.cam, camera_boom_free(pal, pw, hl, rig.cam, rig.boom), dt);
+    // Up at once, down at leisure: a rider who drops off a ledge has the ledge
+    // behind it.  The boom stays whole, for whatever stands there is looked over.
+    crr_el = camera_over(pal, pw, hl, rig.cam, rig.boom, rig.low);
+    rig.cam.elevation = approach(rig.cam.elevation, crr_el, if crr_el > rig.cam.elevation { CAMERA_BOOM_IN } else { CAMERA_BOOM_OUT }, dt);
+    camera_ease_boom(rig.cam, rig.boom, dt);
 }

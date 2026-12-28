@@ -10,6 +10,7 @@ use dryopea;
 use gridmesh::*;
 use hex_field;
 use hex_ground;
+use ground_gl::*;
 use ground_mesh::*;
 use height::*;
 use lattice::*;
@@ -215,3 +216,35 @@ fn test_an_even_slope_is_one_plane() {
         assert(abs(te_nx - te_up.x) < 0.01 && abs(te_ny - te_up.y) < 0.01, "facing its way: ({te_nx:5.3}, {te_ny:5.3})");
     }
 }
+
+// The grounds blend over the hexes: every hex at a corner must say the same of
+// it, or the edge between them shows.
+#test
+fn test_all_hexes_at_a_corner_agree_what_is_there() {
+    tx_pal = load_palette(PALETTE);
+    tx_pw = painted_empty();
+    for tx_r in 0..8 { for tx_q in 0..8 { paint(tx_pw, tx_q, tx_r, u(4 + ((tx_q * 7 + tx_r * 5 + tx_q * tx_r) % 5))); } }
+    paint(tx_pw, 3, 3, u(1));       // water takes no part in it
+    tx_at: hash<CornerMix[k]> = [];
+    tx_n = 0; tx_blend = 0;
+    for tx_kind in 4..8 {
+        tx_f = ground_gl_bake(tx_pal, tx_pw, height_layer_empty(), 0, 0, tx_kind, true);
+        for tx_v in 0..(len(tx_f) / GROUND_GL_MIXED)? {
+            tx_o = tx_v * GROUND_GL_MIXED;
+            if (tx_f[tx_o + 5]?) < 0.5f { continue; }      // a side, which is its own hex's
+            tx_s = 0.0; tx_m = "";
+            for tx_i in 0..4 { tx_s += tx_f[tx_o + 6 + tx_i]? as float; tx_m += "{tx_f[tx_o + 6 + tx_i]?:.2} "; }
+            assert(abs(tx_s - 1.0) < 0.001, "the shares make a whole: {tx_m}");
+            tx_k = "{tx_f[tx_o]?:.2},{tx_f[tx_o + 1]?:.2}";
+            tx_was = tx_at[tx_k];
+            if tx_was == null { tx_at += [CornerMix { k: tx_k, mix: tx_m }]; } else {
+                tx_n += 1;
+                assert(tx_was.mix == tx_m, "at {tx_k}: {tx_m} and {tx_was.mix}");
+            }
+            if !tx_m.contains("1.00") { tx_blend += 1; }
+        }
+    }
+    assert(tx_n > 300 && tx_blend > 100, "{tx_n} met again, {tx_blend} of more than one ground");
+}
+
+struct CornerMix { k: text, mix: text }

@@ -1,0 +1,636 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// hoverbike.loft — THE HOVERBIKE (`@X365`): the vehicle of tile-world-game's
+// house review, built from `assets/models/hoverbike.json` with the hex
+// libraries' own routines.
+//
+// The builder is that game's `vehicle.loft` (branch `house-review-join`, its
+// `VEHICLE.md` says what each part must be), without what a walker needs, and
+// with its rotors as joints beside the cap's hinge.  Those joints stand in the
+// order of `catalogue.loft`'s hover unit, so `pose_hover_unit` poses both.
+//
+// Forward is +y and up is +z, like every part; z = 0 is under the skids.
+// The file is in metres at full size.
+
+use hex_edge;
+use hex_draw;
+use hex_roof;
+use hex_body;
+use glb;
+use mesh3d;
+use catalogue::*;
+use model::*;
+
+pub const BIKE_FILE:  text  = "assets/models/hoverbike.json";
+// Of full size: as wide as the vehicle has always been, 2.28 m.
+pub const BIKE_SCALE: float = 0.786;
+
+// The names its file paints with, in the order of the materials below.
+const BIKE_PAINTS: vector<text> = ["body", "deck", "duct", "rotor", "glass", "frame", "seat", "metal", "trim", "light", "tail", "driver"];
+const M_BODY:   integer = 0;
+const M_DECK:   integer = 1;
+const M_DUCT:   integer = 2;
+const M_ROTOR:  integer = 3;
+const M_GLASS:  integer = 4;
+const M_FRAME:  integer = 5;
+const M_SEAT:   integer = 6;
+const M_METAL:  integer = 7;
+const M_TRIM:   integer = 8;
+const M_LIGHT:  integer = 9;
+const M_TAIL:   integer = 10;
+const M_DRIVER: integer = 11;
+
+// An outline from its file — a start and its sides, each [heading, length] — times `s`: its corners,
+// the last side's end the start again.  Answers what is wrong instead: a heading off the 30° system,
+// a side of no length, or an outline that does not close (by more than a millionth of its length).
+fn chain(v: const JsonValue, s: float) -> (vector<float>, vector<float>, text) {
+  xs: vector<float> = [];
+  ys: vector<float> = [];
+  x = (v.field("start").item(0).as_number() ?? 0.0) * s;
+  y = (v.field("start").item(1).as_number() ?? 0.0) * s;
+  sides = v.field("sides");
+  if sides.len() < 3 { return (xs, ys, "an outline has fewer than three sides"); }
+  run = 0.0;
+  for i in 0..sides.len() {
+    h = sides.item(i).item(0).as_number() ?? -1.0;
+    l = (sides.item(i).item(1).as_number() ?? 0.0) * s;
+    if !hex_draw::ring_heading_ok(h) { return (xs, ys, "side {i} runs at {h}°, not a multiple of 30°"); }
+    if l <= 0.0 { return (xs, ys, "side {i} has no length"); }
+    xs += [x];
+    ys += [y];
+    x += l * cos(h * PI / 180.0);
+    y += l * sin(h * PI / 180.0);
+    run += l;
+  }
+  gap = sqrt((x - (xs[0] ?? 0.0)) * (x - (xs[0] ?? 0.0)) + (y - (ys[0] ?? 0.0)) * (y - (ys[0] ?? 0.0))) ?? 0.0;
+  if gap > run * 0.000001 { return (xs, ys, "the outline ends {gap / s:.4} m from where it starts"); }
+  (xs, ys, "")
+}
+
+// The corners of a circle of radius r round (x, y), at the angles an arc's wall breaks at
+// (`hex_draw::ring_corners`): a hub round a rotor's middle.
+fn circle(x: float, y: float, r: float) -> vector<(float, float)> {
+  (xs, ys) = hex_draw::ring_corners(hex_draw::Ring { rg_x: x, rg_y: y, rg_r: r });
+  [for k in 0..len(xs) { (xs[k] ?? 0.0, ys[k] ?? 0.0) }]
+}
+
+// The outline (xs, ys), moved `d` in along each side's normal (`hex_draw::shell_of`'s inner face).
+fn inset(xs: const vector<float>, ys: const vector<float>, d: float) -> vector<(float, float)> {
+  if d <= 0.0 { return [for k in 0..len(xs) { (xs[k] ?? 0.0, ys[k] ?? 0.0) }]; }
+  scratch = hex_edge::surfaces_new();
+  hex_draw::shell_of(scratch, xs, ys, d).sh_inner
+}
+
+// The band between two outlines of as many corners, `lo` under `hi`: a face from each side of the one
+// to the same side of the other, facing away from the outlines' middle (`way` 1) or towards it (-1).
+// Two outlines that are not parallel planes — a cap's rings, tilted each its own way — give a side two
+// triangles (`split`), each flat.
+fn band_add(q: hex_edge::Quads, lo: const vector<(float, float, float)>, hi: const vector<(float, float, float)>, mat: integer, part: integer,
+            way: float = 1.0, split: boolean = false) {
+  n = len(lo);
+  cx = 0.0;
+  cy = 0.0;
+  for p in lo {
+    cx += p.0 / (n as float) ?? 0.0;
+    cy += p.1 / (n as float) ?? 0.0;
+  }
+  for k in 0..n {
+    k2 = (k + 1) % n ?? 0;
+    a = lo[k] ?? (0.0, 0.0, 0.0);
+    b = lo[k2] ?? a;
+    out = (((a.0 + b.0) * 0.5 - cx) * way, ((a.1 + b.1) * 0.5 - cy) * way, 0.0);
+    if split {
+      hex_edge::face_add(q, [a, b, hi[k2] ?? b], out, mat, part);
+      hex_edge::face_add(q, [a, hi[k2] ?? b, hi[k] ?? a], out, mat, part);
+    } else {
+      hex_edge::face_add(q, [a, b, hi[k2] ?? b, hi[k] ?? a], out, mat, part);
+    }
+  }
+}
+
+// The outline with a corner wherever a side crosses one of the lines y = `knots` (in order along y): a
+// cap's ring is flat between them, so it bends only at its corners.
+fn with_knots(ps: const vector<(float, float)>, knots: const vector<float>) -> vector<(float, float)> {
+  out: vector<(float, float)> = [];
+  n = len(ps);
+  for i in 0..n {
+    a = ps[i] ?? (0.0, 0.0);
+    b = ps[(i + 1) % n ?? 0] ?? a;
+    out += [a];
+    up = b.1 > a.1;
+    for j in 0..len(knots) {
+      y = knots[if up { j } else { len(knots) - 1 - j }] ?? 0.0;
+      if (y - a.1) * (y - b.1) < 0.0 {
+        t = (y - a.1) / (b.1 - a.1) ?? 0.0;
+        out += [(a.0 + (b.0 - a.0) * t, y)];
+      }
+    }
+  }
+  out
+}
+
+// The height at y of the profile through (py[k], pz[k]), straight between its points.
+fn profile_at(py: const vector<float>, pz: const vector<float>, y: float) -> float {
+  for k in 0..len(py) - 1 {
+    ya = py[k] ?? 0.0;
+    yb = py[k + 1] ?? 0.0;
+    if y <= yb || k == len(py) - 2 {
+      if yb - ya <= 0.0 { return pz[k] ?? 0.0; }
+      return (pz[k] ?? 0.0) + ((pz[k + 1] ?? 0.0) - (pz[k] ?? 0.0)) * (y - ya) / (yb - ya) ?? 0.0;
+    }
+  }
+  pz[0] ?? 0.0
+}
+
+fn at_z(ps: const vector<(float, float)>, z: float) -> vector<(float, float, float)> { [for p in ps { (p.0, p.1, z) }] }
+
+// The angles an arc from a0 anticlockwise to a1 has corners at: its ends, and between them every
+// angle an arc's wall breaks at (`hex_edge::ARC_PIECES` a turn, the first at 0), as
+// `hex_draw::shell_outline` gives its corners — the bevel's edge has a corner beside each of them.
+fn arc_turns(a0: float, a1: float) -> vector<float> {
+  out: vector<float> = [a0];
+  step = 2.0 * PI / (hex_edge::ARC_PIECES as float);
+  k = floor((a0 + hex_draw::RING_NEAR) / step ?? 0.0) + 1.0;
+  while k * step < a1 - hex_draw::RING_NEAR {
+    out += [k * step];
+    k += 1.0;
+  }
+  out + [a1]
+}
+
+// The outline (xs, ys), either way round, moved `d` out along each side's normal: a 30° chain's
+// sides stay at their headings.
+fn outset(xs: const vector<float>, ys: const vector<float>, d: float) -> vector<(float, float)> {
+  n = len(xs);
+  area = 0.0;
+  for k in 0..n { area += (xs[k] ?? 0.0) * (ys[(k + 1) % n ?? 0] ?? 0.0) - (xs[(k + 1) % n ?? 0] ?? 0.0) * (ys[k] ?? 0.0); }
+  way = if area < 0.0 { -1.0 } else { 1.0 };
+  out: vector<(float, float)> = [];
+  for k in 0..n {
+    a = (k + n - 1) % n ?? 0;
+    b = (k + 1) % n ?? 0;
+    // the outward normals of the side in and the side out
+    ix = (xs[k] ?? 0.0) - (xs[a] ?? 0.0); iy = (ys[k] ?? 0.0) - (ys[a] ?? 0.0);
+    li = sqrt(ix * ix + iy * iy) ?? 1.0;
+    ox = (xs[b] ?? 0.0) - (xs[k] ?? 0.0); oy = (ys[b] ?? 0.0) - (ys[k] ?? 0.0);
+    lo = sqrt(ox * ox + oy * oy) ?? 1.0;
+    n1 = (iy / li * way ?? 0.0, 0.0 - ix / li * way ?? 0.0);
+    n2 = (oy / lo * way ?? 0.0, 0.0 - ox / lo * way ?? 0.0);
+    m = d / (1.0 + n1.0 * n2.0 + n1.1 * n2.1) ?? d;
+    out += [((xs[k] ?? 0.0) + (n1.0 + n2.0) * m, (ys[k] ?? 0.0) + (n1.1 + n2.1) * m)];
+  }
+  out
+}
+
+// Holes in a slab at height z: a circle round each rotor, as `hex_roof` takes them.
+fn holes_at(rs: const vector<hex_draw::Ring>, r_of: const vector<float>, z: float) -> hex_roof::RoofFaces {
+  h = hex_roof::roof_faces_none();
+  for i in 0..len(rs) {
+    c = circle(rs[i]!.rg_x, rs[i]!.rg_y, r_of[i] ?? 0.0);
+    h.rfc_n += [len(c)];
+    for p in c { h.rfc_xyz += [p.0, p.1, z]; }
+    h.rfc_seg += [0];
+    h.rfc_side += [1];
+  }
+  h
+}
+
+// The colour `name` is painted, 0xAARRGGBB; the file gives RGB565, or "glass".
+fn paint_of(v: const JsonValue, name: text) -> integer {
+  t = v.field(name);
+  if t.kind() != "JString" || t.as_text() == "glass" { return MODEL_GLASS; }
+  hex = t.as_text();
+  c = 0;
+  for ch in hex[2..] {
+    d = if ch >= '0' && ch <= '9' { ch as integer - '0' as integer }
+        else if ch >= 'A' && ch <= 'F' { ch as integer - 'A' as integer + 10 }
+        else if ch >= 'a' && ch <= 'f' { ch as integer - 'a' as integer + 10 } else { 0 };
+    c = c * 16 + d;
+  }
+  0xff000000 | ((((c >> 11) & 31) * 255 / 31)? << 16) | ((((c >> 5) & 63) * 255 / 63)? << 8) | ((c & 31) * 255 / 31)?
+}
+
+// The cockpit item named `name` in `iv` (the file's `items`), `s` times full size: the y its plan runs
+// from and to, and its top (its highest corner's) — or why there is none.
+fn item_box(iv: const JsonValue, name: text, s: float) -> (float, float, float, text) {
+  for i in 0..iv.len() {
+    it = iv.item(i);
+    if (it.field("name").as_text() ?? "") == name {
+      pl = it.field("plan");
+      lo = (pl.item(0).item(1).as_number() ?? 0.0) * s;
+      hi = lo;
+      for k in 0..pl.len() {
+        y = (pl.item(k).item(1).as_number() ?? 0.0) * s;
+        if y < lo { lo = y; }
+        if y > hi { hi = y; }
+      }
+      tv = it.field("top");
+      top = (tv.as_number() ?? 0.0) * s;
+      if tv.kind() == "JArray" {
+        top = (tv.item(0).as_number() ?? 0.0) * s;
+        for k in 0..tv.len() { if (tv.item(k).as_number() ?? 0.0) * s > top { top = (tv.item(k).as_number() ?? 0.0) * s; } }
+      }
+      return (lo, hi, top, "");
+    }
+  }
+  (0.0, 0.0, 0.0, "the cockpit has no item named {name}")
+}
+
+// The driver in `dv` (the file's `driver`) drawn `s` times its full size into `q`, of material `mat`:
+// the figure of its `model` posed by its `turns` (glb `pose_glb`), turned from the figure's axes (x its
+// left, y up, z ahead) to the vehicle's (forward +y, z up) and made `size` times as big, then sat — its
+// middle on the vehicle's axis, its rearmost point under the top of the item `back` against that
+// item's front, its lowest point over the item `seat` on that seat's top.  The two contacts move each
+// other (sitting lower can bring a lower, further-back point under the back's top), so they are taken
+// in turn until they settle.  Each triangle of the figure is a quad with its last corner twice.  Answers
+// what is wrong, "" when it is drawn.
+fn driver_add(q: hex_edge::Quads, dv: const JsonValue, iv: const JsonValue, s: float, mat: integer) -> text {
+  rig = glb::load_rig_glb(dv.field("model").as_text() ?? "");
+  if rig.why != "" { return rig.why; }
+  turns: vector<glb::GlbTurn> = [];
+  tv = dv.field("turns");
+  for i in 0..tv.len() {
+    t = tv.item(i);
+    ax = t.item(1).as_text() ?? "";
+    if ax != "x" && ax != "y" && ax != "z" { return "turn {i} is about '{ax}', not x, y or z"; }
+    axis = mesh3d::vec3(if ax == "x" { 1.0 } else { 0.0 }, if ax == "y" { 1.0 } else { 0.0 }, if ax == "z" { 1.0 } else { 0.0 });
+    turns += [glb::GlbTurn { joint: t.item(0).as_text() ?? "", axis: axis, degrees: (t.item(2).as_number() ?? 0.0) }];
+  }
+  posed = glb::pose_glb(rig, turns);
+  if posed.why != "" { return posed.why; }
+  (sy0, sy1, stop, swhy) = item_box(iv, dv.field("seat").as_text() ?? "seat", s);
+  if swhy != "" { return swhy; }
+  (_, by1, btop, bwhy) = item_box(iv, dv.field("back").as_text() ?? "back", s);
+  if bwhy != "" { return bwhy; }
+  k = (dv.field("size").as_number() ?? 1.0) * s;
+  pts: vector<(float, float, float)> = [for vt in posed.mesh.vertices { (0.0 - vt.pos.x * k, vt.pos.z * k, vt.pos.y * k) }];
+  if len(pts) == 0 { return "the figure has no vertices"; }
+  xlo = pts[0].0;
+  xhi = xlo;
+  for p in pts {
+    if p.0 < xlo { xlo = p.0; }
+    if p.0 > xhi { xhi = p.0; }
+  }
+  dx = 0.0 - (xlo + xhi) / 2.0;
+  dy = 0.0;
+  dz = 0.0;
+  for _ in 0..6 {
+    rear = 1000000.0;
+    for p in pts { if p.2 + dz < btop && p.1 < rear { rear = p.1; } }
+    if rear < 1000000.0 { dy = by1 - rear; }
+    low = 1000000.0;
+    for p in pts { if p.1 + dy >= sy0 && p.1 + dy <= sy1 && p.2 < low { low = p.2; } }
+    if low < 1000000.0 { dz = stop - low; }
+  }
+  for t in posed.mesh.triangles {
+    a = pts[t.a]!;
+    b = pts[t.b]!;
+    c = pts[t.c]!;
+    pa = (a.0 + dx, a.1 + dy, a.2 + dz);
+    pb = (b.0 + dx, b.1 + dy, b.2 + dz);
+    pc = (c.0 + dx, c.1 + dy, c.2 + dz);
+    // facing the way its corners turn, so the quad keeps the figure's winding
+    ux = pb.0 - pa.0; uy = pb.1 - pa.1; uz = pb.2 - pa.2;
+    wx = pc.0 - pa.0; wy = pc.1 - pa.1; wz = pc.2 - pa.2;
+    hex_edge::quad_add(q, pa, pb, pc, pc, (uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx), mat, hex_edge::PART_FACE);
+  }
+  ""
+}
+
+fn bike_none(why: text) -> Model { model_new("hoverbike: " + why, hex_body::rig_new()) }
+
+// The hoverbike in `text` (its file's), `scale` times its full size: the body
+// round its four rotors with a hole for each and for the cockpit, a hull risen
+// round the cockpit, the seat and the driver in it, lights and skids; then the
+// cap on its hinge and each rotor on its own joint.
+//
+// A file it cannot build answers a model of no pieces whose name says why.
+pub fn hoverbike(text: text, scale: float) -> Model {
+  q = hex_edge::quads_new();
+  sf = hex_edge::surfaces_new();
+  s = scale;
+  v = json_parse(text);
+  if v.kind() != "JObject" { return bike_none("its file is not a JSON object"); }
+  f = hex_edge::features_new();
+  world = hex_edge::frame_new(0.0, 0.0, 0.0, 1.0, 0.0);
+  bv = v.field("body");
+  rim = (bv.field("rim").as_number() ?? 0.08) * s;
+  duct = (bv.field("duct").as_number() ?? 0.03) * s;
+  foot = (bv.field("foot").as_number() ?? 0.2) * s;
+  top = (bv.field("top").as_number() ?? 0.44) * s;
+  skin = (bv.field("skin").as_number() ?? 0.03) * s;
+  // the rim's top edge bevelled, `bevel` in and down; its wall's skirt to `skirt` over the foot
+  bev_in = (bv.field("bevel").item(0).as_number() ?? 0.0) * s;
+  bev_down = (bv.field("bevel").item(1).as_number() ?? 0.0) * s;
+  skirt = (bv.field("skirt").as_number() ?? 0.0) * s;
+  if bev_in < 0.0 || bev_down < 0.0 || bev_down >= top - foot { return bike_none("the body's bevel goes {bev_down} down, past its foot"); }
+  // a bevel ends on the deck, past the wall: in by at least the wall's skin, or none
+  if bev_in > 0.0 && bev_in < skin { return bike_none("the body's bevel comes in {bev_in}, less than its skin {skin}"); }
+  // the rotors, anticlockwise round the body: each one's rim a circle `rim` past its blades' reach
+  rv = v.field("rotors");
+  n = rv.len();
+  if n != HOVER_ROTORS { return bike_none("it has {n} rotors, not {HOVER_ROTORS}"); }
+  rims: vector<hex_draw::Ring> = [];
+  radii: vector<float> = [];
+  bends: vector<vector<float>> = [];
+  insets: vector<float> = [];
+  for i in 0..n {
+    r = rv.item(i);
+    rad = (r.field("radius").as_number() ?? 0.4) * s;
+    radii += [rad];
+    sv = r.field("side");
+    hs: vector<float> = [];
+    for k in 0..sv.len() { hs += [sv.item(k).as_number() ?? -1.0]; }
+    bends += [hs];
+    insets += [(r.field("in").as_number() ?? 0.0) * s];
+    rims += [hex_draw::Ring { rg_x: (r.field("at").item(0).as_number() ?? 0.0) * s, rg_y: (r.field("at").item(1).as_number() ?? 0.0) * s, rg_r: rad + rim }];
+  }
+  // the body's rim, light plastic (a real quadcopter's is foam, holding the rotors' air down): a shell
+  // round the rotors' circles (`hex_draw::shell_of_rings`), `skin` thick — on each circle an arc, and
+  // from each rotor to the next the walls of its `side`: one heading, the line touching the nearer
+  // circle, or two, the line at the first touching this circle and the line at the second touching
+  // the next, to where they cross; a side's lines set its `in` in from touching, so the rotors stand
+  // out past it.  Each wall drawn as a shell's: its skirt from the foot, the rest up to the bevel
+  rs = hex_draw::shell_of_rings(sf, rims, bends, insets, skin);
+  if rs.rs_why != "" { return bike_none("the rim: {rs.rs_why}"); }
+  sh = rs.rs_shell;
+  for w in 0..len(sh.sh_surf) {
+    if skirt > 0.0 { _ = hex_draw::shell_wall_quads(q, sf, f, sh, w, (foot, foot + skirt), (M_TRIM, M_TRIM)); }
+    _ = hex_draw::shell_wall_quads(q, sf, f, sh, w, (foot + skirt, top - bev_down), (M_BODY, M_BODY));
+  }
+  (oxs, oys) = hex_draw::shell_outline(sf, sh, 1.0);
+  outline = [for k in 0..len(oxs) { (oxs[k] ?? 0.0, oys[k] ?? 0.0) }];
+  (ixs, iys) = hex_draw::shell_outline(sf, sh, -1.0);
+  // the bevel's top edge, `bev_in` in from the outline: the edge of the same shell round circles
+  // `bev_in` smaller; on each arc a corner beside each of the outline's, shared out between where its
+  // sides meet it there, so the bevel is a band from corner to corner
+  bevel: vector<(float, float)> = [];
+  if bev_in > 0.0 {
+    br = hex_draw::shell_of_rings(hex_edge::surfaces_new(), [for c in rims { hex_draw::Ring { rg_x: c.rg_x, rg_y: c.rg_y, rg_r: c.rg_r - bev_in } }],
+                                  bends, insets, skin);
+    if br.rs_why != "" { return bike_none("the rim's bevel: {br.rs_why}"); }
+    for i in 0..n {
+      c = rims[i]!;
+      a0 = rs.rs_from[i] ?? 0.0;
+      a1 = rs.rs_to[i] ?? 0.0;
+      e0 = br.rs_from[i] ?? 0.0;
+      while e0 < a0 - PI { e0 += 2.0 * PI; }
+      while e0 > a0 + PI { e0 -= 2.0 * PI; }
+      e1 = br.rs_to[i] ?? 0.0;
+      while e1 < a1 - PI { e1 += 2.0 * PI; }
+      while e1 > a1 + PI { e1 -= 2.0 * PI; }
+      for a in arc_turns(a0, a1) {
+        e = if a1 - a0 > 0.0000001 { e0 + (a - a0) * (e1 - e0) / (a1 - a0) ?? e0 } else { e0 };
+        bevel += [(c.rg_x + (c.rg_r - bev_in) * cos(e), c.rg_y + (c.rg_r - bev_in) * sin(e))];
+      }
+      // a bent side's corner
+      w = rs.rs_arc[i] ?? 0;
+      if (rs.rs_arc[(i + 1) % n ?? 0] ?? 0) - w == 3 || (i == n - 1 && len(sh.sh_surf) - w == 3) {
+        bevel += [br.rs_shell.sh_outer[w + 1] ?? (0.0, 0.0)];
+      }
+    }
+  }
+  // the bevel: from the outline at the wall's top up to its edge on the deck, a triangle pair a side
+  if bev_in > 0.0 || bev_down > 0.0 { band_add(q, at_z(outline, top - bev_down), at_z(bevel, top), M_BODY, hex_edge::PART_FACE, 1.0, true); }
+  // the deck, inside the bevel, and the underside, inside the rim's wall: slabs less a hole round each
+  // rotor's duct
+  bxs: vector<float> = if bev_in > 0.0 { [for p in bevel { p.0 }] } else { ixs };
+  bys: vector<float> = if bev_in > 0.0 { [for p in bevel { p.1 }] } else { iys };
+  douter: vector<float> = [for r in radii { r + duct }];
+  // the cockpit: sunk into the body between the rotors, the driver's feet between the front two and the
+  // seat's back between the back two — a hole through the deck, its floor the underside's top, its
+  // wall from the floor up to the deck's underside
+  cv = v.field("cockpit");
+  (kxs, kys, kwhy) = chain(cv, s);
+  if kwhy != "" { return bike_none("the cockpit: {kwhy}"); }
+  pit = [for k in 0..len(kxs) { (kxs[k] ?? 0.0, kys[k] ?? 0.0) }];
+  deck_holes = holes_at(rims, douter, top);
+  deck_holes.rfc_n += [len(pit)];
+  for p in pit { deck_holes.rfc_xyz += [p.0, p.1, top]; }
+  deck_holes.rfc_seg += [0];
+  deck_holes.rfc_side += [1];
+  hex_draw::slab_quads(q, hex_roof::roof_level(top), bxs, bys, deck_holes, skin, (M_DECK, M_BODY, M_BODY));
+  hex_draw::slab_quads(q, hex_roof::roof_level(foot + skin), ixs, iys, holes_at(rims, douter, foot + skin), skin, (M_DECK, M_TRIM, M_BODY));
+  band_add(q, at_z(pit, foot + skin), at_z(pit, top - skin), M_BODY, hex_edge::PART_FACE, -1.0);
+  // in each hole: its duct, a ring round the whole circle `duct` thick, the rotor turning inside it;
+  // the rotor's hub, its struts from the hub to the duct (from `from` degrees, every `every`), its
+  // blades — a plate each, from the hub to `clear` short of the duct, its leading edge `pitch` up
+  ro = v.field("rotor");
+  lip_hi = (ro.field("lip").item(0).as_number() ?? 0.0) * s;
+  lip_wide = (ro.field("lip").item(1).as_number() ?? 0.0) * s;
+  hub_r = (ro.field("hub").item(0).as_number() ?? 0.07) * s;
+  hub_lo = (ro.field("hub").item(1).as_number() ?? 0.22) * s;
+  hub_hi = (ro.field("hub").item(2).as_number() ?? 0.42) * s;
+  bl = ro.field("blade");
+  bwide = (bl.field("wide").as_number() ?? 0.07) * s;
+  bthick = (bl.field("thick").as_number() ?? 0.015) * s;
+  bat = (bl.field("at").as_number() ?? 0.36) * s;
+  bpitch = (bl.field("pitch").as_number() ?? 0.015) * s;
+  bclear = (bl.field("clear").as_number() ?? 0.02) * s;
+  stv = ro.field("strut");
+  st_at = (stv.field("at").as_number() ?? 0.27) * s;
+  st_sec: vector<(float, float)> = [for i in 0..stv.field("section").len() {
+    ((stv.field("section").item(i).item(0).as_number() ?? 0.0) * s, (stv.field("section").item(i).item(1).as_number() ?? 0.0) * s) }];
+  st_from = stv.field("from").as_number() ?? 90.0;
+  st_every = stv.field("every").as_number() ?? 120.0;
+  if !hex_draw::ring_heading_ok(st_from) || !hex_draw::ring_heading_ok(st_every) || st_every <= 0.0 { return bike_none("the struts stand from {st_from}° every {st_every}°, not multiples of 30°"); }
+  blades: vector<hex_edge::Quads> = [];
+  for i in 0..n {
+    turning = hex_edge::quads_new();
+    c = rims[i]!;
+    rad = radii[i] ?? 0.0;
+    dm = rad + duct * 0.5;
+    did = hex_edge::surf_arc(sf, c.rg_x, c.rg_y, dm);
+    _ = hex_edge::wall_quads(q, sf, f, did, 0.0 - PI * dm, PI * dm, 0.0 - PI * dm, PI * dm, foot, top, duct, M_DUCT);
+    // its lip, standing `lip` over the deck, `wide` out from where the rotor turns
+    if lip_hi > 0.0 && lip_wide > 0.0 {
+      lm = rad + lip_wide * 0.5;
+      lid = hex_edge::surf_arc(sf, c.rg_x, c.rg_y, lm);
+      _ = hex_edge::wall_quads(q, sf, f, lid, 0.0 - PI * lm, PI * lm, 0.0 - PI * lm, PI * lm, top, top + lip_hi, lip_wide, M_DUCT);
+    }
+    hex_edge::prism_add(q, world, circle(c.rg_x, c.rg_y, hub_r), [hub_lo], [hub_hi], M_METAL, hex_edge::PART_FACE);
+    sa = st_from;
+    while sa < st_from + 360.0 - 0.001 {
+      ux = cos(sa * PI / 180.0);
+      uy = sin(sa * PI / 180.0);
+      hex_edge::run_add(q, world, [(c.rg_x + ux * hub_r * 0.5, c.rg_y + uy * hub_r * 0.5, st_at), (c.rg_x + ux * dm, c.rg_y + uy * dm, st_at)],
+                        st_sec, M_METAL, hex_edge::PART_FACE);
+      sa += st_every;
+    }
+    nb = (rv.item(i).field("blades").as_number() ?? 3.0) as integer;
+    for k in 0..nb {
+      ba = st_from * PI / 180.0 + 2.0 * PI * (k as float) / (nb as float) ?? 0.0;
+      fr = hex_edge::frame_new(0.0, 0.0, 0.0, cos(ba), sin(ba));
+      plan = [(hub_r * 0.5, 0.0 - bwide * 0.5), (rad - bclear, 0.0 - bwide * 0.5), (rad - bclear, bwide * 0.5), (hub_r * 0.5, bwide * 0.5)];
+      under = [bat - bpitch, bat - bpitch, bat + bpitch, bat + bpitch];
+      hex_edge::prism_add(turning, fr, plan, under, [for z in under { z + bthick }], M_ROTOR, hex_edge::PART_FACE);
+    }
+    blades += [turning];
+  }
+  // what stands in the cockpit: the seat, its back, the console
+  iv = v.field("items");
+  for i in 0..iv.len() {
+    it = iv.item(i);
+    m = it.field("mat").as_text();
+    mat = if m == "seat" { M_SEAT } else if m == "frame" { M_FRAME } else if m == "metal" { M_METAL } else { M_BODY };
+    plan: vector<(float, float)> = [for k in 0..it.field("plan").len() {
+      ((it.field("plan").item(k).item(0).as_number() ?? 0.0) * s, (it.field("plan").item(k).item(1).as_number() ?? 0.0) * s) }];
+    ifoot = (it.field("foot").as_number() ?? 0.0) * s;
+    tops: vector<float> = if it.field("top").kind() == "JArray" { [for k in 0..it.field("top").len() { (it.field("top").item(k).as_number() ?? 0.0) * s }] }
+                          else { [(it.field("top").as_number() ?? 0.1) * s] };
+    hex_edge::prism_add(q, world, plan, [ifoot], tops, mat, hex_edge::PART_FACE, -1, 0);
+  }
+  // the driver, sat in the seat (`driver_add`)
+  dv = v.field("driver");
+  if dv.kind() == "JObject" {
+    dwhy = driver_add(q, dv, iv, s, M_DRIVER);
+    if dwhy != "" { return bike_none("the driver: {dwhy}"); }
+  }
+  // the skids: along the body (heading 90°) each side, their tips turned up, on struts up to its foot
+  kv = v.field("skids");
+  k_sec: vector<(float, float)> = [for i in 0..kv.field("section").len() {
+    ((kv.field("section").item(i).item(0).as_number() ?? 0.0) * s, (kv.field("section").item(i).item(1).as_number() ?? 0.0) * s) }];
+  k_strut = (kv.field("strut").as_number() ?? 0.04) * s * 0.5;
+  for a in 0..kv.field("across").len() {
+    kx = (kv.field("across").item(a).as_number() ?? 0.0) * s;
+    path: vector<(float, float, float)> = [for i in 0..kv.field("path").len() {
+      (kx, (kv.field("path").item(i).item(0).as_number() ?? 0.0) * s, (kv.field("path").item(i).item(1).as_number() ?? 0.0) * s) }];
+    hex_edge::run_add(q, world, path, k_sec, M_METAL, hex_edge::PART_FACE);
+    z0 = (kv.field("path").item(0).item(1).as_number() ?? 0.0) * s;
+    for j in 0..kv.field("struts").len() {
+      sy = (kv.field("struts").item(j).as_number() ?? 0.0) * s;
+      hex_edge::prism_add(q, world, [(kx - k_strut, sy - k_strut), (kx + k_strut, sy - k_strut), (kx + k_strut, sy + k_strut), (kx - k_strut, sy + k_strut)],
+                          [z0], [foot], M_METAL, hex_edge::PART_FACE);
+    }
+  }
+  // the lights: each a lamp on a rotor's rim, at `at` degrees round it (a multiple of 30°), `wide`
+  // along the rim, from `from` to `to` up, standing `out` past it; it lies on the rim's arc
+  lv = v.field("lights");
+  for i in 0..lv.len() {
+    lt = lv.item(i);
+    ri = (lt.field("rotor").as_number() ?? -1.0) as integer;
+    la = lt.field("at").as_number() ?? -1.0;
+    if ri < 0 || ri >= n || !hex_draw::ring_heading_ok(la) { return bike_none("light {i}: on rotor {ri} at {la}°, not a rotor's rim at a multiple of 30°"); }
+    c = rims[ri]!;
+    lw = (lt.field("wide").as_number() ?? 0.1) * s;
+    lo_ = (lt.field("out").as_number() ?? 0.01) * s;
+    th = la * PI / 180.0;
+    half = lw * 0.5 / c.rg_r ?? 0.0;
+    a0 = rs.rs_from[ri] ?? 0.0;
+    a1 = rs.rs_to[ri] ?? 0.0;
+    while th - half < a0 { th += 2.0 * PI; }
+    while th - half >= a0 + 2.0 * PI { th -= 2.0 * PI; }
+    if th + half > a1 { return bike_none("light {i}: at {la}° round rotor {ri} it is not on the rim's arc"); }
+    ux = cos(th); uy = sin(th);
+    rin = c.rg_r - skin * 0.5;
+    rout = c.rg_r + lo_;
+    hw = lw * 0.5;
+    lmat = if lt.field("mat").as_text() == "tail" { M_TAIL } else { M_LIGHT };
+    hex_edge::prism_add(q, world, [(c.rg_x + ux * rin + uy * hw, c.rg_y + uy * rin - ux * hw), (c.rg_x + ux * rout + uy * hw, c.rg_y + uy * rout - ux * hw),
+                                   (c.rg_x + ux * rout - uy * hw, c.rg_y + uy * rout + ux * hw), (c.rg_x + ux * rin - uy * hw, c.rg_y + uy * rin + ux * hw)],
+                        [(lt.field("from").as_number() ?? 0.3) * s], [(lt.field("to").as_number() ?? 0.36) * s], lmat, hex_edge::PART_FACE);
+  }
+  // the cap, shut: on the deck round the cockpit, its tail over the deck behind the seat; glass from its
+  // outline up through its rings — each inset, and risen by its profile along the vehicle (its height
+  // at its back, at each of the cap's `at`, at its front: low over the feet, high over the head, down to
+  // the tail) — a pane on top, its frame round its foot and round its top ring; its hinge along its
+  // back edge (the lowest y of its outline), on the deck
+  pv = v.field("cap");
+  (cxs, cys, cwhy) = chain(pv, s);
+  if cwhy != "" { return bike_none("the cap: {cwhy}"); }
+  knots: vector<float> = [for i in 0..pv.field("at").len() { (pv.field("at").item(i).as_number() ?? 0.0) * s }];
+  cq = hex_edge::quads_new();
+  // the hull: the body risen round the cap's foot — its top the cap's outline, at its heights over the
+  // deck along y as a ring's (at the cap's back, at each `at`, at its front), its foot on the deck `out`
+  // wider, its inside the cockpit's wall up to it — and on its top, flat between each two of those
+  // heights, what lies between the cap's foot and the cockpit (the cap's tail); the cap stands on it
+  capk = with_knots([for k in 0..len(cxs) { (cxs[k] ?? 0.0, cys[k] ?? 0.0) }], knots);
+  cy0 = 1000000.0;
+  cy1 = -1000000.0;
+  for p in capk { if p.1 < cy0 { cy0 = p.1; } if p.1 > cy1 { cy1 = p.1; } }
+  hpy = [cy0] + knots + [cy1];
+  hv = v.field("hull");
+  hpz: vector<float> = [for _ in hpy { top }];
+  if hv.kind() == "JObject" {
+    hh = hv.field("heights");
+    if hh.len() != len(hpy) { return bike_none("the hull gives {hh.len()} heights, not {len(hpy)}: at the cap's back, at each `at`, at its front"); }
+    hpz = [for k in 0..len(hpy) { top + (hh.item(k).as_number() ?? 0.0) * s }];
+    hout = (hv.field("out").as_number() ?? 0.0) * s;
+    hfoot = with_knots(outset(cxs, cys, hout), knots);
+    if len(hfoot) != len(capk) { return bike_none("the hull's foot crosses the cap's `at` where its top does not"); }
+    htop = [for p in capk { (p.0, p.1, profile_at(hpy, hpz, p.1)) }];
+    band_add(q, at_z(hfoot, top), htop, M_BODY, hex_edge::PART_FACE, 1.0, true);
+    pitk = with_knots(pit, knots);
+    band_add(q, at_z(pitk, top), [for p in pitk { (p.0, p.1, profile_at(hpy, hpz, p.1)) }], M_BODY, hex_edge::PART_FACE, -1.0, true);
+    for k in 0..len(hpy) - 1 {
+      ya = hpy[k] ?? 0.0;
+      yb = hpy[k + 1] ?? 0.0;
+      if yb - ya <= 0.000001 * s { continue; }
+      slope = ((hpz[k + 1] ?? top) - (hpz[k] ?? top)) / (yb - ya) ?? 0.0;
+      fit = hex_roof::RoofFit { rf_kind: hex_roof::ROOF_PLANE, rf_x: 0.0, rf_y: slope, rf_z: (hpz[k] ?? top) - slope * ya, rf_slope: 0.0, rf_res: 0.0 };
+      pxs: vector<float> = [];
+      pys: vector<float> = [];
+      for p in capk { if p.1 >= ya - 0.000001 * s && p.1 <= yb + 0.000001 * s { pxs += [p.0]; pys += [p.1]; } }
+      if len(pxs) < 3 { continue; }
+      hole = hex_roof::roof_faces_none();
+      hn = 0;
+      for p in pitk {
+        if p.1 >= ya - 0.000001 * s && p.1 <= yb + 0.000001 * s {
+          hole.rfc_xyz += [p.0, p.1, hex_roof::roof_eval(fit, p.0, p.1)];
+          hn += 1;
+        }
+      }
+      if hn >= 3 { hole.rfc_n += [hn]; hole.rfc_seg += [0]; hole.rfc_side += [1]; } else { hole.rfc_xyz = []; }
+      hex_draw::roof_faces_quads(q, hex_roof::roof_plane_faces(fit, pxs, pys, hole), M_BODY, M_BODY, M_BODY, hex_edge::PART_TOP);
+    }
+  }
+  was = [for p in capk { (p.0, p.1, profile_at(hpy, hpz, p.1)) }];
+  fw = (pv.field("frame").item(0).as_number() ?? 0.03) * s;
+  fh = (pv.field("frame").item(1).as_number() ?? 0.03) * s;
+  fsec = [(0.0 - fw, 0.0), (0.0, 0.0), (0.0, fh), (0.0 - fw, fh)];
+  hex_edge::run_add(cq, world, was, fsec, M_FRAME, hex_edge::PART_FRAME, true);
+  rings = pv.field("rings");
+  for i in 0..rings.len() {
+    // a ring: inset, its height over the deck at its front and at its back, straight between (a plane)
+    rg = rings.item(i);
+    flat_ring = with_knots(inset(cxs, cys, (rg.item(0).as_number() ?? 0.0) * s), knots);
+    y0 = 1000000.0;
+    y1 = -1000000.0;
+    for p in flat_ring { if p.1 < y0 { y0 = p.1; } if p.1 > y1 { y1 = p.1; } }
+    py = [y0] + knots + [y1];
+    pz: vector<float> = [for k in 1..rg.len() { top + (rg.item(k).as_number() ?? 0.0) * s }];
+    for k in 0..len(pz) { if (pz[k] ?? 0.0) <= (hpz[k] ?? top) { return bike_none("the cap's ring {i} is not over the hull at its height {k}"); } }
+    ring = [for p in flat_ring { (p.0, p.1, profile_at(py, pz, p.1)) }];
+    band_add(cq, was, ring, M_GLASS, hex_edge::PART_GLASS, 1.0, true);
+    was = ring;
+  }
+  // the pane, flat between each two of the profile's points
+  ty = [-1000000.0] + knots + [1000000.0];
+  for k in 0..len(ty) - 1 {
+    piece: vector<(float, float, float)> = [];
+    for p in was { if p.1 >= (ty[k] ?? 0.0) - 0.000001 * s && p.1 <= (ty[k + 1] ?? 0.0) + 0.000001 * s { piece += [p]; } }
+    if len(piece) >= 3 { hex_edge::face_add(cq, piece, (0.0, 0.0, 1.0), M_GLASS, hex_edge::PART_GLASS); }
+  }
+  hex_edge::run_add(cq, world, was, fsec, M_FRAME, hex_edge::PART_FRAME, true);
+  back = 1000000.0;
+  for y in cys { if y < back { back = y; } }
+  rig = hex_body::rig_new();
+  rig = hex_body::rig_bone3(rig, -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+  open = pv.field("open").as_number() ?? 0.3;
+  rig = hex_body::rig_bone3(rig, 0, 0.0, back, hpz[0] ?? top, 0.0, 1.0, 0.0, 0.0, 0.0, open);
+  // The file goes round anticlockwise from the front right; the joints of a
+  // hover unit are the front two and then the back two, right before left.
+  order = [0, 1, 3, 2];
+  for k in order {
+    c = rims[k]!;
+    rig = hex_body::rig_bone3(rig, 0, c.rg_x, c.rg_y, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0);
+  }
+  pt = v.field("paint");
+  paint = [for name in BIKE_PAINTS { paint_of(pt, name) }];
+  md = model_new("hoverbike", rig);
+  model_quads(md, 0, q, paint, (0.0, 0.0, 0.0));
+  model_quads(md, HOVER_BONE_CANOPY, cq, paint, (0.0, back, hpz[0] ?? top));
+  for k in 0..n { model_quads(md, HOVER_BONE_ROTOR_0 + k, blades[order[k]!]!, paint, (0.0, 0.0, 0.0)); }
+  md
+}

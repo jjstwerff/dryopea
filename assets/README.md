@@ -5,13 +5,14 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 
 # assets/ — binary content the running game loads
 
-⚠ **One file today.**  This directory exists because a font is not
-source, not a map and not an example: it is a binary blob the program
-opens at runtime and that carries **its own licence**.
+What is here is not source, not a map and not an example: the program opens
+it at runtime, and most of it carries **its own licence**.
 
 | File | What | Licence |
 |---|---|---|
 | `DejaVuSans-Bold.ttf` | ⚠⚠ **The ONE font.**  Loaded by [`src/font.loft`](../src/font.loft) — see `TEXT_FONT_FILE` | Bitstream Vera — [`LICENSE-DejaVu.txt`](LICENSE-DejaVu.txt) |
+| `models/hoverbike.json` | The vehicle's measures, from tile-world-game (`levels/houses/vehicle.json`, its `VEHICLE.md` explains them).  Read by [`src/hoverbike.loft`](../src/hoverbike.loft) | dryopea's own |
+| `figures/RiggedFigure.glb` | The driver, posed by the same file | © Cesium, CC BY 4.0 — [`figures/RiggedFigure-License.txt`](figures/RiggedFigure-License.txt) |
 
 ## Why DejaVu Sans **Bold**
 

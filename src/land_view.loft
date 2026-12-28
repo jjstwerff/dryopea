@@ -7,9 +7,13 @@
 //
 //   * the PATCH — the hexes the game is played on, `ground_gl`'s own
 //     tiles, drawn here with a sun on them;
-//   * the FAR LAND — the same `land_at`, sampled every `FAR_STEP` hexes out
-//     to the horizon.  It is cut away round the vehicle, where the patch is;
+//   * two RINGS of land beyond it, each cut away where the finer one lies:
+//     every other hex with its cliffs, then every eighth hex without them,
+//     out to the horizon;
 //   * the SEA, one sheet at height 0.
+//
+// A ring is read from the seed a few hexes a frame and uploaded strip by
+// strip into a second set, which takes the place of the first when whole.
 //
 // ⚠ The three GL gate fixtures do not come through here: they need every
 // pixel to be a palette colour, and a sun makes that false.
@@ -24,17 +28,20 @@ use ride::*;
 use passable::*;
 use render_camera::*;
 use ground_gl::*;
+use ground_mesh::*;
 use mesh_chunks::*;
 use painted::*;
 use gridmesh::*;
 use entity_gl::*;
+use model_gl::*;
+use model_view::*;
 use mesh3d::*;
 use graphics::*;
 
-const FAR_STEP:  integer = 8;       // hexes between two samples
-const FAR_RINGS: integer = 56;      // samples out from the middle
-const FAR_MOVE:  integer = 96;      // hexes ridden before it is built again
-const FAR_SINK:  float = 0.6;       // metres it lies low, so the patch covers it
+const FAR_RINGS: integer = 56;      // samples of the far ring, out from the middle
+const FAR_CELLS: integer = 28;      // read in one frame
+const MID_CELLS: integer = 40;
+const PATCH_HEXES: float = 44.0;    // hexes round the vehicle that the patch surely covers
 pub const LAND_SKY: integer = 0xb4ccd2;
 const LAND_HAZE: float = 420.0;     // metres at which the land is mostly sky
 
@@ -44,17 +51,24 @@ const LAND_VERT: text = `
 #version 330 core
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
+layout (location = 2) in vec4 aMix;
 uniform mat4 uVP;
 out vec3 vPos;
 out vec3 vNormal;
-void main() {{ vPos = aPos; vNormal = aNormal; gl_Position = uVP * vec4(aPos, 1.0); }}
+out vec4 vMix;
+void main() {{ vPos = aPos; vNormal = aNormal; vMix = aMix; gl_Position = uVP * vec4(aPos, 1.0); }}
 `;
 
 const LAND_FRAG: text = `
 #version 330 core
 in vec3 vPos;
 in vec3 vNormal;
+in vec4 vMix;
 uniform vec3 uColor;
+uniform vec3 uSand;
+uniform vec3 uGrass;
+uniform vec3 uHill;
+uniform vec3 uStone;
 uniform vec3 uEye;
 uniform vec3 uSky;
 uniform vec3 uHole;
@@ -80,6 +94,12 @@ void main() {{
     // where it is high.  The lines wander, or they would run level.
     vec3 base = uColor;
     if (uWild > 0.5) {{
+        // Which ground wins where two meet wanders with the place: a ragged
+        // edge, not a hexagon's and not a wash.
+        vec4 lean = vec4(patches(g * 0.8), patches(g * 0.8 + 37.0), patches(g * 0.8 + 71.0), patches(g * 0.8 + 113.0));
+        vec4 w = clamp(vMix, 0.0, 1.0) * (0.55 + 0.6 * lean + 0.3 * vec4(patches(g * 3.3), patches(g * 3.3 + 19.0), patches(g * 3.3 + 53.0), patches(g * 3.3 + 89.0)));
+        w = w * w; w = w * w; w = w * w;
+        base = (w.x * uSand + w.y * uGrass + w.z * uHill + w.w * uStone) / max(w.x + w.y + w.z + w.w, 1e-9);
         float up = normalize(vNormal).z;
         float high = vPos.z + 26.0 * (patches(g * 0.045) - 0.5) + 8.0 * m;
         vec3 stone = mix(vec3(0.44, 0.42, 0.40), vec3(0.56, 0.55, 0.54), patches(g * 0.9));
@@ -94,96 +114,168 @@ void main() {{
 }}
 `;
 
-// The far land round a hex, as far as it has been sampled.  Its rows are read
-// from the seed one at a time: all of them at once is most of a second.
-pub struct FarLand {
-    mid:   Hex,
-    rings: integer,
-    rows:  integer,                 // sampled so far
-    at:    vector<Vec3>,
-    kind:  vector<integer>,
+// Land read so far, for a ring.
+struct FarLand {
+    mid:  Hex,
+    at:   vector<Vec3>,
+    kind: vector<integer>,
+}
+
+// The three things a ring is drawn as.
+const RING_LAND:  integer = 0;
+const RING_WATER: integer = 1;
+const RING_SEA:   integer = 2;
+
+// A ring of land: `rings` samples out from the middle, `step` hexes apart.
+pub struct LandRing {
+    const step:   integer,          // even, so the samples lie on a square grid
+    const rings:  integer,
+    const crags:  boolean,
+    const moved:  integer,          // hexes ridden before it is built again
+    const cells:  integer,          // samples read in one frame
+    const sink:   float,            // metres it lies low, so what is finer covers it
+    sets:  vector<GroupMeshes>,     // twice the three: one shown, one being filled
+    shown: integer,                 // which: 0, 1, or -1 before the first is whole
+    mid:   Hex,                     // where the shown one was built round
+    busy:  boolean,                 // whether the other is being filled
+    next:  FarLand,                 // and what was read for it
 }
 
 pub struct LandView {
     program: Shader?,
-    sets:  vector<GroupMeshes>,     // the far land, one set per palette kind
-    mid:   Hex,                     // where the far land was built round
-    built: boolean,
-    next:  FarLand,                 // the far land being sampled, a row a frame
-    baked: Vec3,                    // where the vehicle's mesh stands
+    middle: LandRing,
+    far:    LandRing,
     near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
 }
 
-pub fn land_view_new(win: Window, kinds: integer) -> LandView {
-    lvn = LandView { program: win.shader(LAND_VERT, LAND_FRAG), sets: [], mid: Hex { q: 0, r: 0 },
-                     built: false, next: far_new(Hex { q: 0, r: 0 }, 0), baked: vec3(0.0, 0.0, 0.0), near: [] };
-    for _ in 0..kinds { lvn.sets += [group_meshes(GROUND_GL_STRIDE, GL_MODE_TRIANGLES)]; }
-    lvn
+fn ring_new(step: integer, rings: integer, crags: boolean, moved: integer, cells: integer, sink: float) -> LandRing {
+    rn = LandRing { step: step, rings: rings, crags: crags, moved: moved, cells: cells, sink: sink,
+                    sets: [], shown: -1, mid: Hex { q: 0, r: 0 }, busy: false,
+                    next: FarLand { mid: Hex { q: 0, r: 0 }, at: [], kind: [] } };
+    for _ in 0..6 { rn.sets += [group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES)]; }
+    rn
+}
+
+pub fn ring_middle() -> LandRing { ring_new(2, 80, true, 32, MID_CELLS, 0.3) }
+pub fn ring_far(rings: integer = FAR_RINGS) -> LandRing { ring_new(8, rings, false, 96, FAR_CELLS, 0.6) }
+
+pub fn land_view_new(win: Window) -> LandView {
+    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [] }
 }
 
 pub fn land_view_ready(lv: const LandView) -> boolean { lv.program != null }
 
-fn far_tri(out: vector<single>, a: const Vec3, b: const Vec3, c: const Vec3) {
-    ft_n = normalize3(cross(sub3(b, a), sub3(c, a)));
-    for ft_p in [a, b, c] {
+fn ring_side(rg: const LandRing) -> integer { 2 * rg.rings + 1 }
+
+fn far_tri(out: vector<single>, p: const vector<Vec3>, up: const vector<Vec3>, k: const vector<integer>, a: integer, b: integer, c: integer, z: float?) {
+    ft_l = [for ft_x in [a, b, c] { vec3(p[ft_x]?.x, p[ft_x]?.y, z ?? p[ft_x]?.z) }];
+    for ft_i in 0..3 {
+        ft_p = ft_l[ft_i]?;
+        // The sea lies level.
+        ft_n = if z != null { vec3(0.0, 0.0, 1.0) } else { up[[a, b, c][ft_i]?]? };
         out += [ft_p.x as single, ft_p.y as single, ft_p.z as single,
                 ft_n.x as single, ft_n.y as single, ft_n.z as single];
+        // A corner in the water shows the ground of its neighbours.
+        ft_s = -1;
+        for ft_j in 0..3 { if ft_s < 0 { ft_s = mix_slot(k[[a, b, c][(ft_i + ft_j) % 3]?]?); } }
+        for ft_m in 0..MIX_KINDS { out += [if ft_m == ft_s { 1.0f } else { 0.0f }]; }
     }
 }
 
-fn far_new(mid: const Hex, rings: integer) -> FarLand {
-    FarLand { mid: Hex { q: mid.q, r: mid.r }, rings: rings, rows: 0, at: [], kind: [] }
+// The way up at a sample, from the samples round it: every triangle there
+// takes the same, so the land is lit as one and not square by square.
+fn sample_up(rg: const LandRing, p: const vector<Vec3>, i: integer) -> Vec3 {
+    su_s = ring_side(rg);
+    su_q = (i % su_s)?;
+    su_w = p[if su_q > 0 { i - 1 } else { i }]?;
+    su_e = p[if su_q < su_s - 1 { i + 1 } else { i }]?;
+    su_a = p[if i >= su_s { i - su_s } else { i }]?;
+    su_b = p[if i + su_s < len(p) { i + su_s } else { i }]?;
+    normalize3(cross(sub3(su_e, su_w), sub3(su_b, su_a)))
 }
 
-fn far_done(f: const FarLand) -> boolean { f.rows == 2 * f.rings + 1 }
-
-// Sample its next row.  Rows are FAR_STEP apart and FAR_STEP is even, so the
-// samples lie on a square grid.
-fn far_row(f: FarLand, w: Land) {
-    for fr_q in 0..2 * f.rings + 1 {
-        fr_h = Hex { q: f.mid.q + (fr_q - f.rings) * FAR_STEP, r: f.mid.r + (f.rows - f.rings) * FAR_STEP };
-        fr_a = land_smooth(w, fr_h.q, fr_h.r);
-        f.at   += [lat_to_world(fr_h, if fr_a.1 == 0 { -3.0 } else { fr_a.0 - FAR_SINK })];
-        f.kind += [fr_a.1];
-    }
-    f.rows += 1;
+// Read the next sample of a ring.
+fn ring_read(rg: const LandRing, f: FarLand, w: Land) {
+    rr_n = len(f.at);
+    rr_s = ring_side(rg);
+    rr_h = Hex { q: f.mid.q + ((rr_n % rr_s)? - rg.rings) * rg.step,
+                 r: f.mid.r + (((rr_n - rr_n % rr_s) / rr_s)? - rg.rings) * rg.step };
+    rr_a = if rg.crags { land_at(w, rr_h.q, rr_h.r) } else { land_smooth(w, rr_h.q, rr_h.r) };
+    f.at   += [lat_to_world(rr_h, if rr_a.1 == 0 { -3.0 } else { rr_a.0 - rg.sink })];
+    f.kind += [rr_a.1];
 }
 
-// The far land round `mid`, as triangles per palette kind.
-pub fn far_bake(w: Land, mid: const Hex, kinds: integer, rings: integer = FAR_RINGS) -> vector<vector<single>> {
-    fb_f = far_new(mid, rings);
-    for _ in 0..2 * rings + 1 { far_row(fb_f, w); }
-    far_mesh(fb_f, kinds)
-}
-
-fn far_mesh(f: const FarLand, kinds: integer) -> vector<vector<single>> {
-    fb_out: vector<vector<single>> = [];
-    for _ in 0..kinds { fb_out += [[] as vector<single>]; }
-    fb_side = 2 * f.rings + 1;
-    fb_p = &f.at;
-    fb_k = &f.kind;
-    for fb_r2 in 0..fb_side - 1 {
-        for fb_q2 in 0..fb_side - 1 {
-            fb_i = fb_r2 * fb_side + fb_q2;
-            fb_kind = max(max(fb_k[fb_i]?, fb_k[fb_i + 1]?), max(fb_k[fb_i + fb_side]?, fb_k[fb_i + fb_side + 1]?));
-            if min(min(fb_k[fb_i]?, fb_k[fb_i + 1]?), min(fb_k[fb_i + fb_side]?, fb_k[fb_i + fb_side + 1]?)) == 0 {
-                fb_s = &fb_out[0];
-                if fb_s != null {
-                    fb_f = [for fb_c in [fb_i, fb_i + 1, fb_i + fb_side + 1, fb_i + fb_side] {
-                        vec3(fb_p[fb_c]?.x, fb_p[fb_c]?.y, -0.05) }];
-                    far_tri(fb_s, fb_f[0]?, fb_f[1]?, fb_f[2]?);
-                    far_tri(fb_s, fb_f[0]?, fb_f[2]?, fb_f[3]?);
-                }
-            }
-            if fb_kind == 0 { continue; }
-            fb_v = &fb_out[fb_kind];
-            if fb_v == null { continue; }
-            // Counter-clockwise from above, r growing north.
-            far_tri(fb_v, fb_p[fb_i]?, fb_p[fb_i + 1]?, fb_p[fb_i + fb_side + 1]?);
-            far_tri(fb_v, fb_p[fb_i]?, fb_p[fb_i + fb_side + 1]?, fb_p[fb_i + fb_side]?);
+// The strip between two rows, read with one more on either side, as triangles per thing drawn.
+fn ring_strip(rg: const LandRing, f: const FarLand, row: integer) -> vector<vector<single>> {
+    rs_out: vector<vector<single>> = [[] as vector<single>, [] as vector<single>, [] as vector<single>];
+    rs_side = ring_side(rg);
+    rs_k = &f.kind;
+    rs_up: vector<Vec3> = [for rs_u in 0..2 * rs_side { sample_up(rg, f.at, row * rs_side + rs_u) }];
+    rs_at: vector<Vec3> = [for rs_u2 in 0..2 * rs_side { f.at[row * rs_side + rs_u2]? }];
+    rs_kind: vector<integer> = [for rs_u3 in 0..2 * rs_side { f.kind[row * rs_side + rs_u3]? }];
+    for rs_q in 0..rs_side - 1 {
+        // Counter-clockwise from above, r growing north.
+        rs_a = row * rs_side + rs_q;
+        rs_c = [rs_a, rs_a + 1, rs_a + rs_side + 1, rs_a + rs_side];
+        rs_sea = 0; rs_wet = 0;
+        for rs_i in rs_c {
+            if (rs_k[rs_i]?) == 0 { rs_sea += 1; }
+            if (rs_k[rs_i]?) == 1 { rs_wet += 1; }
+        }
+        for rs_t in [RING_SEA, if rs_wet + rs_sea >= 3 { RING_WATER } else { RING_LAND }] {
+            if rs_t == RING_SEA && rs_sea == 0 || rs_t != RING_SEA && rs_sea == 4 { continue; }
+            rs_v = &rs_out[rs_t]!;
+            rs_z: float? = if rs_t == RING_SEA { -0.05 } else { null };
+            far_tri(rs_v, rs_at, rs_up, rs_kind, rs_q, rs_q + 1, rs_q + rs_side + 1, rs_z);
+            far_tri(rs_v, rs_at, rs_up, rs_kind, rs_q, rs_q + rs_side + 1, rs_q + rs_side, rs_z);
         }
     }
-    fb_out
+    rs_out
+}
+
+// A whole ring round `mid` at once, as triangles: land, water, sea.
+pub fn ring_bake(rg: const LandRing, w: Land, mid: const Hex) -> vector<vector<single>> {
+    rb_f = FarLand { mid: Hex { q: mid.q, r: mid.r }, at: [], kind: [] };
+    for _ in 0..ring_side(rg) * ring_side(rg) { ring_read(rg, rb_f, w); }
+    rb_out: vector<vector<single>> = [[] as vector<single>, [] as vector<single>, [] as vector<single>];
+    for rb_r in 0..ring_side(rg) - 1 {
+        rb_s = ring_strip(rg, rb_f, rb_r);
+        for rb_i in 0..3 { rb_v = &rb_out[rb_i]!; rb_v += rb_s[rb_i]?; }
+    }
+    rb_out
+}
+
+// A frame's work on a ring.  Whether there was any.
+//
+// The first time there is nothing to look at meanwhile, so all of it.
+fn ring_sync(win: Window, rg: LandRing, w: Land, at: const Hex) -> boolean {
+    if !rg.busy {
+        if rg.shown >= 0 && lat_distance(at, rg.mid) < rg.moved { return false; }
+        rg.next = FarLand { mid: Hex { q: at.q, r: at.r }, at: [], kind: [] };
+        rg.busy = true;
+    }
+    rg_f = &rg.next;
+    rg_side = ring_side(rg);
+    rg_to = if rg.shown == 0 { 3 } else { 0 };      // the set not shown
+    for _ in 0..if rg.shown < 0 { rg_side * rg_side } else { rg.cells } {
+        ring_read(rg, rg_f, w);
+        rg_n = len(rg_f.at);
+        if rg_n % rg_side != 0 || rg_n < 3 * rg_side { continue; }
+        rg_rows = (rg_n / rg_side)?;
+        for rg_row in rg_rows - 3..if rg_rows == rg_side { rg_side - 1 } else { rg_rows - 2 } {
+            rg_s = ring_strip(rg, rg_f, rg_row);
+            for rg_i in 0..3 {
+                rg_g = &rg.sets[rg_to + rg_i]!;
+                if len(rg_s[rg_i]?) > 0 || rg_g.has(rg_row) { rg_g.upsert(win, rg_row, rg_s[rg_i]?, 0.0f, 0.0f, 0.0f, 0.0f); }
+            }
+        }
+        if rg_rows < rg_side { continue; }
+        rg.mid = Hex { q: rg_f.mid.q, r: rg_f.mid.r };
+        rg.shown = (rg_to / 3)?;
+        rg.busy = false;
+        break;
+    }
+    true
 }
 
 // The tiles of near land still to bake, `most` at the most.
@@ -205,15 +297,10 @@ pub fn near_wanted(pw: const PaintedWorld, near: const hash<ChunkKey[ck]>, most:
 pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: GroundGl, eg: EntityGl,
                       ps: const PlayState, s: EditorState, pal: vector<GroundType>) {
     lvs_v = ps.wave.player;
-    lvs_t = mesh_watch_roster(watch);
     // Back from the editor: anything may have been painted, so all of it.
     lvs_cold = !mesh_watch_built(watch);
     if lvs_cold { lv.near = []; }
     play_view_sync(win, watch, gg, eg, ps, s, pal);
-    if mesh_watch_roster(watch) != lvs_t {
-        lv.baked = lat_to_world(Hex { q: lvs_v.q, r: lvs_v.r },
-                                hex_height(pal, s.pw, ps.wave.heights, lvs_v.q, lvs_v.r));
-    }
     lvs_new = near_wanted(s.pw, lv.near, if lvs_cold { 1000 } else { LAND_BAKES });
     ground_gl_upload_chunks(win, gg, pal, s.pw, ps.wave.heights, lvs_new);
     for lvs_n in lvs_new { lv.near += [ChunkKey { ck: lvs_n.ck, cx: lvs_n.cx, cy: lvs_n.cy }]; }
@@ -221,23 +308,11 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
     for lvs_o in lv.near { if mesh_chunk_gap(s.pw, lvs_o.cx, lvs_o.cy) > MESH_KEEP { lvs_gone += [lvs_o.ck]; } }
     for lvs_x in lvs_gone { ground_gl_clear_chunk(win, gg, lvs_x); lv.near[lvs_x] = null; }
 
+    // One ring a frame, the nearer first.
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
-    if lv.next.rings == 0 {
-        if lv.built && lat_distance(lvs_at, lv.mid) < FAR_MOVE { return; }
-        lv.next = far_new(lvs_at, FAR_RINGS);
-    }
-    // The first time there is nothing to look at meanwhile, so all of it.
-    for _ in 0..if lv.built { 1 } else { 2 * FAR_RINGS + 1 } { far_row(lv.next, w); }
-    if !far_done(lv.next) { return; }
-    lvs_b = far_mesh(lv.next, len(lv.sets));
-    for lvs_s in 0..len(lv.sets) {
-        lvs_g = &lv.sets[lvs_s];
-        if lvs_g == null { continue; }
-        lvs_g.upsert(win, 0, lvs_b[lvs_s]?, 0.0f, 0.0f, 0.0f, 0.0f);
-    }
-    lv.mid = Hex { q: lv.next.mid.q, r: lv.next.mid.r };
-    lv.next = far_new(lvs_at, 0);
-    lv.built = true;
+    lvs_first = lv.far.shown < 0;
+    if ring_sync(win, lv.middle, w, lvs_at) && !lvs_first { return; }
+    _ = ring_sync(win, lv.far, w, lvs_at);
 }
 
 // What wild ground looks like from the seat.  The palette's colours tell the
@@ -250,23 +325,27 @@ fn land_colour(w: const Land, kind: integer) -> (float, float, float) {
     ground_gl_colour(kind)
 }
 
-fn land_view_sheet(lv: LandView, win: Window, sets: vector<GroupMeshes>, shader: Shader,
-                   w: const Land, hx: float, hy: float, hole: float) {
-    for lvh_i in 0..len(sets) {
-        lvh_s = &sets[lvh_i];
-        if lvh_s == null { continue; }
-        if lvh_s.count() == 0 { continue; }
-        lvh_w = w.wild.contains(lvh_i);
-        lvh_c = if lvh_w { land_colour(w, lvh_i) } else { ground_gl_colour(lvh_i) };
-        shader.set_vec3("uColor", lvh_c.0, lvh_c.1, lvh_c.2);
-        shader.set_float("uWild", if lvh_w { 1.0 } else { 0.0 });
-        // The sea is not cut away: the patch paints none of it.
-        shader.set_vec3("uHole", hx, hy, if lvh_i == 0 { 0.0 } else { hole });
-        lvh_s.draw_all(win, shader);
-    }
+// Draw one sheet, cut away within `hole` metres of (hx, hy).
+fn land_view_sheet(win: Window, set: const GroupMeshes, shader: Shader, wild: boolean,
+                   colour: (float, float, float), hx: float, hy: float, hole: float) {
+    if set.count() == 0 { return; }
+    shader.set_vec3("uColor", colour.0, colour.1, colour.2);
+    shader.set_float("uWild", if wild { 1.0 } else { 0.0 });
+    shader.set_vec3("uHole", hx, hy, hole);
+    set.draw_all(win, shader);
 }
 
-pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg: EntityGl, ps: const PlayState,
+fn ring_draw(win: Window, rg: const LandRing, shader: Shader, hx: float, hy: float, hole: float) {
+    if rg.shown < 0 { return; }
+    rd_g = rg.shown * 3;
+    land_view_sheet(win, rg.sets[rd_g + RING_LAND]!, shader, true, (0.0, 0.0, 0.0), hx, hy, hole);
+    land_view_sheet(win, rg.sets[rd_g + RING_WATER]!, shader, false, ground_gl_colour(1), hx, hy, hole);
+    // The sea is not cut away: the patch paints none of it.
+    land_view_sheet(win, rg.sets[rd_g + RING_SEA]!, shader, false, ground_gl_colour(0), 0.0, 0.0, 0.0);
+}
+
+pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg: EntityGl, bike: ModelGl,
+                      ps: const PlayState, pw: PaintedWorld, pal: vector<GroundType>,
                       width: integer, height: integer) {
     win.clear(LAND_SKY);
     if lv.program == null { return; }
@@ -280,15 +359,25 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     lvd_sh.set_vec3("uEye", lvd_eye.x, lvd_eye.y, lvd_eye.z);
     lvd_sh.set_vec3("uSky", (((LAND_SKY >> 16) & 255) as float / 255.0)?, (((LAND_SKY >> 8) & 255) as float / 255.0)?, ((LAND_SKY & 255) as float / 255.0)?);
     lvd_sh.set_float("uHaze", LAND_HAZE);
-    land_view_sheet(lv, win, gg.sets, lvd_sh, w, 0.0, 0.0, 0.0);
-    // The patch reaches its full radius only along the lattice's axes; this
-    // is what it reaches everywhere.
-    land_view_sheet(lv, win, lv.sets, lvd_sh, w, ps.rider.x, ps.rider.y,
-                    (LAND_REACH as float) * HEX_FLAT_TO_FLAT * 0.866 - 2.0);
-    entity_gl_draw(win, eg, lvd_vp, mat4_mul(lvd_vp, ride_matrix(ps.rider, lv.baked)));
+    for lvd_u in [("uSand", 0), ("uGrass", 1), ("uHill", 2), ("uStone", 3)] {
+        lvd_c = land_colour(w, MIX_FIRST + lvd_u.1);
+        lvd_sh.set_vec3(lvd_u.0, lvd_c.0, lvd_c.1, lvd_c.2);
+    }
+    for lvd_i in 0..len(gg.sets) {
+        land_view_sheet(win, gg.sets[lvd_i]!, lvd_sh, w.wild.contains(lvd_i), ground_gl_colour(lvd_i), 0.0, 0.0, 0.0);
+    }
+    // A square of hexes reaches least far along its rows' normal; that is
+    // what it reaches everywhere.
+    ring_draw(win, lv.middle, lvd_sh, ps.rider.x, ps.rider.y, PATCH_HEXES * HEX_FLAT_TO_FLAT * 0.866);
+    lvd_m = lat_to_world(lv.middle.mid, 0.0);
+    ring_draw(win, lv.far, lvd_sh, lvd_m.x, lvd_m.y,
+              ((lv.middle.rings * lv.middle.step) as float) * HEX_FLAT_TO_FLAT * 0.866 - 4.0);
+    entity_gl_draw(win, eg, lvd_vp, true);
+    model_gl_draw(win, bike, lvd_vp, hover_units(ps, pal, pw, bike.model));
 }
 
 pub fn land_view_destroy(lv: LandView) {
-    lv.sets = [];
+    lv.middle.sets = [];
+    lv.far.sets = [];
     lv.program = null;
 }

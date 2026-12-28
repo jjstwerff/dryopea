@@ -1,0 +1,14 @@
+	RiggedFigure.glb
+
+	Created by Cesium (https://cesium.com), from the Khronos glTF sample models:
+	https://github.com/KhronosGroup/glTF-Sample-Assets — copied unchanged.
+
+			------------------------------
+
+	License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+	https://creativecommons.org/licenses/by/4.0/
+
+	Free to share and adapt for any purpose, commercial included, with credit:
+	"RiggedFigure" by Cesium, CC BY 4.0.  A game that ships it credits it.
+
+	SHA-256: d6be85417d3e256861ee733eea6916093a7af7c79c16366181fd8abcaeb38cf5

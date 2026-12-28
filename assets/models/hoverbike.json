@@ -1,0 +1,71 @@
+{
+  "name": "the hoverbike",
+  "note": "metres at full size, forward +y, headings degrees anticlockwise from +x and every one a multiple of 30; an outline is a start and its sides, each a heading and a length, and closes; the rotors go round anticlockwise, and each gives its `side` to the next rotor as headings: one, the line at that heading touching whichever of the two rims reaches less far out across it, or two, the line at the first touching this rim and the line at the second touching the next, meeting at a corner; a side's `in` sets its lines that far in from touching, so the rotors stand out past it",
+  "body": {"rim": 0.08, "duct": 0.03, "foot": 0.2, "top": 0.44, "skin": 0.03, "bevel": [0.04, 0.03], "skirt": 0.08},
+  "rotors": [
+    {"name": "front right", "at": [0.38, 1.42],   "radius": 0.3,  "blades": 3, "side": [180]},
+    {"name": "front left",  "at": [-0.38, 1.42],  "radius": 0.3,  "blades": 3, "side": [270, 240], "in": 0.12},
+    {"name": "back left",   "at": [-0.92, -0.95], "radius": 0.45, "blades": 4, "side": [0]},
+    {"name": "back right",  "at": [0.92, -0.95],  "radius": 0.45, "blades": 4, "side": [120, 90], "in": 0.12}
+  ],
+  "rotor": {
+    "hub": [0.07, 0.22, 0.42],
+    "lip": [0.04, 0.04],
+    "blade": {"wide": 0.07, "thick": 0.015, "at": 0.36, "pitch": 0.015, "clear": 0.02},
+    "strut": {"at": 0.27, "section": [[-0.012, -0.012], [0.012, -0.012], [0.012, 0.012], [-0.012, 0.012]], "from": 90, "every": 120}
+  },
+  "cockpit": {
+    "start": [-0.38, -0.9],
+    "sides": [[0, 0.76], [90, 1.638], [120, 0.36], [180, 0.4], [240, 0.36], [270, 1.638]]
+  },
+  "hull": {"note": "the body risen round the cap's foot, its heights over the deck as a ring's, its foot `out` wider",
+           "out": 0.04, "heights": [0.04, 0.12, 0.1, 0.03]},
+  "lights": [
+    {"rotor": 0, "at": 60,  "wide": 0.12, "from": 0.3, "to": 0.36, "out": 0.01, "mat": "light"},
+    {"rotor": 1, "at": 120, "wide": 0.12, "from": 0.3, "to": 0.36, "out": 0.01, "mat": "light"},
+    {"rotor": 2, "at": 240, "wide": 0.14, "from": 0.3, "to": 0.35, "out": 0.01, "mat": "tail"},
+    {"rotor": 3, "at": 300, "wide": 0.14, "from": 0.3, "to": 0.35, "out": 0.01, "mat": "tail"}
+  ],
+  "items": [
+    {"name": "seat",    "mat": "seat",  "plan": [[-0.3, -0.76], [0.3, -0.76], [0.3, -0.3], [-0.3, -0.3]], "foot": 0.23, "top": 0.38},
+    {"name": "back",    "mat": "seat",  "plan": [[-0.28, -0.88], [0.28, -0.88], [0.28, -0.76], [-0.28, -0.76]], "foot": 0.23, "top": 0.95},
+    {"name": "console", "mat": "frame", "plan": [[-0.2, 0.5], [0.2, 0.5], [0.2, 0.75], [-0.2, 0.75]], "foot": 0.38, "top": [0.54, 0.54, 0.48, 0.48]}
+  ],
+  "driver": {
+    "note": "a figure read from its glb file and posed by its joints (glb pose_glb): each turn a joint, an axis in the figure's own axes — x its left, y up, z ahead — and degrees, anticlockwise looking down the axis; then sat on the item `seat`, its back against the item `back`, its middle on the vehicle's axis, `size` times as big as the file draws it",
+    "model": "assets/figures/RiggedFigure.glb",
+    "size": 1.0,
+    "seat": "seat",
+    "back": "back",
+    "turns": [["torso_joint_2", "x", -25], ["neck_joint_1", "x", 20],
+              ["leg_joint_L_1", "x", -95], ["leg_joint_R_1", "x", -95],
+              ["leg_joint_L_2", "x", 30], ["leg_joint_R_2", "x", 30],
+              ["leg_joint_L_3", "x", 30], ["leg_joint_R_3", "x", 30],
+              ["arm_joint_L_1", "z", -40], ["arm_joint_R_1", "z", 40],
+              ["arm_joint_L_1", "x", -15], ["arm_joint_R_1", "x", -15],
+              ["arm_joint_L_2", "x", -45], ["arm_joint_R_2", "x", -45]]
+  },
+  "skids": {
+    "across": [-0.45, 0.45],
+    "path": [[-1.3, 0.03], [1.1, 0.03], [1.35, 0.15]],
+    "section": [[-0.025, -0.025], [0.025, -0.025], [0.025, 0.025], [-0.025, 0.025]],
+    "struts": [-0.3, 0.35],
+    "strut": 0.04
+  },
+  "cap": {
+    "note": "on the deck round the cockpit, its tail behind the seat; it bends at each `at` (a y); each ring an inset and its heights over the deck along y: at its back, at each `at`, at its front",
+    "start": [-0.25, -1.3],
+    "sides": [[0, 0.5], [60, 0.26], [90, 1.813], [120, 0.36], [180, 0.4], [240, 0.36], [270, 1.813], [300, 0.26]],
+    "at": [-1.0, -0.8],
+    "rings": [[0.03, 0.05, 0.25, 0.38, 0.06], [0.08, 0.1, 0.45, 0.72, 0.14],
+              [0.13, 0.13, 0.57, 0.87, 0.2], [0.17, 0.15, 0.62, 0.92, 0.24]],
+    "frame": [0.03, 0.03],
+    "open": 0.3
+  },
+  "paint": {
+    "body": "0xE6A8", "deck": "0xCE27", "duct": "0x4208", "rotor": "0xD69A",
+    "glass": "glass", "frame": "0x2945", "seat": "0x2104", "metal": "0xAD55",
+    "trim": "0x39C7", "light": "0xFFFA", "tail": "0xE8A3", "driver": "0x3A8E"
+  },
+  "start": [2.4, 2.9, 219]
+}

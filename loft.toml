@@ -126,6 +126,16 @@ hex_body = ">=0.3"
 hex_terrain = { path = "lib/hex_terrain", version = ">=0.1.11" }  # loft develop: was ">=0.1.9"
 hex_ground = "^0.1.8"
 
+# Plan 35 V1 — the hoverbike's builder: walls, slabs and roofs laid as faces,
+# and the driver read from a glb file and posed.
+hex_edge = ">=0.2.14"
+hex_draw = ">=0.1.16"
+hex_roof = ">=0.1.15"
+glb = ">=0.1.12"
+
+# Plan 35 W3a — the 24 directions a wall runs in, for the cliffs.
+hex_shape = ">=0.1.13"
+
 # Plan 35 L4 — riding: a body among walls, sliding, stepping up and easing
 # into a gap.
 hex_walk = ">=0.1.4"

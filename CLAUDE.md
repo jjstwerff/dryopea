@@ -66,7 +66,7 @@ building on what it shipped; [`docs/STATUS.md`](docs/STATUS.md) is the one-line-
 
 | gate | command | today |
 |---|---|---|
-| tests | `scripts/test.sh` | **1886 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 158 files |
+| tests | `scripts/test.sh` | **1895 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 160 files |
 | scenarios | `scripts/validate.sh` | **79 scripts, 1395 measurements**, ~20 s |
 | drawn pixels | `scripts/validate_gl.sh` | **3 fixtures, 55 measurements** (needs xvfb) |
 | decision tags | `scripts/tags.sh` — inside `test.sh` | every `@X`/`@M` citation resolves ([`docs/DECISIONS.md`](docs/DECISIONS.md)) |
@@ -418,6 +418,9 @@ source of truth and the listing is a navigational summary of it.
 | `land.loft` | **A SEEDED WORLD, and the tiles of it round the vehicle** |
 | `ride.loft` | **THE RIDER: a smooth place and heading over the hexes** |
 | `land_view.loft` | **the seeded world, DRAWN: sun, haze, far land, sea** |
+| `cliff.loft` | **cliffs as straight walls in 24 directions** |
+| `model.loft` / `model_gl.loft` / `model_view.loft` | **a model in its own colours on a rig, drawn; and who is drawn as one** |
+| `hoverbike.loft` | **the vehicle, built from `assets/models/hoverbike.json`** |
 | `helper.loft` | the NPC crew |
 | `carry.loft` | one record per carryable thing, with an `owner` |
 | `part.loft` | **what an entity IS** |

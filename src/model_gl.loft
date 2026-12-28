@@ -1,0 +1,114 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// model_gl.loft — A MODEL, DRAWN: its own colours, one light, and glass.
+//
+// A model goes to the GPU once.  Every drawing of it names where it stands and
+// its pose, so ten crew members are ten sets of matrices over one upload.
+//
+// The GL gate does not come through here: it tells classes apart by one exact
+// colour each, and light gives a face another one.
+
+use graphics::*;
+use mesh3d::*;
+use ground_gl::*;
+use model::*;
+
+const MODEL_VERT: text = `
+#version 330 core
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec3 aNormal;
+layout (location = 2) in vec4 aColor;
+uniform mat4 uVP;
+uniform mat4 uModel;
+out vec3 vNormal;
+flat out vec4 vColor;
+void main() {{
+    vNormal = mat3(uModel) * aNormal;
+    vColor = aColor;
+    gl_Position = uVP * uModel * vec4(aPos, 1.0);
+}}
+`;
+
+// Lit as the house review lights it, by the sun that stands over the land.
+const MODEL_FRAG: text = `
+#version 330 core
+in vec3 vNormal;
+flat in vec4 vColor;
+uniform vec3 uTint;
+out vec4 FragColor;
+void main() {{
+    float sun = max(dot(normalize(vNormal), normalize(vec3(-0.45, 0.35, 0.8))), 0.0);
+    float lit = vColor.a < 1.0 ? 1.0 : 0.62 + 0.38 * sun;
+    FragColor = vec4(vColor.rgb * uTint * lit, vColor.a);
+}}
+`;
+
+pub struct ModelGl {
+  program: Shader?,
+  pub model: Model,
+  solid:   vector<GroupMeshes>,       // by bone
+  clear:   vector<GroupMeshes>,
+}
+
+// One drawing of a model: where it stands, how it is posed, and what its
+// colours are multiplied by.
+pub struct ModelAt {
+  pub at:   Mat4,
+  pub pose: vector<float>,
+  pub tint: Vec3,
+}
+
+pub fn model_gl_new(w: Window, md: const Model) -> ModelGl {
+  mgn = ModelGl { program: w.shader(MODEL_VERT, MODEL_FRAG), model: md, solid: [], clear: [] };
+  for mgn_b in 0..len(md.md_solid) {
+    mgn.solid += [model_group(w, md.md_solid[mgn_b]!)];
+    mgn.clear += [model_group(w, md.md_clear[mgn_b]!)];
+  }
+  mgn
+}
+
+fn model_group(w: Window, verts: const vector<single>) -> GroupMeshes {
+  mgg = group_meshes(MODEL_STRIDE, GL_MODE_TRIANGLES);
+  if len(verts) > 0 { mgg.upsert(w, 0, verts, 0.0f, 0.0f, 0.0f, 0.0f); }
+  mgg
+}
+
+pub fn model_gl_ready(mg: const ModelGl) -> boolean { mg.program != null && len(mg.solid) > 0 }
+
+// Draw the model at each of `places`: everything solid, then the glass over it.
+pub fn model_gl_draw(w: Window, mg: ModelGl, vp: const Mat4, places: const vector<ModelAt>) {
+  if mg.program == null || len(places) == 0 { return; }
+  mgd_sh = &mg.program!;
+  w.enable(GL_CAP_DEPTH_TEST);
+  w.enable(GL_CAP_CULL_FACE);
+  w.cull(GL_CULL_BACK);
+  mgd_sh.set_mat4("uVP", vp.m);
+  model_gl_pass(w, mg, mgd_sh, mg.solid, places);
+  w.enable(GL_BLEND);
+  w.blend(BLEND_SRC_ALPHA, BLEND_ONE_MINUS_SRC_ALPHA);
+  w.depth_write(false);
+  // A cap is seen from inside too.
+  w.disable(GL_CAP_CULL_FACE);
+  model_gl_pass(w, mg, mgd_sh, mg.clear, places);
+  w.enable(GL_CAP_CULL_FACE);
+  w.depth_write(true);
+  w.disable(GL_BLEND);
+}
+
+fn model_gl_pass(w: Window, mg: const ModelGl, shader: Shader, sets: const vector<GroupMeshes>, places: const vector<ModelAt>) {
+  for mgp_p in places {
+    shader.set_vec3("uTint", mgp_p.tint.x, mgp_p.tint.y, mgp_p.tint.z);
+    for mgp_b in 0..len(sets) {
+      if sets[mgp_b]!.count() == 0 { continue; }
+      shader.set_mat4("uModel", mat4_mul(mgp_p.at, model_bone(mg.model, mgp_p.pose, mgp_b)).m);
+      sets[mgp_b]!.draw_all(w, shader);
+    }
+  }
+}
+
+pub fn model_gl_destroy(mg: ModelGl) {
+  mg.solid = [];
+  mg.clear = [];
+  mg.program = null;
+}

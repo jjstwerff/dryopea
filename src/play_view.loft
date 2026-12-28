@@ -75,6 +75,8 @@ use ground_mesh;
 use ground_gl::*;
 use entity_view;
 use entity_gl::*;
+use model_gl::*;
+use model_view::*;
 use editor_view::*;
 use hud::*;
 use wallet;
@@ -377,13 +379,14 @@ pub fn play_view_sync(win: Window, w: MeshWatch, gg: GroundGl, eg: EntityGl,
 // winding it never thought about, draws an empty window.  ⚠ A player
 // toggling P would see it and a gate never would, because the gate
 // draws one frame and exits.
-pub fn play_view_draw(win: Window, gg: GroundGl, eg: EntityGl,
-                      ps: const PlayState, painter: Painter,
+pub fn play_view_draw(win: Window, gg: GroundGl, eg: EntityGl, bike: ModelGl,
+                      ps: const PlayState, pw: PaintedWorld, pal: vector<GroundType>, painter: Painter,
                       w: integer, h: integer) {
     pvd_vp = camera_view_projection(ps.cam.cam, ((w as float) / (h as float)) ?? 1.0);
     win.clear(PLAY_SKY);
     ground_gl_draw(win, gg, pvd_vp);
-    entity_gl_draw(win, eg, pvd_vp);
+    entity_gl_draw(win, eg, pvd_vp, true);
+    model_gl_draw(win, bike, pvd_vp, hover_units(ps, pal, pw, bike.model));
     win.disable(GL_CAP_DEPTH_TEST);
     win.disable(GL_CAP_CULL_FACE);
 

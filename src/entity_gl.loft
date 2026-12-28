@@ -172,9 +172,8 @@ pub fn entity_gl_upload(w: Window, eg: EntityGl, ps: PartSet, pal: vector<Ground
 //
 // Example: @DRY-062
 //
-// `ridden` is the player's own matrix when it is not where its hex is
-// (`ride.loft`); left out, the player is drawn like everything else.
-pub fn entity_gl_draw(w: Window, eg: EntityGl, vp: const Mat4, ridden: const Mat4? = null) {
+// `modelled` leaves out the classes `model_view.loft` draws.
+pub fn entity_gl_draw(w: Window, eg: EntityGl, vp: const Mat4, modelled: boolean = false) {
     if len(eg.sets) == 0 { return; }
     if eg.program == null { return; }
     egd_sh = &eg.program!;
@@ -188,12 +187,9 @@ pub fn entity_gl_draw(w: Window, eg: EntityGl, vp: const Mat4, ridden: const Mat
     for egd_i in 0..len(eg.sets) {
         egd_set = &eg.sets[egd_i];
         if egd_set == null { continue; }
-        if egd_set.count() == 0 { continue; }
+        if egd_set.count() == 0 || modelled && (egd_i == KIND_VEHICLE || egd_i == ENT_CREW) { continue; }
         egd_c = entity_colour_rgb(egd_i);
         egd_sh.set_vec3(GROUND_GL_U_COLOR, egd_c.0, egd_c.1, egd_c.2);
-        if ridden != null {
-            egd_sh.set_mat4(GROUND_GL_U_VP, if egd_i == KIND_VEHICLE { ridden.m } else { vp.m });
-        }
         egd_set.draw_all(w, egd_sh);
     }
 }

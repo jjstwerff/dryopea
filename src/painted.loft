@@ -65,6 +65,36 @@ pub struct LandTile {
     pub cx:     integer,
     pub cy:     integer,
     pub ground: hex_ground::Ground,
+    pub cliffs: hash<CliffCorner[k, m]> = [],   // the corners `cliff.loft` moved
+}
+
+// How far a corner on a cliff is drawn from where the grid has it, in metres
+// of the camera's frame.
+pub struct CliffCorner {
+    pub k: integer,
+    pub m: integer,
+    pub dx: float,
+    pub dy: float,
+}
+
+// One name for corner `i` of a hex, whichever of its three hexes asks.
+pub fn corner_key(q: integer, r: integer, i: integer) -> (integer, integer) {
+    ck_p = lat_corner_metres(Hex { q: q, r: r }, i);
+    (round(ck_p.0 / (LAT_METRES_PER_UNIT * 0.8660254037844386)) as integer? ?? 0,
+     round(-ck_p.1 / (LAT_METRES_PER_UNIT * 0.5)) as integer? ?? 0)
+}
+
+// How far corner `i` of (q, r) is moved, `a` and `b` being its other hexes:
+// each corner is with the tile of one of the three.
+pub fn corner_moved(w: const PaintedWorld, q: integer, r: integer, i: integer, a: const Hex, b: const Hex) -> (float, float) {
+    cm_k = corner_key(q, r, i);
+    for cm_h in [Hex { q: q, r: r }, a, b] {
+        cm_t = gridmesh::chunk_of(cm_h.q, cm_h.r, LAND_TILE_SHIFT).ck;
+        if w.tiles[cm_t] == null { continue; }
+        cm_c = w.tiles[cm_t]!.cliffs[cm_k.0, cm_k.1];
+        if cm_c != null { return (cm_c.dx, cm_c.dy); }
+    }
+    (0.0, 0.0)
 }
 
 pub const LAND_TILE_SHIFT: integer = 5;

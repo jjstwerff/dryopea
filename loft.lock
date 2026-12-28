@@ -185,3 +185,11 @@ url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_walk-v
 sha256 = "392f73bf80949500f852d21ebb9bf2463ba4f49e5cb8ddda9e9058fd938af1e5"
 source = "registry"
 deps = ["hex_body", "hex_edge"]
+
+[[package]]
+name = "hex_shape"
+version = "0.1.13"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_shape-v0.1.13/hex_shape-0.1.13.tar.gz"
+sha256 = "1dc4a3e8397710bd141f85cc4bc00f7596582a3ebe7696f2201d7c4fb421a8f9"
+source = "registry"
+deps = ["hex_field", "hex_form", "hex_grid"]

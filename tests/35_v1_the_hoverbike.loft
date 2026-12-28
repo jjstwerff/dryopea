@@ -1,0 +1,88 @@
+#cwd
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 V1 and V2 — the hoverbike of tile-world-game, built from its own
+// file, and drawn through a model that a tower or a robot can be too.
+
+use model::*;
+use model_view::*;
+use hoverbike::*;
+use catalogue::*;
+use part::*;
+use mesh3d::*;
+use hex_body::*;
+
+fn bike(scale: float) -> Model { hoverbike(file(BIKE_FILE).content() ?? "", scale) }
+
+#test
+fn test_the_bike_is_built_whole() {
+  tb = bike(1.0);
+  assert(tb.md_name == "hoverbike", tb.md_name);
+  assert(rig_count(tb.md_rig) == HOVER_BONE_ROTOR_0 + HOVER_ROTORS, "its body, its cap and its rotors");
+  for tb_b in 0..rig_count(tb.md_rig) { assert(len(tb.md_solid[tb_b]!) > 0, "bone {tb_b} has something on it"); }
+  assert(len(tb.md_clear[HOVER_BONE_CANOPY]!) > 0, "the cap is of glass");
+  tb_x = model_box(tb, hover_pose(tb, false, 0.0));
+  // VEHICLE.md: 2.90 m wide, 3.28 m long, and the cap 0.92 m over a deck at 0.44.
+  assert(abs(tb_x.1.x - tb_x.0.x - 2.90) < 0.03, "wide {tb_x.1.x - tb_x.0.x}");
+  assert(abs(tb_x.1.y - tb_x.0.y - 3.28) < 0.05, "long {tb_x.1.y - tb_x.0.y}");
+  assert(abs(tb_x.1.z - 1.36) < 0.05 && abs(tb_x.0.z) < 0.02, "from {tb_x.0.z} to {tb_x.1.z}");
+  // As wide as the game's vehicle.
+  tb_s = bike(BIKE_SCALE);
+  tb_y = model_box(tb_s, hover_pose(tb_s, false, 0.0));
+  tb_w = part_size(cat_hover_unit());
+  assert(abs(tb_y.1.x - tb_y.0.x - tb_w.0) < 0.03, "{tb_y.1.x - tb_y.0.x} against {tb_w.0}");
+}
+
+#test
+fn test_its_cap_opens_and_its_rotors_stay_in_their_ducts() {
+  tc = bike(1.0);
+  tc_shut = model_box(tc, hover_pose(tc, false, 0.0));
+  tc_open = model_box(tc, hover_pose(tc, true, 0.0));
+  assert(tc_open.1.z > tc_shut.1.z + 0.5, "the cap swings up: {tc_shut.1.z} to {tc_open.1.z}");
+  // Front right, front left, back right, back left: the order the poses speak.
+  tc_mid = [(0.38, 1.42, 0.30), (-0.38, 1.42, 0.30), (0.92, -0.95, 0.45), (-0.92, -0.95, 0.45)];
+  for tc_ph in [0.0, 0.13, 0.4] {
+    tc_p = hover_pose(tc, false, tc_ph);
+    for tc_k in 0..HOVER_ROTORS {
+      tc_m = model_bone(tc, tc_p, HOVER_BONE_ROTOR_0 + tc_k);
+      tc_v = &tc.md_solid[HOVER_BONE_ROTOR_0 + tc_k]!;
+      tc_c = tc_mid[tc_k]!;
+      for tc_i in 0..(len(tc_v) / MODEL_STRIDE)? {
+        tc_o = tc_i * MODEL_STRIDE;
+        tc_q = mat4_transform(tc_m, vec3(tc_v[tc_o]? as float, tc_v[tc_o + 1]? as float, tc_v[tc_o + 2]? as float));
+        tc_d = sqrt((tc_q.x - tc_c.0) * (tc_q.x - tc_c.0) + (tc_q.y - tc_c.1) * (tc_q.y - tc_c.1))?;
+        assert(tc_d < tc_c.2, "rotor {tc_k} at {tc_ph}: {tc_d} from its middle");
+      }
+    }
+  }
+}
+
+// What is seen is the front of every triangle: one that turns away from the
+// light it is lit by is not drawn at all.
+#test
+fn test_every_triangle_turns_the_way_it_faces() {
+  for tw_m in [bike(1.0), model_of_part(cat_tower_base(), 0x808080), model_of_part(cat_tower_top(), 0x808080), model_of_part(cat_robot(), 0x808080)] {
+    tw_n = 0;
+    for tw_b in 0..len(tw_m.md_solid) {
+      for tw_v in [tw_m.md_solid[tw_b]!, tw_m.md_clear[tw_b]!] {
+        for tw_t in 0..(len(tw_v) / (3 * MODEL_STRIDE))? {
+          tw_c = [for tw_k in 0..3 { vec3(tw_v[(tw_t * 3 + tw_k) * MODEL_STRIDE]? as float, tw_v[(tw_t * 3 + tw_k) * MODEL_STRIDE + 1]? as float,
+                                          tw_v[(tw_t * 3 + tw_k) * MODEL_STRIDE + 2]? as float) }];
+          tw_o = tw_t * 3 * MODEL_STRIDE;
+          tw_f = cross(sub3(tw_c[1]!, tw_c[0]!), sub3(tw_c[2]!, tw_c[0]!));
+          assert(dot3(tw_f, vec3(tw_v[tw_o + 3]? as float, tw_v[tw_o + 4]? as float, tw_v[tw_o + 5]? as float)) > 0.0,
+                 "{tw_m.md_name}, bone {tw_b}, triangle {tw_t}");
+          tw_n += 1;
+        }
+      }
+    }
+    assert(tw_n >= 12, "{tw_m.md_name} has {tw_n} triangles");
+  }
+}
+
+#test
+fn test_a_file_it_cannot_build_says_why() {
+  assert(model_empty(hoverbike("[]", 1.0)), "nothing is drawn of it");
+  assert(hoverbike("[]", 1.0).md_name.contains("not a JSON object"), "and its name says why");
+}

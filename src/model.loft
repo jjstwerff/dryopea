@@ -1,0 +1,148 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// model.loft — A MODEL: painted triangles on the bones of a rig.
+//
+// What anything that stands or moves in the world can be drawn as — the
+// player's bike and the crew's, a tower, its head, a robot.  `model_gl.loft`
+// draws one; what it is made from does not matter there:
+//
+//   * `model_quads` takes faces laid by the hex libraries (`hoverbike.loft`);
+//   * `model_of_part` takes a part of `catalogue.loft`, box by box.
+//
+// A bone's triangles lie in that bone's own frame, so they never change: a
+// pose (one value a bone, in turns, as `pose.loft` makes them) only gives each
+// bone another matrix.  A model is uploaded once, however often it is drawn.
+
+use hex_body::*;
+use hex_edge;
+use mesh3d::*;
+use part::*;
+use part_mesh::*;
+
+// Position, normal, colour: ten floats a corner.
+pub const MODEL_STRIDE: integer = 10;
+// Clear, a little pale: 0xAARRGGBB.
+pub const MODEL_GLASS:  integer = 0x50dcebf0;
+
+pub struct Model {
+  pub md_name:  text,
+  pub md_rig:   Rig,
+  pub md_solid: vector<vector<single>>,     // by bone
+  pub md_clear: vector<vector<single>>,     // by bone: what is seen through, drawn last
+}
+
+pub fn model_new(name: text, rig: const Rig) -> Model {
+  mn = Model { md_name: name, md_rig: rig, md_solid: [], md_clear: [] };
+  for _ in 0..rig_count(rig) {
+    mn.md_solid += [[] as vector<single>];
+    mn.md_clear += [[] as vector<single>];
+  }
+  mn
+}
+
+// Whether there is nothing in it to draw.
+pub fn model_empty(md: const Model) -> boolean {
+  me_n = 0;
+  for me_v in md.md_solid { me_n += len(me_v); }
+  for me_w in md.md_clear { me_n += len(me_w); }
+  me_n == 0
+}
+
+// Add faces to a bone, `paint` giving each material its colour.  `from` is
+// where the bone's joint stands in the axes the faces were laid in.
+pub fn model_quads(md: Model, bone: integer, q: const hex_edge::Quads, paint: const vector<integer>,
+                   from: (float, float, float)) {
+  for mq_i in 0..q.qd_n {
+    mq_p = [for mq_c in 0..4 { vec3(q.qd_xyz[mq_i * 12 + mq_c * 3]? - from.0,
+                                    q.qd_xyz[mq_i * 12 + mq_c * 3 + 1]? - from.1,
+                                    q.qd_xyz[mq_i * 12 + mq_c * 3 + 2]? - from.2) }];
+    // Newell's sum: a triangle is a quad with a corner given twice, anywhere.
+    mq_n = vec3(0.0, 0.0, 0.0);
+    for mq_k in 0..4 {
+      mq_a = mq_p[mq_k]!;
+      mq_b = mq_p[(mq_k + 1) % 4]!;
+      mq_n.x += (mq_a.y - mq_b.y) * (mq_a.z + mq_b.z);
+      mq_n.y += (mq_a.z - mq_b.z) * (mq_a.x + mq_b.x);
+      mq_n.z += (mq_a.x - mq_b.x) * (mq_a.y + mq_b.y);
+    }
+    if length3(mq_n) < 0.0000000001 { continue; }
+    mq_n = normalize3(mq_n);
+    mq_col = paint[q.qd_mat[mq_i]?] ?? 0xffff00ff;
+    for mq_t in [(0, 1, 2), (0, 2, 3)] {
+      mq_f = [mq_p[mq_t.0]!, mq_p[mq_t.1]!, mq_p[mq_t.2]!];
+      if length3(cross(sub3(mq_f[1]!, mq_f[0]!), sub3(mq_f[2]!, mq_f[0]!))) < 0.0000000001 { continue; }
+      model_triangle(md, bone, mq_f, mq_n, mq_col);
+    }
+  }
+}
+
+fn model_triangle(md: Model, bone: integer, at: const vector<Vec3>, normal: const Vec3, colour: integer) {
+  if (colour >> 24) & 255 == 255 {
+    mt_s = &md.md_solid[bone]!;
+    for mt_p in at { model_corner(mt_s, mt_p, normal, colour); }
+  } else {
+    mt_c = &md.md_clear[bone]!;
+    for mt_q in at { model_corner(mt_c, mt_q, normal, colour); }
+  }
+}
+
+fn model_corner(out: vector<single>, p: const Vec3, n: const Vec3, colour: integer) {
+  out += [p.x as single, p.y as single, p.z as single, n.x as single, n.y as single, n.z as single];
+  for mc_s in [16, 8, 0, 24] { out += [(((colour >> mc_s) & 255) as float / 255.0)? as single]; }
+}
+
+// A part of the catalogue as a model, all of it in one colour, 0xRRGGBB.
+pub fn model_of_part(p: Part, colour: integer) -> Model {
+  mp = model_new(p.pt_name, p.pt_rig);
+  for mp_b in 0..rig_count(p.pt_rig) {
+    mp_m = mesh(p.pt_name);
+    _ = part_emit_bone(mp_m, p, mp_b);
+    mp_out = &mp.md_solid[mp_b]!;
+    for mp_t in mp_m.triangles { for mp_i in [mp_t.a, mp_t.b, mp_t.c] {
+      mp_v = mp_m.vertices[mp_i]!;
+      model_corner(mp_out, mp_v.pos, mp_v.normal, 0xff000000 | colour);
+    } }
+  }
+  mp
+}
+
+// The matrix of a model standing at a place, turned anticlockwise from north.
+pub fn model_stand(x: float, y: float, z: float, turns: float) -> Mat4 {
+  st_a = turns * PART_TAU;
+  st = mat4_translate(x, y, z);
+  st.m[0] = cos(st_a);
+  st.m[1] = sin(st_a);
+  st.m[4] = -sin(st_a);
+  st.m[5] = cos(st_a);
+  st
+}
+
+// Where a bone's triangles go at a pose, in the model's own axes.
+pub fn model_bone(md: const Model, pose: const vector<float>, bone: integer) -> Mat4 {
+  mb_f = rig_world_frame3(md.md_rig, pose, bone);
+  mb = mat4_identity();
+  mb.m = [mb_f.fr_00, mb_f.fr_10, mb_f.fr_20, 0.0,
+          mb_f.fr_01, mb_f.fr_11, mb_f.fr_21, 0.0,
+          mb_f.fr_02, mb_f.fr_12, mb_f.fr_22, 0.0,
+          mb_f.fr_x,  mb_f.fr_y,  mb_f.fr_z,  1.0];
+  mb
+}
+
+// The smallest and the largest corner of a model at a pose.
+pub fn model_box(md: const Model, pose: const vector<float>) -> (Vec3, Vec3) {
+  bx_lo = vec3(1000000.0, 1000000.0, 1000000.0);
+  bx_hi = vec3(-1000000.0, -1000000.0, -1000000.0);
+  for bx_b in 0..len(md.md_solid) {
+    bx_m = model_bone(md, pose, bx_b);
+    for bx_set in [md.md_solid[bx_b]!, md.md_clear[bx_b]!] {
+      for bx_i in 0..(len(bx_set) / MODEL_STRIDE)? {
+        bx_o = bx_i * MODEL_STRIDE;
+        bx_p = mat4_transform(bx_m, vec3(bx_set[bx_o]? as float, bx_set[bx_o + 1]? as float, bx_set[bx_o + 2]? as float));
+        bx_lo = vec3(min(bx_lo.x, bx_p.x), min(bx_lo.y, bx_p.y), min(bx_lo.z, bx_p.z));
+        bx_hi = vec3(max(bx_hi.x, bx_p.x), max(bx_hi.y, bx_p.y), max(bx_hi.z, bx_p.z));
+      }
+    }
+  }
+  (bx_lo, bx_hi)
+}

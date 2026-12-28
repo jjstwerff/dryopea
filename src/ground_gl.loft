@@ -131,8 +131,13 @@ pub const GROUND_GL_U_VP:    text = "uVP";
 pub const GROUND_GL_U_COLOR: text = "uColor";
 
 // The GPU-side ground: the program, and one upload cache per kind.
+// With the four shares of `ground_mesh.loft` § What the ground is made of:
+// `graphics` puts what follows the normal at location 2, as four floats.
+pub const GROUND_GL_MIXED: integer = 10;
+
 pub struct GroundGl {
     program: Shader?,
+    mixed:   boolean,
     pub sets:    vector<GroupMeshes>,
 }
 
@@ -140,13 +145,14 @@ pub struct GroundGl {
 //
 // ⚠ `program` is null when the link failed, and every draw is then a quiet
 // no-op — `ground_gl_ready` is what a caller asks instead of assuming.
-pub fn ground_gl_new(w: Window, kinds: integer) -> GroundGl {
+pub fn ground_gl_new(w: Window, kinds: integer, mixed: boolean = false) -> GroundGl {
     ggn = GroundGl {
         program: w.shader(GROUND_GL_VERT, GROUND_GL_FRAG),
+        mixed:   mixed,
         sets:    [],
     };
     for _ in 0..kinds {
-        ggn.sets += [group_meshes(GROUND_GL_STRIDE, GL_MODE_TRIANGLES)];
+        ggn.sets += [group_meshes(if mixed { GROUND_GL_MIXED } else { GROUND_GL_STRIDE }, GL_MODE_TRIANGLES)];
     }
     ggn
 }
@@ -219,10 +225,18 @@ fn ground_gl_bounds(cx: integer, cy: integer) -> (float, float, float, float) {
 // and in `ground_chunk_kinds`, which the gate also calls.
 pub fn ground_gl_bake(pal: vector<GroundType>, pw: PaintedWorld,
                       hl: const HeightLayer, cx: integer, cy: integer,
-                      kind: integer) -> vector<single> {
+                      kind: integer, mixed: boolean = false) -> vector<single> {
     ggb_m = mesh("ground");
-    ground_chunk_mesh(ggb_m, pal, pw, hl, cx, cy, kind);
-    mesh_to_floats(ggb_m)
+    ground_chunk_mesh(ggb_m, pal, pw, hl, cx, cy, kind, mixed);
+    if !mixed { return mesh_to_floats(ggb_m); }
+    ggb_out: vector<single> = [];
+    for ggb_t in ggb_m.triangles { for ggb_i in [ggb_t.a, ggb_t.b, ggb_t.c] {
+        ggb_v = ggb_m.vertices[ggb_i]!;
+        ggb_out += [ggb_v.pos.x as single, ggb_v.pos.y as single, ggb_v.pos.z as single,
+                    ggb_v.normal.x as single, ggb_v.normal.y as single, ggb_v.normal.z as single];
+        for ggb_s in 0..MIX_KINDS { ggb_out += [mix_share(ggb_v.uv.x, ggb_v.uv.y, ggb_s) as single]; }
+    } }
+    ggb_out
 }
 
 // Re-mesh and re-upload exactly these tiles.
@@ -265,7 +279,7 @@ pub fn ground_gl_upload_chunks(w: Window, gg: GroundGl, pal: vector<GroundType>,
             }
 
             ggu_set.upsert(w, ggu_k.ck,
-                           ground_gl_bake(pal, pw, hl, ggu_k.cx, ggu_k.cy, ggu_i),
+                           ground_gl_bake(pal, pw, hl, ggu_k.cx, ggu_k.cy, ggu_i, gg.mixed),
                            ggu_b.0 as single, ggu_b.1 as single,
                            ggu_b.2 as single, ggu_b.3 as single);
         }

@@ -1,0 +1,73 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// model_view.loft — WHO is drawn as a model, where, and how it is posed.
+//
+// The hover units for now: the player's and the crew's, one bike in two
+// tints.  A class that gets a model of its own gets a function here answering
+// its `ModelAt`s, and leaves `entity_gl_draw` through its `modelled`.
+
+use mesh3d::*;
+use lattice::*;
+use palette::*;
+use painted::*;
+use passable::*;
+use occupancy::*;
+use carry::*;
+use vehicle::*;
+use spawn::*;
+use play::*;
+use ride::*;
+use hex_body::*;
+use catalogue::*;
+use pose::*;
+use entity_view::*;
+use render_camera::*;
+use model::*;
+use model_gl::*;
+
+// How far the skids clear the ground.
+pub const HOVER_CLEAR: float = 0.15;
+
+// Simulated time as far as this frame has come, so rotors turn between ticks.
+fn view_units(ps: const PlayState) -> integer {
+  ps.ticks * TICK_STEP_UNITS + round(play_alpha(ps) * (TICK_STEP_UNITS as float)) as integer
+}
+
+// The joints of a hover unit's model: its cap open while it carries, its
+// rotors turning in counter-rotating pairs.
+pub fn hover_pose(md: const Model, open: boolean, phase: float) -> vector<float> {
+  hp = [for _ in 0..rig_count(md.md_rig) { 0.0 }];
+  if open { hp[HOVER_BONE_CANOPY] = rig_joint(md.md_rig, HOVER_BONE_CANOPY).jt_hi; }
+  for hp_k in 0..HOVER_ROTORS { hp[HOVER_BONE_ROTOR_0 + hp_k] = if hp_k == 0 || hp_k == 3 { phase } else { 1.0 - phase }; }
+  hp
+}
+
+// Every hover unit there is to draw.
+pub fn hover_units(ps: const PlayState, pal: vector<GroundType>, pw: PaintedWorld, md: const Model) -> vector<ModelAt> {
+  hu: vector<ModelAt> = [];
+  hu_t = view_units(ps);
+  if vehicle_present(ps.wave.player) {
+    hu_v = &ps.wave.player;
+    // Boosting lifts it by as much as it can then climb.
+    hu_up = HOVER_CLEAR + entity_hover_metres(hu_v) - VEHICLE_CLIMB_METRES;
+    hu_at = if ps.rider.on {
+      model_stand(ps.rider.x, ps.rider.y, ps.rider.z + hu_up, (ps.rider.heading - 90.0) / 360.0)
+    } else { hover_stand(pal, pw, ps, Hex { q: hu_v.q, r: hu_v.r }, Hex { q: hu_v.to_q, r: hu_v.to_r }, hu_up) };
+    hu += [ModelAt { at: hu_at, tint: vec3(1.0, 1.0, 1.0),
+                     pose: hover_pose(md, cargo_carrying(ps.wave.cargo, BLOCKER_PLAYER), rotor_phase(hu_v, hu_t)) }];
+  }
+  for hu_h in ps.wave.crew {
+    if !hu_h.alive { continue; }
+    hu += [ModelAt { at: hover_stand(pal, pw, ps, Hex { q: hu_h.q, r: hu_h.r }, Hex { q: hu_h.to_q, r: hu_h.to_r }, HOVER_CLEAR),
+                     tint: vec3(0.62, 0.72, 0.80),
+                     pose: hover_pose(md, cargo_carrying(ps.wave.cargo, BLOCKER_CREW + hu_h#index),
+                                      rotor_phase_at(ROTOR_IDLE_TURNS_PER_S, hu_t)) }];
+  }
+  hu
+}
+
+fn hover_stand(pal: vector<GroundType>, pw: PaintedWorld, ps: const PlayState, here: const Hex, to: const Hex, up: float) -> Mat4 {
+  hs = lat_to_world(here, hex_height(pal, pw, ps.wave.heights, here.q, here.r) + up);
+  model_stand(hs.x, hs.y, hs.z, entity_yaw(here, to))
+}

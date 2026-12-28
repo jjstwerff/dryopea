@@ -593,5 +593,7 @@ vehicle, so riding does not hitch and what is built stays; `hex_walk` moves the
 vehicle, which has a width.  A world is not read back when it is opened again.
 Since 2026-12-28 `hex_terrain::terrain_world` makes the world: joined continents from
 `examples/world.json`, mountains cut by streams, green, rock and snow (`@X386`).
+The vehicle is tile-world-game's hoverbike, drawn by its own code (`@X388`); cliffs are straight
+walls in 24 directions (`@X389`), and one ground runs into the next instead of ending on a hexagon.
 
-Gates **1886 green / 158 files**, **79 scripts / 1395 measurements**.
+Gates **1895 green / 160 files**, **79 scripts / 1395 measurements**.

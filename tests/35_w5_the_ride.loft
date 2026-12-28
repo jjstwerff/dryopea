@@ -17,6 +17,7 @@ use palette::*;
 use passable::*;
 use play::*;
 use render_camera::*;
+use ground_mesh::*;
 use ride::*;
 use scramble::*;
 use vehicle::*;
@@ -90,6 +91,14 @@ fn test_opening_a_world_lands_on_dry_ground_ready_to_ride() {
         assert(play_mode(to_p) && to_p.rider.on && vehicle_present(to_v), "playing, in the seat");
         to_k = lookup_painted(to_s.pw, to_v.q, to_v.r) as integer;
         assert(to_k > 1, "on dry ground: kind {to_k}");
+        // Half a second went by, once, in making three tiles for the first hexes driven.
+        to_n = len(to_s.pw.tiles);
+        for to_i in 0..6 {
+            to_h = Hex { q: to_v.q, r: to_v.r };
+            for _ in 0..10 { to_h = lat_neighbour(to_h, to_i); }
+            land_lay(to_w, to_s.pw, to_h);
+            assert(len(to_s.pw.tiles) == to_n, "land for the first ten hexes towards {to_i} is there before play");
+        }
         ride(to_s, to_p, 900, false, false);
         assert(!scramble_gone(to_p.wave.scramble), "looking round for 15 s does not leave the planet");
         to_x = to_p.rider.x; to_y = to_p.rider.y;
@@ -192,14 +201,52 @@ fn test_the_drawn_vehicle_faces_where_it_goes() {
 fn test_the_far_land_faces_up() {
     tf_pal = load_palette(PALETTE);
     tf_w = land_new(1, tf_pal, CELLS, CELLS);
-    tf_v = far_bake(tf_w, land_start(tf_w), len(tf_pal), 12);
-    tf_up = 0; tf_down = 0; tf_kinds = 0;
+    for tf_r in [ring_far(12), ring_middle()] {
+    tf_v = ring_bake(tf_r, tf_w, land_start(tf_w));
+    tf_up = 0; tf_down = 0; tf_kinds = [0, 0, 0, 0];
     for tf_k in tf_v {
-        if len(tf_k) > 0 { tf_kinds += 1; }
-        for tf_i in 0..(len(tf_k) / 6)? {
-            if (tf_k[tf_i * 6 + 5] ?? 0.0f) > 0.0f { tf_up += 1; } else { tf_down += 1; }
+        for tf_i in 0..(len(tf_k) / 10)? {
+            if (tf_k[tf_i * 10 + 5] ?? 0.0f) > 0.0f { tf_up += 1; } else { tf_down += 1; }
+            for tf_s in 0..4 { if (tf_k[tf_i * 10 + 6 + tf_s] ?? 0.0f) == 1.0f { tf_kinds[tf_s] += 1; } }
         }
     }
     assert(tf_up > 2000 && tf_down == 0, "{tf_up} corners face up, {tf_down} do not");
-    assert(tf_kinds >= 3, "of {tf_kinds} kinds");
+    assert(len([for tf_x in tf_kinds if tf_x > 0 { tf_x }]) >= 2, "of several grounds: {tf_kinds}");
+    }
+}
+
+// The camera of a rider sees the bike, on a slope and under a cliff too.
+#test
+fn test_the_camera_looks_over_the_land_at_the_rider() {
+    tc_pal = load_palette("examples/palette.json");
+    tc_w = land_new(1, tc_pal);
+    tc_hl = height_layer_empty();
+    tc_hid = 0; tc_n = 0;
+    for tc_at in [Hex { q: 6148, r: -2962 }, Hex { q: 5966, r: -2957 }] {
+        tc_pw = painted_empty();
+        _ = land_lay(tc_w, tc_pw, tc_at, 12);
+        for tc_k in 0..12 {
+            tc_h = Hex { q: tc_at.q + tc_k % 4 * 3, r: tc_at.r + tc_k % 3 * 3 };
+            for tc_d in 0..6 {
+                tc_p = lat_to_world(tc_h, 0.0);
+                tc_z = ground_surface_at(tc_pal, tc_pw, tc_hl, tc_h.q, tc_h.r, tc_p.x, tc_p.y);
+                tc_c = camera_rig_new();
+                tc_c.boom = 7.5; tc_c.low = 16.0;
+                for _ in 0..3 { camera_rig_ride(tc_c, tc_p.x, tc_p.y, tc_z, tc_d as float * 60.0, tc_pal, tc_pw, tc_hl, 10.0); }
+                tc_e = camera_eye_at(tc_c.cam, tc_c.cam.distance);
+                tc_low = 9.0;
+                for tc_s in 2..=20 {
+                    tc_t = tc_s as float / 20.0;
+                    tc_x = tc_p.x + (tc_e.x - tc_p.x) * tc_t;
+                    tc_y = tc_p.y + (tc_e.y - tc_p.y) * tc_t;
+                    tc_u = lat_from_metres(tc_x, -tc_y);
+                    tc_low = min(tc_low, tc_z + 0.85 + (tc_e.z - tc_z - 0.85) * tc_t - ground_surface_at(tc_pal, tc_pw, tc_hl, tc_u.q, tc_u.r, tc_x, tc_y));
+                }
+                tc_n += 1;
+                if tc_low < 0.1 { tc_hid += 1; println("{tc_h.q},{tc_h.r} way {tc_d}: {tc_low:.2} elevation {tc_c.cam.elevation:.1} boom {tc_c.cam.distance:.2}"); }
+            }
+        }
+    }
+    println("hidden {tc_hid} of {tc_n}");
+    assert(tc_hid == 0, "the land hides the bike in {tc_hid} of {tc_n}");
 }

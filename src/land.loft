@@ -43,6 +43,8 @@ use ride::*;
 use passable::*;
 use moat::*;
 use height::*;
+use cliff::*;
+use ground_mesh::*;
 
 pub const LAND_CELL_METRES: float = 1500.0;     // of land, centre to centre
 pub const LAND_METRES_PER_HEX: float = 15.0;
@@ -108,6 +110,8 @@ struct RawLand {
     water: vector<integer>,         // as `terrain_sample` answers it
 }
 
+struct NearRivers { ck: i64, rivers: vector<hex_terrain::TerrainRiver> }
+
 pub struct Land {
     pub seed:   integer,
     pub plan:   LandPlan,
@@ -116,9 +120,7 @@ pub struct Land {
     p:      hex_terrain::TerrainParams,
     types:  vector<hex_terrain::TerrainType>,
     rivers: vector<hex_terrain::TerrainRiver>,
-    near:   vector<hex_terrain::TerrainRiver>,     // those that reach the square last asked about
-    near_c: integer,                // that square, a cell wide
-    near_r: integer,
+    near:   hash<NearRivers[ck]>,   // those that reach a square a cell wide, by square
     raw:    hash<RawLand[ck]>,
     cliffs: hex_terrain::TerrainCliffs,
     pub biomes: vector<LandBiome>,
@@ -127,7 +129,7 @@ pub struct Land {
     tri:    vector<integer>,        // each triangle's biome, two per cell
     water_drop: float,              // how far a water hex stands below its level
     next:   LandTile,               // the tile being made
-    made:   integer,                // frames spent on it so far; -1 when there is none
+    made:   integer,                // its pieces made so far; -1 when there is none
 }
 
 // ─── Making one ─────────────────────────────────────────────────
@@ -164,7 +166,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     ln_y = hex_terrain::terrain_world_types();
     ln_c = if len(ln_plan.lands) == 0 { land_none() } else { land_coarse(ln_p, ln_y, ln_plan) };
     ln_w = Land { seed: seed, plan: ln_plan, whose: ln_c.tw_part, t: ln_c.tw_map, p: ln_p, types: ln_y,
-                  rivers: hex_terrain::terrain_rivers(ln_c.tw_map, ln_y, ln_p), near: [], near_c: -1000000, near_r: 0,
+                  rivers: hex_terrain::terrain_rivers(ln_c.tw_map, ln_y, ln_p), near: [],
                   raw: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
                   biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
                   kinds: [], wild: [], tri: [], water_drop: 0.0, next: tile_new(0, 0), made: -1 };
@@ -209,15 +211,15 @@ fn land_point(q: integer, r: integer) -> (float, float) {
 }
 
 const RAW_SHIFT: integer = 4;       // 16 x 16 hexes kept together
-const RAW_MOST:  integer = 256;     // of those, before all are let go
+const RAW_MOST:  integer = 1024;    // of those, before all are let go
 const LIE_REACH: integer = 6;       // hexes off that a crag looks
 const RAW_NONE:  float = -1.0e9;
 
 // What the coarse world has at a hex: metres of land, water, metres to a river.
 fn land_sample(w: Land, q: integer, r: integer) -> (float, integer, float) {
     ls_p = land_point(q, r);
-    land_rivers_near(w, ls_p.0, ls_p.1);
-    ls_s = hex_terrain::terrain_sample(w.t, w.types, w.p, w.near, ls_p.0, ls_p.1);
+    ls_k = land_rivers_near(w, ls_p.0, ls_p.1);
+    ls_s = hex_terrain::terrain_sample(w.t, w.types, w.p, w.near[ls_k]!.rivers, ls_p.0, ls_p.1);
     (ls_s.ts_h, ls_s.ts_water, ls_s.ts_rdist)
 }
 
@@ -295,17 +297,23 @@ fn land_cover(w: Land, x: float, y: float, raw: (float, integer, float)) -> ((fl
     ((raw.0 * LAND_SCALE, lc_k), lc_b)
 }
 
-// Have the rivers that can reach (x, y) at hand.  A world has hundreds, and
-// the land is asked about hex by hex.
-fn land_rivers_near(w: Land, x: float, y: float) {
+const NEAR_MOST: integer = 64;      // squares whose rivers are kept
+
+// Have the rivers that can reach (x, y) at hand; answers the square they are
+// kept under.  A world has hundreds, and the land is asked about hex by hex,
+// in several places by turns.
+fn land_rivers_near(w: Land, x: float, y: float) -> i64 {
     ln_c = floor(x / LAND_CELL_METRES) as integer;
     ln_r = floor(y / LAND_CELL_METRES) as integer;
-    if ln_c == w.near_c && ln_r == w.near_r { return; }
-    w.near_c = ln_c;
-    w.near_r = ln_r;
-    ln_x = (ln_c as float) * LAND_CELL_METRES;
-    ln_y = (ln_r as float) * LAND_CELL_METRES;
-    w.near = hex_terrain::terrain_rivers_near(w.rivers, w.p, ln_x, ln_y, ln_x + LAND_CELL_METRES, ln_y + LAND_CELL_METRES);
+    ln_k = gridmesh::chunk_of(ln_c, ln_r, 0).ck;
+    if w.near[ln_k] == null {
+        if len(w.near) >= NEAR_MOST { w.near = []; }
+        ln_x = (ln_c as float) * LAND_CELL_METRES;
+        ln_y = (ln_r as float) * LAND_CELL_METRES;
+        w.near += [NearRivers { ck: ln_k, rivers: hex_terrain::terrain_rivers_near(
+            w.rivers, w.p, ln_x, ln_y, ln_x + LAND_CELL_METRES, ln_y + LAND_CELL_METRES) }];
+    }
+    ln_k
 }
 
 // Water whose SURFACE lies at `h` metres of land.
@@ -340,9 +348,9 @@ fn land_lake_level(w: Land, x: float, y: float) -> float {
 
 // ─── The patch ──────────────────────────────────────────────────
 
-// One row of a tile, from the seed.
-fn tile_row(w: Land, g: hex_ground::Ground, r: integer) {
-    for tr_q in g.gr_q0..g.gr_q0 + g.gr_w {
+// Hexes `from` up to `to` of one row of a tile, from the seed.
+fn tile_row(w: Land, g: hex_ground::Ground, r: integer, from: integer, to: integer) {
+    for tr_q in g.gr_q0 + from..g.gr_q0 + min(to, g.gr_w) {
         tr_a = land_at(w, tr_q, r);
         hex_field::height_set(g.gr_heights, tr_q, r, level_snap(tr_a.0));
         hex_field::label_set(g.gr_kinds, tr_q, r, tr_a.1);
@@ -384,17 +392,23 @@ fn tile_wanted(pw: const PaintedWorld, at: const Hex, reach: integer) -> Hex? {
 // was nothing left to do.
 //
 // What the game is played on is there when this returns.  The land beyond
-// it is made a row at a time, so that no frame waits for a whole tile.
-pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex) -> integer {
+// it is made a few hexes at a time, for `LAND_BUDGET` of a frame, so that no
+// frame waits for a tile.
+//
+// ⚠ `now` is how far off a tile may be and still be made at once.  Opening a
+// world asks for more than the play does: with only just enough, the first
+// hexes driven waited for three tiles, half a second.
+pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex, now: integer = LAND_REACH + 1) -> integer {
     pw.mid   = Hex { q: at.q, r: at.r };
     pw.reach = LAND_REACH;
     ll_n = 0;
 #bound 64
     while true {
-        ll_near = tile_wanted(pw, at, LAND_REACH + 1);
+        ll_near = tile_wanted(pw, at, now);
         if ll_near == null { break; }
         ll_t = tile_new(ll_near.q, ll_near.r);
-        for ll_r in ll_t.ground.gr_r0..ll_t.ground.gr_r0 + ll_t.ground.gr_h { tile_row(w, ll_t.ground, ll_r); }
+        for ll_r in ll_t.ground.gr_r0..ll_t.ground.gr_r0 + ll_t.ground.gr_h { tile_row(w, ll_t.ground, ll_r, 0, ll_t.ground.gr_w); }
+        cliffs_lay(ll_t, GLIDE_STEP);
         pw.tiles += [ll_t];
         ll_n += 1;
     }
@@ -409,19 +423,38 @@ pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex) -> integer {
         for ll_o in pw.tiles { if tile_gap(at, ll_o.cx, ll_o.cy) > LAND_KEEP { ll_gone += [ll_o.ck]; } }
         for ll_g in ll_gone { pw.tiles[ll_g] = null; }
     }
-    // A crag looks `LIE_REACH` hexes round, so the first rows only gather what
-    // the tile's own will ask: every frame then does about the same.
-    ll_new = &w.next.ground;
-    ll_row = ll_new.gr_r0 + w.made - 2 * LIE_REACH;
-    if ll_row < ll_new.gr_r0 {
-        for ll_q in ll_new.gr_q0 - LIE_REACH..ll_new.gr_q0 + ll_new.gr_w + LIE_REACH { _ = land_raw(w, ll_q, ll_row + LIE_REACH); }
-    } else { tile_row(w, ll_new, ll_row); }
+    ll_t0 = ticks();
+    for _ in 0..LAND_PARTS * 8 {
+        land_part(w, pw);
+        if w.made < 0 || ticks() - ll_t0 > LAND_BUDGET { break; }
+    }
+    1
+}
+
+const LAND_BUDGET: integer = 3000;  // microseconds of a frame for land ahead
+const LAND_PARTS:  integer = 4;     // pieces a row is made in
+const LAND_PART:   integer = 12;    // hexes in one: four are a tile's row and `LIE_REACH` either side
+const LAND_OPEN:   integer = 48;    // hexes round the landing made before play
+
+// The next piece of the tile being made.
+//
+// A crag looks `LIE_REACH` hexes round, so the first rows only gather what
+// the tile's own will ask: every piece is then about as much work.
+fn land_part(w: Land, pw: PaintedWorld) {
+    lp_g = &w.next.ground;
+    lp_c = (w.made % LAND_PARTS)? * LAND_PART;
+    lp_r = lp_g.gr_r0 + ((w.made - w.made % LAND_PARTS) / LAND_PARTS)? - 2 * LIE_REACH;
+    if lp_r < lp_g.gr_r0 {
+        for lp_q in lp_g.gr_q0 - LIE_REACH + lp_c..lp_g.gr_q0 - LIE_REACH + min(lp_c + LAND_PART, lp_g.gr_w + 2 * LIE_REACH) {
+            _ = land_raw(w, lp_q, lp_r + LIE_REACH);
+        }
+    } else { tile_row(w, lp_g, lp_r, lp_c, lp_c + LAND_PART); }
     w.made += 1;
-    if w.made == w.next.ground.gr_h + 2 * LIE_REACH {
+    if w.made == (w.next.ground.gr_h + 2 * LIE_REACH) * LAND_PARTS {
+        cliffs_lay(w.next, GLIDE_STEP);
         if pw.tiles[w.next.ck] == null { pw.tiles += [w.next]; }
         w.made = -1;
     }
-    1
 }
 
 // Keep the land round the vehicle.  Call once a frame.
@@ -521,13 +554,14 @@ pub fn land_open(w: Land, s: EditorState, ps: PlayState) -> text {
     lo_f = land_fault(w);
     if lo_f != "" { return lo_f; }
     lo_at = land_start(w);
-    land_lay(w, s.pw, lo_at);
+    land_lay(w, s.pw, lo_at, LAND_OPEN);
     if lookup_painted(s.pw, lo_at.q, lo_at.r) == 0 as u8 { return "world {w.seed} has nowhere to land"; }
     place_marker(s.mw, lo_at.q, lo_at.r, MARKER_KIND_TARGET, 0);
     play_set_mode(ps, s, true);
     land_step_out(ps.wave.player, s.picker.palette, s.pw, ps.wave.heights);
     ride_begin(ps.rider, ps.wave.player, s.picker.palette, s.pw, ps.wave.heights);
     ps.cam.cam.elevation = LAND_CAMERA_ELEVATION;
+    ps.cam.low = LAND_CAMERA_ELEVATION;
     ps.cam.boom = LAND_CAMERA_BOOM;
     camera_rig_ride(ps.cam, ps.rider.x, ps.rider.y, ps.rider.z, ps.rider.heading,
                     s.picker.palette, s.pw, ps.wave.heights, 10.0);

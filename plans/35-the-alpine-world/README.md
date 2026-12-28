@@ -13,8 +13,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
 height of its own, and so are W2 and W5: `make play WORLD=1`
 is a seeded world to ride through.  Since 2026-12-28 `terrain_world` makes it (A2, `@X386`).  W4 draws its ground as slopes.  Cliffs and
-stone glides are in too (W3a, `@X387`).**  The vehicle is
-still the box quadcopter of `cat_hover_unit`.
+stone glides are in too (W3a, `@X387`), as straight walls (`@X389`).  The vehicle is
+the hoverbike of tile-world-game (V1 to V3, `@X388`).**
 
 ### Handoff, 2026-12-27
 
@@ -188,9 +188,28 @@ more over 130 m, so each line would be one wall of tens of metres.
 
 ⚠ `faces.json` is still read by the probe only.  With P2 its lines can say where the great
 walls of a triangle run; the crags then lie between them.
-⚠ The far land (beyond about 70 m) has no crags in its shape, only stone colours, so a
-cliff appears as you come near.  The edge of the stone still shows hexes in places.
+The middle distance, to about 200 m, has the crags in its shape, a sample every other hex;
+beyond that there are only stone colours.
 ⚠ High ground is hardly reached by driving, as before (`@M117`): it waits for building.
+
+### Cliffs as straight walls  `@X389`
+
+The faces stood on the hexes' own sides, so a cliff was a row of flutes.  `src/cliff.loft`
+follows each chain of cliff edges and cuts it into runs along `hex_shape`'s **24 wall
+directions**: a run goes on for as long as its edges could be one straight wall, which is
+within the zigzag the grid makes of a wall in that direction (0.375, 0.65 or 1.144 m wide).
+The corners move onto the run, and the hexes on both sides draw them there, so nothing opens.
+
+- Only the drawing and the ground under a rider move.  Which hex is high, how high, and what
+  may cross are as they were.
+- A hex that was built on keeps its shape, and so do the corners it shares.
+- A chain is cut where it crosses to another tile of land, so a tile can be made alone.  ⚠ A
+  cliff that runs north along the very border of two tiles is smoothed but not straight.
+- ⚠ The run cutting belongs in `hex_shape`: `wall_read_run` reads one exact run, and
+  `hex_draw::cells_outlines` closed outlines in 12 directions.
+
+Checked by `tests/35_w3_the_straight_cliffs.loft`: a straight cut in each of the 24
+directions comes out as that wall, whichever tile is made first.
 
 ## The land is made by water and ice, not by noise  `@X379`
 
@@ -360,6 +379,48 @@ continent of its own, and Europe is quite different from Africa.  So a border ha
 
 A world of four continents takes one to two seconds to make, compiled (`@M114`, `@M115`).
 
+#### Water first, then the mountains  `@X390`, `@X391`
+
+The owner, 2026-12-28: the continents are still nearly an even field of mountains.  Real young
+mountains stand mostly at fault lines, old ones are ground down to higher hills, and the
+continents that already clash say where the young ones are.  Broad fields of mountains (Alps, Rockies)
+exist where an area was pushed up for a long time.  And our water runs nearly always straight out from
+the main ridge, which real water does not.
+
+The base idea is the owner's: **give every hex a direction first, without looking at the
+mountains; then follow the water, and where it meets itself again send it to a random point
+further away.**  crawler has the other half written down, never coded (`OVERLAND.md` § 7i): water
+pattern, then divides, then ranges on the divides.  Until now we did it the wrong way round.
+
+1. **Directions.**  A random one per hex, leaning like its neighbours' over some 14 km.
+2. **Circles.**  Follow the water.  A circle is opened at its hex nearest to a random point further
+   away, and its water led towards that point until it meets water that is not its own.
+3. **Push.**  Hardest along the borders of continents that clash; a third of that along one old seam
+   inside each continent; a little everywhere.
+4. **Heights.**  Each hex stands above the one its water runs to, by its push, and less where much
+   water passes.  Ranges then stand on the divides by themselves.
+5. **Capture.**  A hex over 500 m above a lower neighbour drains into that one instead.
+
+![Four seeds.  Left: today.  Right: water first](../../probe/w0/water.png)
+
+`probe/w0/water.py`, four seeds, rivers over 700 m against the way the country slopes over some 12 km (`@M119`):
+
+| | Straight out | Askew | Along the range | Valleys | Ridges | Land over 700 m |
+|---|---|---|---|---|---|---|
+| The real map (all mountain) | 51 % | 31 % | 19 % | 22 % | 28 % | 93 % |
+| Today's worlds | 68 % | 24 % | 8 % | 17 % | 37 % | 44 % |
+| Water first | 49 % | 31 % | 20 % | 13 % | 43 % | 29 % |
+
+The 500 m was chosen to match the first three columns, so those are a fit and not a proof; other real
+maps would test it.  ⚠ Not there yet: too few valleys and too many ridges, and no area pushed for so
+long that it is a broad field.  Only the coast is taken over from today's worlds.
+
+| Phase | Gate |
+|---|---|
+| **A6** — the trial | **Done** 2026-12-28: the table above |
+| **A7** — in `hex_terrain`'s `terrain_world`, with the push as a routine a program can replace | the same shares over eight seeds; every hex drains to the sea; no circle left; the Ortler's drop between cells kept |
+| **A8** — the game's worlds made by it | six seeds driven, new pictures and maps |
+
 #### In the game  `@X386`
 
 The owner, 2026-12-28: the goal for now is a working world to drive around in, made with these
@@ -369,7 +430,7 @@ continents of `examples/world.json` (an example, `@X385`), about two seconds to 
 - **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
   Only the riding view does this; the rules and the editor's colours are as they were.
 - **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
-- ⚠ Not yet: no trees (W3t), the vehicle is a box (V1), and lakes
+- ⚠ Not yet: no trees (W3t), and lakes
   are few (A4).
 
 ![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
@@ -485,9 +546,9 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
 | **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | **Done on stepped ground**, ahead of W4: the window is followed in `tests/35_w5_the_ride.loft`, not in a `.keys` file |
 | **B1** — basic base building on that ground: order walls and towers from the vehicle, seen in 3-D | M | a base built on a slope in a `.keys` scenario; its walls stand on the hill | Open |
-| **V1** — the hoverbike's builder and file reach dryopea as a shared library | M | built at scale 1 and at dryopea's; equal × scale | Open |
-| **V2** — it replaces `cat_hover_unit` for the player and the crew | MH | a GL fixture; entity pixels still classify with several materials | Blocked on V1 |
-| **V3** — rotors spin, the cap opens, the driver sits | M | the pose sweeps of `tests/20_a4` on the new part | Blocked on V2 |
+| **V1** — the hoverbike's builder and file reach dryopea as a shared library | M | built at scale 1 and at dryopea's; equal × scale | **Done 2026-12-28**: `src/hoverbike.loft`, `src/model.loft`, as source in dryopea (`@X388`) |
+| **V2** — it replaces `cat_hover_unit` for the player and the crew | MH | a GL fixture; entity pixels still classify with several materials | **Done 2026-12-28**: `src/model_view.loft`; the GL gate keeps the boxes in their one colour a class |
+| **V3** — rotors spin, the cap opens, the driver sits | M | the pose sweeps of `tests/20_a4` on the new part | **Done 2026-12-28**: `tests/35_v1_the_hoverbike.loft` |
 
 **What W1 settled.**  The height is a field of the painted hex, so sea cannot have
 one, painting keeps it, and maps save it.  It is stored in steps of 1/256 m: with
@@ -504,7 +565,16 @@ A mountainside steeper than 17° was a stair of hexes until W3a.
 
 ⚠ **V2 meets `@X074`**: entities are drawn in one flat colour per class, which is
 what lets the GL gate classify every pixel.  The bike has a body, glass, a seat,
-lights and a driver, so the gate needs a colour per material.
+lights and a driver, so the gate keeps the old boxes, and the game draws the bike.
+
+### The hoverbike in the game  `@X388`
+
+`src/hoverbike.loft` is tile-world-game's builder with dryopea's joints: the cap and the four
+rotors are bones, the driver is posed once and rides on the body.  `src/model.loft` is what it
+builds and what anything else can be: triangles in their own colours by bone, also made from any
+catalogue part (`model_of_part`), so **towers, their tops, the enemies and the crew** can move to
+it one at a time.  `src/model_gl.loft` uploads a model once and draws it any number of times.
+The player's bike and the crew's are the same model, the crew's bluer and darker.
 
 ⚠ **Cost**: a fighting tick already takes 183 of 667 ms on 4225 hexes (`@M098`).
 The played window stays at that size; land beyond it is drawn, not simulated.
@@ -868,8 +938,8 @@ W3 (cliffs) and W3t (trees) then only give height and drawing to what is already
 ## Cross-repo coordination
 
 - **The bike's builder** is LGPL code in tile-world-game.  dryopea is its second
-  consumer, which is the bar for a library (`plans/10`).  Copying it here is what
-  `CLAUDE.md` § Reuse is the rule forbids.
+  consumer, which is the bar for a library (`plans/10`).  The owner had it brought into
+  dryopea instead (`@X388`); a fix made to one copy has to be carried to the other.
 - **The `hex_*` family** has moved since dryopea last pinned it.  W2 and W4 add
   `hex_terrain` and `hex_ground`; anything missing goes upstream.
 - **Data**: only 21 height percentiles of the Ortler are used, taken from EU-DEM
@@ -881,8 +951,7 @@ W3 (cliffs) and W3t (trees) then only give height and drawing to what is already
    while buildings and vehicles stay at 1.5 m, with heights compressed to match.
    `docs/WORLDGEN.md` § Open questions 2 recommended 1.5 m, before `@M099` showed
    such a map holds one biome.  It is one constant; decide before W3 is tuned.
-2. **Where does the bike's builder live?**  Recommended: a `hex_*` package of its
-   own in `loft-libs-world`.  Decide before V1.
+2. ~~Where does the bike's builder live?~~  In dryopea (`@X388`).
 3. **The bike's size.**  At full size it is 2.90 m wide and 3.28 m long; § D7
    settled 2.28 × 2.05.  This plan draws it at 0.79, which keeps the width.
 4. **How common are the great trees?**  Assumed: about one in four of the triangles

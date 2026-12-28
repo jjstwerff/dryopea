@@ -1,0 +1,219 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// cliff.loft — CLIFFS AS STRAIGHT WALLS.
+//
+// A cliff stands on the edges between high and low hexes, a chain that
+// zigzags with the grid.  Here every chain is cut into straight runs, each
+// along one of `hex_shape`'s 24 wall directions, and each corner of the chain
+// is moved onto its run.  The three hexes at a corner all draw it there, so
+// the ground stays closed; the hexes, the rules and the heights are untouched.
+//
+// A run goes on for as long as its edges could be one straight wall: within the
+// zigzag the grid makes of a wall in that direction (`way_band`).  A cliff that
+// runs straight comes out as one wall and one that bends as a few.
+//
+// ⚠ A tile is worked out from itself and the hexes round it alone, so it is
+// the same whichever tile is made first.  A chain that crosses to the next tile
+// is cut there, at a point both tiles work out alike.  One that runs north
+// along the very border is cut at every corner: smoothed, not straight.
+//
+// ⚠ `hex_draw::cells_outlines` straightens the rim of a SET of hexes, a closed
+// loop, along 12 directions; a cliff that dies out in a slope is neither.
+// `hex_shape::wall_chain_walk` follows such chains, but searches all marks at
+// every step, too slow for a tile made during play.  Belongs in `hex_shape`.
+
+use lattice::*;
+use painted::*;
+use hex_field;
+use hex_shape;
+use hex_draw;
+
+const CLIFF_TURN: float = 0.64;     // metres, the furthest a corner between two runs is moved
+
+// How wide the zigzag is that the grid makes of a wall in direction `d`, in
+// metres: `hex_draw`'s two bands for the twelve exact directions, and for the
+// ones in between what `tests/35_w3_the_straight_cliffs.loft` measures.
+pub fn way_band(d: integer) -> float {
+    LAT_METRES_PER_UNIT * if d % 4 == 0 { hex_draw::BAND_TOPS } else if d % 2 == 0 { hex_draw::BAND_SIDES } else { CLIFF_BAND_BETWEEN }
+}
+const CLIFF_BAND_BETWEEN: float = 1.525426;
+
+struct CliffNode {
+    k: integer, m: integer,         // the corner, as `corner_key` names it
+    x: float, y: float,             // and in metres of the camera's frame
+    way:  vector<integer>,          // the edges that meet here
+    mine: integer,                  // how many of them are this tile's
+}
+struct CliffAt { k: integer, m: integer, at: integer }
+struct CliffEdge { a: integer, b: integer, mine: boolean, done: boolean }
+struct CliffNet {
+    nodes: vector<CliffNode>,
+    at:    hash<CliffAt[k, m]>,
+    edges: vector<CliffEdge>,
+}
+// A straight wall: the points where nx * x + ny * y == c.
+struct CliffRun { nx: float, ny: float, c: float }
+
+fn net_node(n: CliffNet, h: const Hex, i: integer) -> integer {
+    nn_k = corner_key(h.q, h.r, i);
+    nn_o = n.at[nn_k.0, nn_k.1];
+    if nn_o != null { return nn_o.at; }
+    nn_p = lat_corner_metres(h, i);
+    n.nodes += [CliffNode { k: nn_k.0, m: nn_k.1, x: nn_p.0, y: -nn_p.1, way: [], mine: 0 }];
+    n.at += [CliffAt { k: nn_k.0, m: nn_k.1, at: len(n.nodes) - 1 }];
+    len(n.nodes) - 1
+}
+
+// Every edge of a tile and of the hexes round it with a step above `step`.
+fn net_of(t: const LandTile, step: float) -> CliffNet {
+    no = CliffNet { nodes: [], at: [], edges: [] };
+    no_g = &t.ground;
+    no_s = land_tile_span();
+    for no_r in no_g.gr_r0..no_g.gr_r0 + no_g.gr_h { for no_q in no_g.gr_q0..no_g.gr_q0 + no_g.gr_w {
+        no_h = Hex { q: no_q, r: no_r };
+        no_z = hex_field::height_get(no_g.gr_heights, no_q, no_r);
+        // The first three directions: every edge once, whichever tile asks.
+        for no_d in 0..3 {
+            no_n = lat_neighbour(no_h, no_d);
+            if no_n.q < no_g.gr_q0 || no_n.r < no_g.gr_r0 || no_n.q >= no_g.gr_q0 + no_g.gr_w || no_n.r >= no_g.gr_r0 + no_g.gr_h { continue; }
+            if abs(hex_field::height_get(no_g.gr_heights, no_n.q, no_n.r) - no_z) <= step { continue; }
+            no_c = lat_edge_corners(no_d);
+            no_a = net_node(no, no_h, no_c.0);
+            no_b = net_node(no, no_h, no_c.1);
+            no_m = no_q >= t.cx * no_s && no_r >= t.cy * no_s && no_q < (t.cx + 1) * no_s && no_r < (t.cy + 1) * no_s;
+            no.edges += [CliffEdge { a: no_a, b: no_b, mine: no_m, done: false }];
+            for no_e in [no_a, no_b] {
+                no.nodes[no_e]!.way += [len(no.edges) - 1];
+                if no_m { no.nodes[no_e]!.mine += 1; }
+            }
+        }
+    } }
+    no
+}
+
+fn other_end(n: const CliffNet, e: integer, from: integer) -> integer {
+    if n.edges[e]!.a == from { n.edges[e]!.b } else { n.edges[e]!.a }
+}
+
+// Does a chain run on through this corner?
+fn runs_on(n: const CliffNode) -> boolean { len(n.way) == 2 && n.mine == 2 }
+
+// The chain that leaves corner `from` along edge `e`, up to where it ends or
+// comes back.
+fn net_walk(n: CliffNet, from: integer, e: integer) -> vector<integer> {
+    nw = [from];
+    nw_at = from;
+    nw_e = e;
+    for _ in 0..len(n.edges) {
+        n.edges[nw_e]!.done = true;
+        nw_at = other_end(n, nw_e, nw_at);
+        nw += [nw_at];
+        if nw_at == from || !runs_on(n.nodes[nw_at]!) { break; }
+        nw_e = if n.nodes[nw_at]!.way[0]? == nw_e { n.nodes[nw_at]!.way[1]? } else { n.nodes[nw_at]!.way[0]? };
+    }
+    nw
+}
+
+fn run_shift(r: const CliffRun, x: float, y: float) -> (float, float) {
+    rs_d = r.c - r.nx * x - r.ny * y;
+    (r.nx * rs_d, r.ny * rs_d)
+}
+
+// Where a corner between two runs goes: where they meet, or halfway between
+// them when that is far off.
+fn turn_shift(a: const CliffRun, b: const CliffRun, x: float, y: float) -> (float, float) {
+    ts_det = a.nx * b.ny - a.ny * b.nx;
+    if abs(ts_det) > 0.1 {
+        ts_x = ((a.c * b.ny - b.c * a.ny) / ts_det)? - x;
+        ts_y = ((a.nx * b.c - b.nx * a.c) / ts_det)? - y;
+        if ts_x * ts_x + ts_y * ts_y <= CLIFF_TURN * CLIFF_TURN { return (ts_x, ts_y); }
+    }
+    ts_a = run_shift(a, x, y);
+    ts_b = run_shift(b, x, y);
+    ((ts_a.0 + ts_b.0) / 2.0, (ts_a.1 + ts_b.1) / 2.0)
+}
+
+// The 24 wall directions, as the ways across them; opposite ones are one wall.
+fn cliff_ways() -> vector<(float, float)> {
+    [for cw_d in 0..12 { (-sin(hex_shape::wall_angle_actual(cw_d) * PI / 180.0), cos(hex_shape::wall_angle_actual(cw_d) * PI / 180.0)) }]
+}
+
+// Cut one chain into straight runs and move its corners onto them.
+fn chain_lay(t: LandTile, n: const CliffNet, chain: const vector<integer>, ways: const vector<(float, float)>) {
+    cl_n = len(chain);
+    cl_from = 0;
+    cl_was: CliffRun? = null;
+    #ends "every run takes in one corner more than the last"
+    while cl_from < cl_n - 1 {
+        cl_lo: vector<float> = [];
+        cl_hi: vector<float> = [];
+        cl_p = n.nodes[chain[cl_from]?]!;
+        for cl_w in ways {
+            cl_o = cl_w.0 * cl_p.x + cl_w.1 * cl_p.y;
+            cl_lo += [cl_o];
+            cl_hi += [cl_o];
+        }
+        cl_to = cl_from;
+        cl_run = CliffRun { nx: 0.0, ny: 0.0, c: 0.0 };
+        for cl_j in cl_from + 1..cl_n {
+            cl_q = n.nodes[chain[cl_j]?]!;
+            cl_best = 1.001;
+            for cl_k in 0..len(ways) {
+                cl_v = ways[cl_k];
+                cl_u = cl_v.0 * cl_q.x + cl_v.1 * cl_q.y;
+                cl_lo[cl_k] = min(cl_lo[cl_k]?, cl_u);
+                cl_hi[cl_k] = max(cl_hi[cl_k]?, cl_u);
+                cl_wide = ((cl_hi[cl_k]? - cl_lo[cl_k]?) / way_band(cl_k))?;
+                if cl_wide >= cl_best { continue; }
+                cl_best = cl_wide;
+                cl_to = cl_j;
+                cl_run = CliffRun { nx: cl_v.0, ny: cl_v.1, c: (cl_lo[cl_k]? + cl_hi[cl_k]?) / 2.0 };
+            }
+            if cl_to < cl_j { break; }
+        }
+        // The corner where the last run ended and this one begins.
+        if cl_was != null { node_lay(t, cl_p, turn_shift(cl_was!, cl_run, cl_p.x, cl_p.y)); }
+        else { end_lay(t, n, chain[0]?, cl_run); }
+        for cl_i in cl_from + 1..cl_to {
+            cl_c = n.nodes[chain[cl_i]?]!;
+            node_lay(t, cl_c, run_shift(cl_run, cl_c.x, cl_c.y));
+        }
+        if cl_to == cl_n - 1 && chain[cl_to]? != chain[0]? { end_lay(t, n, chain[cl_to]?, cl_run); }
+        cl_was = cl_run;
+        cl_from = cl_to;
+    }
+}
+
+fn node_lay(t: LandTile, n: const CliffNode, by: (float, float)) {
+    if t.cliffs[n.k, n.m] == null { t.cliffs += [CliffCorner { k: n.k, m: n.m, dx: by.0, dy: by.1 }]; }
+}
+
+// The end of a chain: on its wall where the cliff dies out, and where it was
+// where three cliffs meet.  Where it goes on in another tile, or closes, it is
+// the middle of the zigzag there, which needs no run to say.
+fn end_lay(t: LandTile, n: const CliffNet, at: integer, r: const CliffRun) {
+    el = n.nodes[at]!;
+    if len(el.way) == 1 { node_lay(t, el, run_shift(r, el.x, el.y)); return; }
+    if len(el.way) != 2 { return; }
+    el_a = n.nodes[other_end(n, el.way[0]?, at)]!;
+    el_b = n.nodes[other_end(n, el.way[1]?, at)]!;
+    node_lay(t, el, ((el_a.x + el_b.x - 2.0 * el.x) / 4.0, (el_a.y + el_b.y - 2.0 * el.y) / 4.0));
+}
+
+// Lay the cliffs of a tile straight: every step in it above `step` metres.
+pub fn cliffs_lay(t: LandTile, step: float) {
+    cs = net_of(t, step);
+    if len(cs.edges) == 0 { return; }
+    cs_w = cliff_ways();
+    for cs_i in 0..len(cs.nodes) {
+        if runs_on(cs.nodes[cs_i]!) { continue; }
+        for cs_e in cs.nodes[cs_i]!.way {
+            if cs.edges[cs_e]!.mine && !cs.edges[cs_e]!.done { chain_lay(t, cs, net_walk(cs, cs_i, cs_e), cs_w); }
+        }
+    }
+    // What is left goes round and round.
+    for cs_j in 0..len(cs.edges) {
+        if cs.edges[cs_j]!.mine && !cs.edges[cs_j]!.done { chain_lay(t, cs, net_walk(cs, cs.edges[cs_j]!.a, cs_j), cs_w); }
+    }
+}

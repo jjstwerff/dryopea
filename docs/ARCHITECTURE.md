@@ -2363,9 +2363,27 @@ src/
                    can_hover refuses,
                    and the vehicle's hex is always the rider's
   land_view.loft   THE SEEDED WORLD, DRAWN: its own shader with sun and
-                   haze, rock and snow by slope and height, the far land
-                   (far_row a frame, far_bake at once) and the sea.  The GL
-                   gate does not come through here
+                   haze, grounds that run into each other raggedly, rock and
+                   snow by slope and height; two rings of distant land
+                   (ring_middle with its cliffs, ring_far; ring_sync reads a
+                   few samples a frame, ring_bake all at once) and the sea.
+                   The GL gate does not come through here
+  cliff.loft       CLIFFS AS STRAIGHT WALLS (@X389): cliffs_lay(tile, step)
+                   cuts each chain of cliff edges into runs along
+                   `hex_shape`'s 24 wall directions and stores how far each
+                   corner moves in the tile (painted.loft `corner_moved`).
+                   way_band.  Only drawing and `ground_surface_at` read it
+  model.loft       A MODEL: triangles in their own colours, by the bone of a
+                   hex_body rig that carries them (@X388).  model_new,
+                   model_quads (from hex_edge faces), model_of_part (any
+                   catalogue part), model_bone, model_box, model_stand
+  model_gl.loft    A MODEL, DRAWN: uploaded once, lit, tinted, glass last.
+                   ModelAt { at, pose, tint } is one drawing of it
+  model_view.loft  WHO is drawn as a model, where and how posed:
+                   hover_units, hover_pose
+  hoverbike.loft   THE HOVERBIKE of tile-world-game, built from
+                   assets/models/hoverbike.json at any scale, its driver
+                   from assets/figures/
   landing.loft     WHERE THE BASE GOES — a pick, a map and a seed
                    become a landed base (plans/32, ROADMAP item 6).
                    LANDING_PICK_EDGE_BUFFER / CORE_LANDING_AREA_RADIUS

@@ -159,6 +159,9 @@ use picker::*;
 use play_view::*;
 use land::*;
 use land_view::*;
+use model::*;
+use model_gl::*;
+use hoverbike::*;
 use save::*;
 use scenario::*;
 use editor_step::*;
@@ -367,9 +370,12 @@ fn main() {
     // `vector<GroupMeshes>` of live GL handles.  `play_view.loft` takes
     // them as parameters, which is the form that aliases.
     watch = mesh_watch_new();
-    gg    = ground_gl_new(win, len(palette));
+    gg    = ground_gl_new(win, len(palette), true);
     eg    = entity_gl_new(win);
-    lv    = land_view_new(win, len(palette));
+    bike_md = hoverbike(file(BIKE_FILE).content() ?? "", BIKE_SCALE);
+    if model_empty(bike_md) { println("dryopea: no bike to draw — {bike_md.md_name}"); }
+    bike  = model_gl_new(win, bike_md);
+    lv    = land_view_new(win);
     if !ground_gl_ready(gg) || !entity_gl_ready(eg) {
         println("dryopea: the world shader did not link — play mode will draw an empty sky");
     }
@@ -527,7 +533,7 @@ fn main() {
         if world != null && play_mode(ps) {
             land_follow(world, s, ps);
             land_view_sync(win, lv, world, watch, gg, eg, ps, s, palette);
-            land_view_draw(win, lv, world, gg, eg, ps, VIEW_W, VIEW_H);
+            land_view_draw(win, lv, world, gg, eg, bike, ps, s.pw, palette, VIEW_W, VIEW_H);
             win.swap();
             cur_tex = null;
             s.render_needed = true;
@@ -551,7 +557,7 @@ fn main() {
             if pv_baked > 0 {
                 println("dryopea: re-baked {pv_baked} ground tile(s) at t{ps.ticks}");
             }
-            play_view_draw(win, gg, eg, ps, painter, VIEW_W, VIEW_H);
+            play_view_draw(win, gg, eg, bike, ps, s.pw, palette, painter, VIEW_W, VIEW_H);
             win.swap();
             // ⚠ The editor's cached texture is dropped, so the frame
             // after P is drawn from scratch rather than from a picture
@@ -598,6 +604,7 @@ fn main() {
 
     cur_tex = null;
     entity_gl_destroy(eg);
+    model_gl_destroy(bike);
     ground_gl_destroy(gg);
     land_view_destroy(lv);
 
