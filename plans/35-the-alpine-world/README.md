@@ -444,6 +444,41 @@ before it, gives way, or is allowed to lie across as a bridge or a barrier.  Whi
 three is a field of the rule, and a choice for the owner.  ⚠ The probe prices land by its
 biome alone; the game's roads must also keep under the grade the vehicle can drive.
 
+### What the robots built: mines, factories, roads, railways  `@X375`
+
+The owner, 2026-12-28: the robots built these for their economy, so they have to connect,
+over several cells; we can make enough triangles to solve that puzzle.  They are the nodes
+and edges of [`docs/ROBOT_ECONOMY.md`](../../docs/ROBOT_ECONOMY.md) § The graph.
+
+![Two seeds.  Red: mines.  Yellow: factories.  Black: railways.  White: roads](../../probe/w0/puzzle.png)
+
+**The order that makes it solvable: places, then routes, then triangles.**  A route settles
+what crosses each side; a triangle is then looked up by its three sides and what stands in
+it.  With one piece for every such type nothing is searched and nothing can fail to fit.
+Choosing triangles first and hoping their sides meet is the puzzle that can get stuck.
+
+**Enough is 47 types** for roads and railways, turned and mirrored: 9 without a place, 19
+round a mine, 19 round a factory.  Four worlds used 20 of them, and ten made up 96 %.  So
+the common ones want variants, and the rare ones may share one plain piece.  Trees are not
+in the count: they fit beside anything (§ When the two sides send unequal numbers).
+
+**But triangles alone do not join them: the land is too steep** (`@M106`).  Of 14 mines set
+anywhere steep, a railway of 12 % reaches 1, 1, 5 and 6 on seeds 1 to 4.  Two things mend it:
+
+| | Steep land that can hold a mine |
+|---|---|
+| Mines only where a line can come, plain pieces | 15 to 43 % |
+| The same, with a **climbing piece**: the line laid in loops, three times as long | 59 to 82 % |
+
+A mine is set where a factory can be reached, so every one is joined by construction.  With
+climbing pieces a line is 16 to 24 triangles long as a rule and 73 at most, and a fifth to a
+third of its triangles climb.  So each type with a railway also needs a climbing form.
+
+⚠ Assumed: 12 % and three times.  ⚠ Not looked at: tunnels, bridges over water (some
+factories lie on land of their own), a limit on how far a mine may lie from its factory, the
+curve a train can take (`@X356`; the probe only makes tight turns dear), and carbon plants
+and military bases, which would add places but no new kind of crossing.
+
 ### Who owns what
 
 | `hex_terrain` | dryopea |
@@ -494,7 +529,8 @@ tile depend on land not yet looked at.
 | **P1** — the contest moves to the library | M | six seeds: every hex of a sample the same biome as `land_contest` gives | Open |
 | **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 end within 100 m of the line, 0 bend over 5°, 0 trees touching, 0 sides with two rules that do not share; the same spots from both triangles | Blocked on P1 |
 | **P2r** — roads: routes between places, and what gives way to them | M | every crossing joined, no end at a line, every place reached, no grade the vehicle cannot drive | Blocked on P2 |
-| **P3** — a rule nobody planned for, made up in the test: a pipe, narrow and routed, that lies over trees and under roads | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2r |
+| **P2m** — mines and factories sited, railways, the look-up of a triangle by its sides, climbing pieces | MH | every mine joined to a factory on ten seeds; every type a map asks for is in the set, or the set is refused; no grade over the limit | Blocked on P2r |
+| **P3** — a rule nobody planned for, made up in the test: a pipe, narrow and routed, that lies over trees and under roads | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2m |
 | **P4** — released, and dryopea's own contest and the probe's placement deleted | S | the ride and the picture as before | Blocked on P3 |
 
 W3 (cliffs) and W3t (trees) then only give height and drawing to what is already laid.
