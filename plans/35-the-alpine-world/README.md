@@ -233,9 +233,33 @@ So today's peaks must not be the ceiling of the lift.  ⚠ But forwards alone do
 Ortler yet: at the right average its peaks are 750 m too low and its valleys 300 m too high.
 Rock that wears unevenly, and crests that rise as the valleys beside them are emptied, are the
 likely causes; neither was tried.  Until then **lift and wear decide the shape, and the Ortler's
-curve deals the heights last, by rank**.  That keeps every slope's direction, so water still runs down.
+curve, stretched to the world's own top (6), deals the heights last, by rank**.  That keeps every slope's direction, so water still runs down.
 
-**6. Terrain goes by place, not by height alone.**  The real map, at one height:
+**6. High peaks are rare and far apart**  (`@X381`).  The owner, 2026-12-28: the Alps peak higher
+than the Ortler, but not everywhere, and the real high peaks can be far apart.  Dealing every
+world the Ortler's own curve gave each the same top, 3897 m, which is wrong.  From the highest
+summit of eleven groups (`peaks.py`, `@M112`):
+
+| | Highest | To the nearest higher one |
+|---|---|---|
+| Mont Blanc | 4806 m | |
+| Monte Rosa, Finsteraarhorn, Ecrins, Gran Paradiso, Bernina | 4049 to 4634 m | 47 to 138 km |
+| Ortler, Grossglockner | 3905, 3798 m | 51, 177 km |
+| Marmolada, Zugspitze, Triglav | 2864 to 3343 m | 96 to 117 km |
+
+So a 120 km world has room for **one high group, sometimes two**, and lower mountains round it.
+Within the Ortler map itself the tops of 30 km blocks run from 2503 to 3932 m.  Two changes:
+
+- **Each world draws its own top**, from 3300 to 4800 m, and the curve is stretched to it.
+- **The lift swells over some 60 km**, to 30 % less at its lowest.  Block tops then run from 2581
+  to 3777 m, and the highest peak of eight worlds from 2910 to 4331 m.  At 45 % the low blocks
+  fall to 2312 m, below the real ones.
+
+⚠ The trial applied the swell after the streams, which can tip a level valley floor the wrong
+way; in the game it belongs in the lift, before they run, and that is not measured.  ⚠ Ours has 5
+summits over 3000 m in a world where the all-mountain Ortler map has 36.
+
+**7. Terrain goes by place, not by height alone.**  The real map, at one height:
 
 | 2500 to 2970 m | ice | stone | meadow | | under 1000 m | water | fields | wood |
 |---|---|---|---|---|---|---|---|---|
@@ -252,8 +276,8 @@ Water and ice go into `hex_terrain`; the Ortler's curve and the table of terrain
 
 | Phase | Gate |
 |---|---|
-| **A1** — the detail put right (`@D010`) | on seeds 1 to 6 nothing over 4100 m, and 99 in 100 points of mountain within 330 m of what the cells say |
-| **A2** — streams cut the coarse map, 120 km | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea |
+| **A1** — the detail put right (`@D010`) | on seeds 1 to 6, 99 in 100 points of mountain within 330 m of what the cells say.  No fixed ceiling: a world may hold a 4800 m peak |
+| **A2** — streams cut the coarse map, 120 km | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea; over 20 seeds the highest peaks run from under 3100 to over 4500 m |
 | **A3** — terrain by height and place | each band's shares within 10 points of the real map's |
 | **A4** — troughs, notches, hanging valleys, lakes | the cross-section table above, measured on our land |
 

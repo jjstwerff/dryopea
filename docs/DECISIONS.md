@@ -465,6 +465,7 @@ block in [`DESIGN_HISTORY.md`](DESIGN_HISTORY.md) §§ 4-5.
 | `@X378` | **The great trees are mostly older than the roads, and stand clear of the ground wherever a point close enough holds them: they span valleys, their ends climb, and gravity pulls an unsupported end down.**  Owner, 2026-12-28.  So land, then trees, then roads: a road passes under a tree or round it | [`plans/35`](../plans/35-the-alpine-world/README.md) § A tree has a height of its own |
 | `@X379` | **The Alps are mostly not random: streams make the valleys, ice-age glaciers made the big ones, and a valley has terrain of its own.**  Owner, 2026-12-28.  The seed says where land lifts and how rough it is; streams, ice, valley shapes and terrain follow from that | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@X380` | **Land is lifted higher than its mountains end up: tectonics raised whole landscapes, water and ice cut them down.**  Owner, 2026-12-28.  Today's peaks are never the ceiling of the lift; lift and wear decide the shape, and the Ortler's curve deals the heights last, by rank | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
+| `@X381` | **High peaks are rare and far apart, and the Ortler is not the ceiling.**  Owner, 2026-12-28.  Each world draws its own top, 3300 to 4800 m, and the lift swells over some 60 km, so a world has one high group, sometimes two | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 
 ---
 
@@ -589,6 +590,7 @@ number, and re-measure before optimising.**
 | `@M109` | **84 percent of tree ends are off the ground and 37 percent of the stem has room for a road under it.**  Of 143 places where a road meets a tree 30 pass as they lie; the others find an opening or an end 16 m off as a rule, 184 m at most | `probe/w0/spans.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § A tree has a height of its own |
 | `@M110` | **Against the real Ortler map our high cells hold 2 percent valleys and 9 percent ridges, where it has 21 and 28; the ridge detail adds up to 4600 m where the real one is 330.**  Streams bring 13 and 26 on a world of 120 km.  Great valleys are troughs with a floor some 2 km wide, small ones notches | `probe/w0/ortler.py`, `streams.py`, `ice.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@M111` | **24 to 30 percent of the land under the Ortler's crests is gone; lifted and cut forwards, 27 percent.**  At the right average the forward peaks are 750 m too low, so heights are still dealt | `probe/w0/uplift.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
+| `@M112` | **The highest summits of eleven groups of the Alps run from 2864 to 4806 m, and the nearest higher one is 47 to 177 km away.**  A lift that swells by 30 percent gives block tops of 2581 to 3777 m; the Ortler map has 2503 to 3932 | `probe/w0/peaks.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 
 ---
 
