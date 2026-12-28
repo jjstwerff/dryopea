@@ -291,14 +291,36 @@ stone where the real map has 41 %, and over 2970 m three quarters ice where it i
 how much ice passed, heights dealt by rank, valley shapes, terrain by height and place, then trees, places and roads.
 Water and ice go into `hex_terrain`; the Ortler's curve and the table of terrain stay dryopea's.
 
+### Continents, and the choice from orbit  `@X383`
+
+The owner, 2026-12-28: a library routine makes these worlds, configured by call-backs into the
+program; a world has different continents with different configurations, so players choose from
+orbit where to land.  An Antarctica and a Greenland become possible.
+
+Built: `terrain_world` in `hex_terrain` 0.1.11,
+[loft-libs-world#90](https://github.com/loft-lang/loft-libs-world/pull/90), on top of #89.
+
+- **A continent is a plain record**: name, kind, place, size.  dryopea keeps them in a file.
+- **The kind is dryopea's own number.**  The call-backs are told it and answer with that
+  continent's numbers, where its land lifts, how its mountains share out their height, a cell's
+  height, its ground, and what a lake is there.
+- **There is always sea between two.**  Before anybody lands, each continent says how much land it
+  has, its highest point and how many cells of each ground: what the orbit screen shows.
+
+![220 x 150 cells of 1500 m: Alps, Greenland (an ice sheet inside a rim of rock), Antarctica (all ice), islands](../../probe/w0/continents.png)
+
+That world takes about a second to make, compiled (`@M114`).  ⚠ Open: which kinds of continent
+dryopea has, what each asks of a player, and the orbit screen itself (A5).
+
 | Phase | Gate |
 |---|---|
-| **A1** — the detail put right (`@D010`) | on seeds 1 to 6, 99 in 100 points of mountain within 330 m of what the cells say.  No fixed ceiling: a world may hold a 4800 m peak |
-| **A2** — streams cut the coarse map, 120 km | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea; over 40 seeds the ranges in 7 are met, and every world has a range of over 500 km² above 1500 m |
+| **A1** — the detail put right (`@D010`): `terrain_world_params`, `terrain_world_types` | on seeds 1 to 6, 99 in 100 points of mountain within 330 m of what the cells say.  No fixed ceiling: a world may hold a 4800 m peak |
+| **A2** — dryopea's world made by `terrain_world`; waits for #89 and #90 | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea; over 40 seeds the ranges in 7 are met, and every world has a range of over 500 km² above 1500 m |
 | **A3** — terrain by height and place | each band's shares within 10 points of the real map's |
 | **A4** — troughs, notches, hanging valleys, lakes | the cross-section table above, measured on our land |
+| **A5** — continents from a file, and choosing one from orbit | a `.keys` scenario that chooses the ice and lands on ice |
 
-⚠ Not shown: a 120 km world takes four times as many cells to make at the start.  Under half
+⚠ Not shown: under half
 of the real map's cells have a named terrain, and few are high valleys (56 in the table above).
 Coast and lowland have no real map here; Wales is crawler's candidate.
 
