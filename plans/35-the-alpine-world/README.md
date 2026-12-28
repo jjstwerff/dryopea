@@ -354,10 +354,11 @@ W3 and B1 come after L3: cliffs are made on these tiles, and building needs them
 The owner, 2026-12-27: more rules will come that align the way the trees do, and the
 placement belongs in `hex_terrain`, beside the cells, rivers and noise it reads.
 
-**The invariant.**  *What crosses a side is one record, decided by the side from the
-coarse map alone, and both triangles read it.*  It says which rule crosses there, at
-what point, in what **direction**, how wide and how high.  So nothing laid over a side
-stops or bends there, whichever triangle or window it is seen from.
+**The invariant.**  *What crosses a side is a list of spots, settled by the side from
+what its two triangles send there, and both triangles read it.*  A spot says which rule
+crosses, at what point, in what **direction**, how wide and how high.  So nothing laid
+over a side stops or bends there, whichever triangle or window it is seen from.
+How the spots are settled is § When the two sides send unequal numbers.
 
 ### What was measured first  `@M103`
 
@@ -368,14 +369,53 @@ The probe keeps only the crossing POINT on the side.  Every side on land of seed
 | Trunks | 1758 | 46 | 1104 of 1712 |
 | Cliffs | 1646 | 29 | 1059 of 1556 |
 
-300 sides hold a trunk and a cliff at once, and nothing says which gives way.  So
-three things are added to the record: the direction, the consent of BOTH triangles'
-biomes, and an order between rules.
+300 sides hold a trunk and a cliff at once, and nothing says which gives way.  So the
+side must also settle the direction, what happens where the neighbour sends nothing, and
+an order between rules.
 
 **The set as drawn can carry a direction.**  Every layout was bent into a curve that
 leaves each side up to 40° off square (1296 cases): none leaves its triangle or comes
 within its own half width of a side it does not cross.  The check can fail: it does when
 a curve points out of the triangle, and for a trunk four times as wide.
+
+### When the two sides send unequal numbers  `@X373`
+
+The owner, 2026-12-28: a biome can hold several trees, so one triangle may send two over
+a side where its neighbour sends one.  The extra one ends, and never exactly on the
+line; the others connect at the closest common spot and grow towards it from the start.
+
+![Two seeds.  Yellow: a spot where two triangles' trees join.  Red: a tree that ends](../../probe/w0/trees.png)
+
+1. **Each triangle draws its piece as if it were alone.**  Its trees say where along a
+   side they would cross.  Any piece may lie beside any other, so the set needs no
+   variant for each combination of sides.
+2. **The side pairs them**, closest first in total and in order along the side, so pairs
+   never cross.  Two trees further apart than a third of a side are no pair.
+3. **The spot is where the straight way between the two trees crosses the side.**  Both
+   pass it in that direction.  Halfway between the two wishes looked worse: trees came to
+   the line and bounced off it.
+4. **A tree left over ends 120 to 330 m from the line**: half of them short of it, half
+   past it where the neighbour has trees and room.  So the line itself does not show.
+5. **The curve is a B-spline over the points**, which cannot leave the triangle they lie in.
+
+Measured on four seeds (`@M104`, `probe/w0/trees.py`):
+
+| | |
+|---|---|
+| Sides where one sends one and the other two | 956: one joined and one ended at every one |
+| Sides with two from both | 465: both joined at every one |
+| Sides with one from both | 582: 562 joined, 20 too far apart |
+| Sharpest bend at a joint | 3.7° |
+| Nearest an end comes to the line it was heading for | 117 m |
+| Trees touching another | 56 of 6670 parts |
+| Turns tighter than the trunk is wide | 316 parts |
+| Length of a tree | 0.8 km typical, 1.8 km one in ten, 5.1 km at most |
+
+What P2 still has to settle: the 56 that touch (two leftovers ending in one triangle do not
+see each other); the tight turns, most of them leftovers that end past a line; and that
+one drawn tree in five became too short to lay, so a wood is thinner than its pieces say.
+⚠ **One tree in the four worlds is a closed ring.**  A trunk cannot be climbed, so a ring
+seals the land inside it, as a cliff does.  The flood fill of W3t must include the trees.
 
 ### Who owns what
 
@@ -392,8 +432,8 @@ It reads no files and knows no tree: the game hands it records.
 
 | Field | Trunk | Cliff |
 |---|---|---|
-| `biomes` that allow it, both sides of a crossing | river land, meadow, hill side, coast, plain | all but water and plain |
-| `share` of the sides that qualify | 0.25 | 1 |
+| `biomes` that allow it; where the other side does not, it ends | river land, meadow, hill side, coast, plain | all but water and plain |
+| how many | by the weights of the pieces, `none` among them | every side that qualifies |
 | `drop` over the side, least and most | any | over 0.4 m a hex |
 | `height`, least and most | 5 to 2300 m | above the sea |
 | `turn`: freely, or uphill | freely | uphill |
@@ -414,7 +454,7 @@ tile depend on land not yet looked at.
 | Call | Answers |
 |---|---|
 | `terrain_set_fault(set)` | why a set cannot be laid, or `""` |
-| `terrain_place(t, p, set, biomes)` | once a world: each side's record, each triangle's piece |
+| `terrain_place(t, p, set, biomes)` | once a world: each triangle's piece, each side's spots |
 | `terrain_cover_at(…, x, y)` | the biome that wins there |
 | `terrain_laid_at(…, x, y)` | each rule there: how far from its middle, how far along, in its gap or not |
 
@@ -423,7 +463,7 @@ tile depend on land not yet looked at.
 | Phase | Effort | Verify | Status |
 |---|---|---|---|
 | **P1** — the contest moves to the library | M | six seeds: every hex of a sample the same biome as `land_contest` gives | Open |
-| **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 stop dead, 0 bend over 5°, 0 sides with two rules that do not share; the same record from both triangles | Blocked on P1 |
+| **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 end within 100 m of the line, 0 bend over 5°, 0 trees touching, 0 sides with two rules that do not share; the same spots from both triangles | Blocked on P1 |
 | **P3** — a third rule made up in the test: a road that turns freely, is narrow, and keeps under a drop | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2 |
 | **P4** — released, and dryopea's own contest and the probe's placement deleted | S | the ride and the picture as before | Blocked on P3 |
 

@@ -289,6 +289,12 @@ fn main(args: vector<text>) {
   t = make(p, seed);
   hex_terrain::terrain_hydrology(t, p, LAKE);
   w = World { t: t, p: p, seed: seed, tri: [], rivers: [] };
+  if (args[3] ?? "") == "tri" {       // each triangle's biome, two a cell, for trees.py
+    rows = "";
+    for r in 0..NY { for c in 0..NX { rows += "{tri_biome(w, corners(c, r, 0))} {tri_biome(w, corners(c, r, 1))}\n"; } }
+    _ = file(args[1] ?? "").write(rows);
+    return;
+  }
   for r in 0..NY { for c in 0..NX { for k in 0..2 { w.tri += [tri_biome(w, corners(c, r, k), true)]; } } }
   types = [
     hex_terrain::TerrainType { tt_key: "sea", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },

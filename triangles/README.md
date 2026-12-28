@@ -40,7 +40,9 @@ picks one; `weight` makes it more common.  The least the set can hold is four cl
 rows and three trunk rows; it has eight and five.
 
 **Where a side is crossed is not in the file.**  The side decides, so the triangles
-on both sides of it meet.
+on both sides of it meet.  ⚠ Trees will change this (`@X373`): a piece may hold several and
+says where each would cross, and the side pairs them.  `probe/w0/trees.json` has pieces
+in that form.
 
 ## Which biome wins
 

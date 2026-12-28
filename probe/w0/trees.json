@@ -1,0 +1,16 @@
+[
+  {"name": "none",        "weight": 6, "ways": []},
+  {"name": "one_rests",   "weight": 3, "ways": [{"from": "AB", "at": 0.45, "to": "",   "via": [[0.38,0.20],[0.28,0.36]]}]},
+  {"name": "one_across",  "weight": 3, "ways": [{"from": "AB", "at": 0.50, "to": "AC", "end": 0.52, "via": [[0.34,0.18],[0.18,0.34]]}]},
+  {"name": "one_sweeps",  "weight": 2, "ways": [{"from": "AB", "at": 0.68, "to": "AC", "end": 0.66, "via": [[0.50,0.18],[0.36,0.36],[0.18,0.48]]}]},
+  {"name": "lies_inside", "weight": 2, "ways": [{"from": "",   "at": 0,    "to": "",   "via": [[0.20,0.20],[0.36,0.26],[0.36,0.46]]}]},
+  {"name": "two_part",    "weight": 3, "ways": [{"from": "AB", "at": 0.30, "to": "AC", "end": 0.34, "via": [[0.18,0.16]]},
+                                                 {"from": "AB", "at": 0.72, "to": "BC", "end": 0.40, "via": [[0.56,0.22]]}]},
+  {"name": "two_abreast", "weight": 3, "ways": [{"from": "AB", "at": 0.30, "to": "AC", "end": 0.30, "via": [[0.16,0.15]]},
+                                                 {"from": "AB", "at": 0.70, "to": "AC", "end": 0.70, "via": [[0.46,0.20],[0.22,0.45]]}]},
+  {"name": "two_rest",    "weight": 2, "ways": [{"from": "AB", "at": 0.30, "to": "",   "via": [[0.22,0.16],[0.12,0.36]]},
+                                                 {"from": "AB", "at": 0.70, "to": "",   "via": [[0.54,0.18],[0.34,0.44]]}]},
+  {"name": "three_ways",  "weight": 2, "ways": [{"from": "AB", "at": 0.28, "to": "AC", "end": 0.30, "via": [[0.16,0.15]]},
+                                                 {"from": "AB", "at": 0.72, "to": "BC", "end": 0.30, "via": [[0.58,0.17]]},
+                                                 {"from": "AC", "at": 0.72, "to": "BC", "end": 0.72, "via": [[0.17,0.58]]}]}
+]

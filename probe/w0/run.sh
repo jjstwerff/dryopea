@@ -22,5 +22,7 @@ loft borders.loft 1 "$tmp/a" ../../triangles 14000 20000 >/dev/null 2>&1 &
 loft borders.loft 3 "$tmp/b" ../../triangles 24000 6000 >/dev/null 2>&1 &
 wait
 cat "$tmp"/s?
+for s in 1 2 3 4; do loft borders.loft $s "$tmp/t$s" ../../triangles tri >/dev/null 2>&1 & done; wait
+PYTHONDONTWRITEBYTECODE=1 python3 trees.py trees.png "$tmp"/t?
 python3 draw.py worlds.png "$tmp/w1" "$tmp/w3"
 python3 draw_borders.py borders.png "$tmp/a" "$tmp/b"
