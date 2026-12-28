@@ -68,3 +68,8 @@ Where two biomes meet, the higher `rank` wins and reaches past its triangles by
 `creep`, a part of a side (0 to 0.3), more in one place and less in another.  Every
 rank is different, so one of two always wins.  `river_land` is laid along the
 river's own curve, `creep` to each side, not over whole triangles.
+
+Three are laid by where they are, and no triangle asks for them by its corners' height:
+`dune` and `mud_flat` lie where the coast says (sand along the water and over the dunes behind
+it, mud where a great river brought it), and `moor` where rivers combine on flat land.  A moor
+has pools.

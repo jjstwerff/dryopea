@@ -113,7 +113,7 @@ fn test_opening_a_world_lands_on_dry_ground_ready_to_ride() {
 #test
 fn test_the_patch_is_the_same_land_whichever_way_you_came() {
     tp_pal = load_palette(PALETTE);
-    tp_w = land_new(3, tp_pal, CELLS, CELLS);
+    tp_w = land_new(4, tp_pal, CELLS, CELLS);
     tp_s = editor_state_new(PALETTE);
     tp_p = play_state_new();
     assert(land_open(tp_w, tp_s, tp_p) == "", "opens");

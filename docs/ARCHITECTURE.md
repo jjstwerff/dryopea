@@ -2356,7 +2356,10 @@ src/
                    land_smooth, the same without them,
                    land_open, land_follow (the tiles of land round the
                    vehicle, `hex_ground`'s, a row a frame ahead of it),
-                   land_start, land_arg (`world=<seed>`)
+                   land_start, land_arg (`world=<seed>`),
+                   land_biome_at.  Shores: `shore_row` moves each corner at
+                   the water to its true line, as `cliff.loft` does on cliffs;
+                   drawing only
   ride.loft        THE RIDER (plans/35 W5): a smooth place and heading
                    over the hexes.  Rider, ride_begin, ride_step,
                    ride_matrix.  `hex_walk` moves it, among the edges

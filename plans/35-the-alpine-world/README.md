@@ -375,7 +375,7 @@ continent of its own, and Europe is quite different from Africa.  So a border ha
 - **A cell near a border is told the other kind and how much of it**, so grounds thin out into one
   another instead of changing at a line.
 
-![Four seeds of one plan: Europe top left, Asia right, India below it, Africa in sand](../../probe/w0/joined.png)
+![Four seeds of one plan, before water came first](../../probe/w0/joined.png)
 
 A world of four continents takes one to two seconds to make, compiled (`@M114`, `@M115`).
 
@@ -418,8 +418,36 @@ long that it is a broad field.  Only the coast is taken over from today's worlds
 | Phase | Gate |
 |---|---|
 | **A6** — the trial | **Done** 2026-12-28: the table above |
-| **A7** — in `hex_terrain`'s `terrain_world`, with the push as a routine a program can replace | the same shares over eight seeds; every hex drains to the sea; no circle left; the Ortler's drop between cells kept |
-| **A8** — the game's worlds made by it | six seeds driven, new pictures and maps |
+| **A7** — in `hex_terrain`'s `terrain_world`, with the push as a routine a program can replace | **Done** 2026-12-28: every cell drains to the sea or the rim, water runs along the mountains and out through them (`@HXT-017`) |
+| **A8** — the game's worlds made by it | **Done** 2026-12-28: worlds 1, 2 and 4 driven, new pictures and maps |
+| **A9** — coasts, rivers and wet land (below) | the outline bends less than its cells do; a mouth is a funnel; land stays land; a lake is level; pictures of each.  **Done** 2026-12-28 (`@M120`), but for how the dunes look from the seat: they are low |
+
+#### Coasts, rivers and wet land  `@X392`, `@X393`, `@X394`
+
+The owner, 2026-12-28, in the order it was said.  Rivers have no estuaries where the flood pushes
+in, and the coast still shows its hexes; land pushes forward against the sea outside the estuaries,
+which makes a much smoother outline; there are dunes on the coast, and big rivers dump huge amounts
+of mud there.  Rivers grow wide too quickly, and not wide enough where many have joined; how
+unpredictable their courses are is already good.  Lakes lie mostly among hills and mountains where
+rivers combine, and seldom grow large; on flat land they drain, and the same places are moors.
+
+| What | How |
+|---|---|
+| **Coast** | the outline follows how much land lies round a place, two cells far; bays fill in, never so that two lands meet |
+| **Beach and dunes** | on low coasts, in rows behind the beach |
+| **River width** | nearly as fast as its water grows: a brook stays one hex wide |
+| **Estuary** | sized on Britain's firths, which drain as little as our rivers do: the Forth 1000 km2 and 3 km wide, the Severn 11000 and 9.  Hardly any where a river comes down steeply |
+| **Mud** | a great river builds land into the sea, broken by channels and lagoons as round New Orleans |
+| **Lakes** | a third of the places among hills where rivers combine; one in six runs far up its valleys |
+| **Moors** | half of such places on flat land, with pools |
+| **Inland sea** | the Zuiderzee: the dunes keep the old coast line as islands, and the sea takes the low land behind.  It takes the silt of a Rhine, Nile or Padma, so none of our worlds has one (`sh_inland`, 100 000 km2) |
+
+In the game a hex is still water or land, but its corners at the water are drawn on the water's own
+line, so no shore shows the grid (`tests/35_w6_the_coast.loft`).
+
+![Two worlds, and the mouths of two great rivers in each](../../probe/w0/coast.png)
+
+A large lake in low land is otherwise made by people, so it comes with building, not here.
 
 #### In the game  `@X386`
 
@@ -430,8 +458,7 @@ continents of `examples/world.json` (an example, `@X385`), about two seconds to 
 - **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
   Only the riding view does this; the rules and the editor's colours are as they were.
 - **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
-- ⚠ Not yet: no trees (W3t), and lakes
-  are few (A4).
+- ⚠ Not yet: no trees (W3t).
 
 ![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
 
@@ -807,6 +834,22 @@ third of its triangles climb.  So each type with a railway also needs a climbing
 lie on land of their own), a limit on how far a mine may lie from its factory, the curve a
 train can take (`@X356`; the probe only makes tight turns dear), and carbon plants and
 military bases, which would add places but no new kind of crossing.
+
+### On the worlds the game makes  `@X395`
+
+The owner, 2026-12-28: the overland maps look good enough, but trees, mines and roads are not on
+them.  Tried on worlds 1 to 4 (`probe/w0/places.py`, `@M121`), with the rules above unchanged:
+
+![World 1, and 30 km of it.  Brown: great trees.  Red: mines.  Yellow: factories.  Black: railway.  White: roads.  Purple: tunnel](../../probe/w0/places.png)
+
+- **Trees stand in woods**, not evenly: about half the plains, meadows and hills below 1500 m, in patches.
+- **All 26 mines of each world reach a factory by rail**, and every place has a road.  373 to 435 km
+  of railway and 588 to 656 km of road a world.
+- To put right in the library: some trees lie in lakes, and a road cuts a lake's corner, because a
+  triangle knows only that its three cells are dry.  Both must ask the lake's own outline.
+
+So the next step is P2 to P2m below, straight into `hex_terrain`, then the game reads them: first
+the lines on the ground, then the great trees as bodies, then mines and factories as places.
 
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 

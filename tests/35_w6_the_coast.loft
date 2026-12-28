@@ -1,0 +1,72 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 A9 — coasts and wet land, as the game lays them.  How they are made is
+// `hex_terrain`'s, and its own tests hold it (@HXT-018 to @HXT-021).
+
+#cwd
+
+use dryopea;
+use land::*;
+use lattice::*;
+use painted::*;
+use palette::*;
+
+const DUNE:  integer = 9;       // places in triangles/biomes.json
+const MOOR:  integer = 11;
+
+// Decision: @X392, @X393
+#test
+fn test_a_world_has_beaches_at_the_sea_and_moors_with_pools() {
+    tc_pal = load_palette("examples/palette.json");
+    tc_w = land_new(1, tc_pal);
+    assert(land_fault(tc_w) == "", land_fault(tc_w));
+    sand = 0; high = 0; moor = 0; pools = 0; sea = 0;
+    for r in 0..30 { for c in 0..36 {
+        q = 100 + c * 277; r2 = -100 - r * 227;         // north is up, and the world lies south of 0
+        b = land_biome_at(tc_w, q, r2);
+        if b != -1 && b != DUNE && b != MOOR { continue; }
+        (h, kind) = land_at(tc_w, q, r2);
+        if tc_pal[kind].name == "sea" { sea += 1; assert(b == -1 && h <= 0.0, "sea at {h}, biome {b}"); }
+        if b == DUNE { sand += 1; assert(tc_pal[kind].name == "sand", "a dune of {tc_pal[kind].name}"); if h > 3.0 { high += 1; } }
+        if b == MOOR { if tc_pal[kind].name == "water" { pools += 1; } else { moor += 1; } }
+    } }
+    println("of 1080 places: sea {sea}, sand {sand}, moor {moor}, pools {pools}");
+    assert(sand >= 3 && high == 0, "{sand} places of sand, {high} of them far above the sea");
+    assert(moor >= 10 && pools >= 1 && pools < moor, "{moor} of moor and {pools} pools");
+}
+
+// A hex is water or land; what is DRAWN ends on the water's own line.
+#test
+fn test_the_edge_of_the_water_is_off_the_grid() {
+    te_pal = load_palette("examples/palette.json");
+    te_w = land_new(4, te_pal, 14, 14);
+    te_at: Hex? = null;
+    for r in 2..60 { for c in 2..60 {
+        if te_at != null { continue; }
+        q = c * 22; r2 = -r * 22;
+        if land_at(te_w, q, r2).1 > 1 && land_at(te_w, q + 6, r2).1 == 0 { te_at = Hex { q: q + 3, r: r2 }; }
+    } }
+    assert(te_at != null, "a shore somewhere");
+    te_pw = painted_empty();
+    land_lay(te_w, te_pw, te_at!, 1);
+    moved = 0; edge = 0; most = 0.0;
+    for q in te_at!.q - 8..te_at!.q + 8 { for r in te_at!.r - 8..te_at!.r + 8 {
+        here = Hex { q: q, r: r };
+        wet = (lookup_painted(te_pw, q, r) as integer) < 2;
+        for i in 0..6 {
+            // Corner `i` lies between these two neighbours (`ground_mesh::corner_dirs`).
+            a = lat_neighbour(here, (10 - i) % 6 ?? 0);
+            b = lat_neighbour(here, (11 - i) % 6 ?? 0);
+            by = corner_moved(te_pw, q, r, i, a, b);
+            far = sqrt(by.0 * by.0 + by.1 * by.1)?;
+            if ((lookup_painted(te_pw, a.q, a.r) as integer) < 2) == wet && ((lookup_painted(te_pw, b.q, b.r) as integer) < 2) == wet { continue; }
+            edge += 1;
+            if far > 0.02 { moved += 1; }
+            most = max(most, far);
+        }
+    } }
+    println("{edge} corners at the water, {moved} moved, {most:.2} m at most");
+    assert(edge > 20 && moved * 10 > edge * 9, "{moved} of {edge} corners at the water are moved to its line");
+    assert(most < 0.65, "none so far that its hex folds: {most} m");
+}

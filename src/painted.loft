@@ -65,7 +65,8 @@ pub struct LandTile {
     pub cx:     integer,
     pub cy:     integer,
     pub ground: hex_ground::Ground,
-    pub cliffs: hash<CliffCorner[k, m]> = [],   // the corners `cliff.loft` moved
+    pub cliffs: hash<CliffCorner[k, m]> = [],   // the corners `cliff.loft` or the water's edge moved
+    pub shores: boolean = false,                // whether any of them is a water's edge
 }
 
 // How far a corner on a cliff is drawn from where the grid has it, in metres
@@ -95,6 +96,13 @@ pub fn corner_moved(w: const PaintedWorld, q: integer, r: integer, i: integer, a
         if cm_c != null { return (cm_c.dx, cm_c.dy); }
     }
     (0.0, 0.0)
+}
+
+// Whether the land round (q, r) has corners that a shore moved.
+pub fn land_shores(w: const PaintedWorld, q: integer, r: integer) -> boolean {
+    ls_t = gridmesh::chunk_of(q, r, LAND_TILE_SHIFT).ck;
+    if w.tiles[ls_t] == null { return false; }
+    w.tiles[ls_t]!.shores
 }
 
 pub const LAND_TILE_SHIFT: integer = 5;

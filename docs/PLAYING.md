@@ -32,8 +32,8 @@ Four maps ship in [`../maps/`](../maps/README.md); `SCRIPT=` opens any
 `.keys` file in `tests/scripts/` or `tests/gl/` as a starting position.
 **Escape** closes the window.
 
-**`WORLD=<any whole number>`** makes a world of continents with mountains, valleys,
-rivers and sea, and puts you in the seat; the terminal says which continent you landed on.
+**`WORLD=<any whole number>`** makes a world of continents with mountains, valleys, lakes,
+moors, rivers that end in firths or deltas, beaches and sea, and puts you in the seat; the terminal says which continent you landed on.
 Their places, sizes and heights are in [`../examples/world.json`](../examples/world.json).  **W/S** drive forward and back, **A/D** turn, **Shift**
 boosts over a step too high to drive.  Pale stone is too steep to drive up, and a cliff
 need not have a way up at all; drive round.  The camera rises to look over what is

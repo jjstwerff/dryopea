@@ -55,6 +55,19 @@ const LAND_SCALE: float = HEX_FLAT_TO_FLAT / LAND_METRES_PER_HEX;
 
 const LAND_LAKE:  integer = 1;
 
+// What a place is besides the water `terrain_sample` answers (1 to 3): the coast's.
+const LAND_IS_SAND: integer = 4;
+const LAND_IS_MUD:  integer = 5;
+const LAND_BEACH:     float = 70.0;     // metres of sand from the water
+const LAND_BEACH_TOP: float = 12.0;     // and none higher than this: a steep coast has none
+const LAND_MUD:       float = 2500.0;   // metres from the water that mud a river brought stays bare
+const LAND_DUNE:     integer = 9;       // `dune`'s place in biomes.json
+const LAND_MUD_FLAT: integer = 10;      // `mud_flat`'s
+const LAND_MOOR:     integer = 11;      // `moor`'s
+const LAND_WET:      integer = 5;       // and the row of `terrain_world_types()` a moor's cell is
+const LAND_POOLS:      float = 0.17;    // higher: fewer pools on a moor
+const LAND_RIVER_LEAST: float = 17.0;   // metres: a hex, so the smallest river does not break up
+
 const LAND_SWIRL: float = 900.0;    // metres a border may be carried off
 const LAND_LAKE_RISE: float = 20.0; // metres of shore a lake creeps up
 const LAND_RIVER: integer = 1;      // `river_land`'s place in biomes.json
@@ -77,16 +90,17 @@ pub struct LandBiome {
 }
 
 // A continent of `examples/world.json`, by its numbers: where its middle is
-// (shares of the map, y to the NORTH), how large, the shares of it that are
-// sea and mountain, its highest peak in metres and how fast streams cut.
+// (shares of the map, y to the NORTH), how large, the share of it that is sea,
+// how high in metres ground pushed with all strength stands, and how much of
+// that is left of its old ranges.
 pub struct LandShape {
     pub name: text,
     x: float, y: float, size: float,
-    sea: float, high: float, top: float, wear: float,
+    sea: float, top: float, old: float,
 }
 
 // Two of them that meet by land: `hex_terrain::TerrainJoin`.
-pub struct LandJoin { a: integer, b: integer, land: float, rise: float, wide: float }
+pub struct LandJoin { a: integer, b: integer, land: float, rise: float, wide: float, field: float = 0.0 }
 
 pub struct LandPlan {
     cols: integer, rows: integer,
@@ -141,7 +155,7 @@ fn land_coarse(p: hex_terrain::TerrainParams, types: vector<hex_terrain::Terrain
     lc_rules = hex_terrain::terrain_rules();
     lc_rules.ru_shape = fn(kind: integer, seed: integer, across: float) -> hex_terrain::TerrainShape {
         lc_s = lc_shapes[kind]!;
-        hex_terrain::TerrainShape { sh_sea: lc_s.sea, sh_high: lc_s.high, sh_top: lc_s.top, sh_wear: lc_s.wear,
+        hex_terrain::TerrainShape { sh_sea: lc_s.sea, sh_top: lc_s.top, sh_old: lc_s.old,
                                     ..hex_terrain::terrain_shape(seed, across) }
     };
     lc_plan = hex_terrain::TerrainPlan { pl_continents: [], pl_joins: [] };
@@ -150,7 +164,7 @@ fn land_coarse(p: hex_terrain::TerrainParams, types: vector<hex_terrain::Terrain
     }
     for lc_j in plan.joins {
         lc_plan.pl_joins += [hex_terrain::TerrainJoin { jo_a: lc_j.a, jo_b: lc_j.b, jo_land: lc_j.land,
-                                                        jo_rise: lc_j.rise, jo_wide: lc_j.wide }];
+                                                        jo_rise: lc_j.rise, jo_wide: lc_j.wide, jo_field: lc_j.field }];
     }
     hex_terrain::terrain_world(plan.cols, plan.rows, p, types, lc_plan, lc_rules)
 }
@@ -163,6 +177,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     if cols > 0 { ln_plan.cols = cols; }
     if rows > 0 { ln_plan.rows = rows; }
     ln_p = hex_terrain::terrain_world_params(seed, LAND_CELL_METRES);
+    ln_p.tp_river_least = LAND_RIVER_LEAST;
     ln_y = hex_terrain::terrain_world_types();
     ln_c = if len(ln_plan.lands) == 0 { land_none() } else { land_coarse(ln_p, ln_y, ln_plan) };
     ln_w = Land { seed: seed, plan: ln_plan, whose: ln_c.tw_part, t: ln_c.tw_map, p: ln_p, types: ln_y,
@@ -192,7 +207,7 @@ fn land_none() -> hex_terrain::TerrainWorld {
 // Why this world cannot be played on — "" when it can.
 pub fn land_fault(w: const Land) -> text {
     if len(w.plan.lands) == 0 { return "{LAND_WORLD_PATH} names no land"; }
-    if len(w.biomes) != 9 { return "{LAND_BIOMES_PATH} holds {len(w.biomes)} biomes, not 9"; }
+    if len(w.biomes) != 12 { return "{LAND_BIOMES_PATH} holds {len(w.biomes)} biomes, not 12"; }
     if w.cliffs.cl_layer <= 0.0 || w.cliffs.cl_patch <= 0.0 || w.cliffs.cl_rest <= w.cliffs.cl_ledge {
         return "{LAND_CLIFFS_PATH} is missing or says nothing of a layer, a patch or a rest";
     }
@@ -217,10 +232,19 @@ const RAW_NONE:  float = -1.0e9;
 
 // What the coarse world has at a hex: metres of land, water, metres to a river.
 fn land_sample(w: Land, q: integer, r: integer) -> (float, integer, float) {
-    ls_p = land_point(q, r);
+    ls_h = land_point(q, r);
+    land_sample_at(w, ls_h.0, ls_h.1)
+}
+
+fn land_sample_at(w: Land, x: float, y: float) -> (float, integer, float) {
+    ls_p = (x, y);
     ls_k = land_rivers_near(w, ls_p.0, ls_p.1);
     ls_s = hex_terrain::terrain_sample(w.t, w.types, w.p, w.near[ls_k]!.rivers, ls_p.0, ls_p.1);
-    (ls_s.ts_h, ls_s.ts_water, ls_s.ts_rdist)
+    ls_w = if ls_s.ts_water != 0 { ls_s.ts_water }
+           else if ls_s.ts_mud > 0.35 && ls_s.ts_shore < LAND_MUD { LAND_IS_MUD }
+           else if ls_s.ts_dune > 0.12 || (ls_s.ts_shore < LAND_BEACH && ls_s.ts_h < LAND_BEACH_TOP) { LAND_IS_SAND }
+           else { 0 };
+    (ls_s.ts_h, ls_w, ls_s.ts_rdist)
 }
 
 // The same, kept.
@@ -252,6 +276,12 @@ fn land_lie(w: Land, q: integer, r: integer, h: float) -> hex_terrain::TerrainLi
         ll_wide += [land_raw(w, q + 3 * ll_o.0, r + 3 * ll_o.1).0];
     }
     hex_terrain::terrain_lie(h, ll_ring, 2.0 * LAND_METRES_PER_HEX, ll_wide, 6.0 * LAND_METRES_PER_HEX)
+}
+
+// The biome at a hex, as its place in biomes.json; -1 on the water of a sea, a river or a lake.
+pub fn land_biome_at(w: Land, q: integer, r: integer) -> integer {
+    lb_p = land_point(q, r);
+    land_cover(w, lb_p.0, lb_p.1, land_raw(w, q, r)).1
 }
 
 // How high the land lies at a hex (game metres, sea at 0) and what ground
@@ -291,9 +321,13 @@ fn land_cover(w: Land, x: float, y: float, raw: (float, integer, float)) -> ((fl
         lc_l = land_lake_level(w, x, y);
         if lc_l > 0.0 && raw.0 <= lc_l + LAND_LAKE_RISE { return (land_water(w, lc_l), -1); }
     }
-    lc_b = land_contest(w, x, y, raw.2);
-    // Dry ground that a triangle calls ocean or lake is its shore.
-    lc_k = if lc_b == 0 || lc_b == 5 { w.kinds[7] ?? 0 } else { w.kinds[lc_b] ?? 0 };
+    lc_b = if raw.1 == LAND_IS_SAND { LAND_DUNE } else if raw.1 == LAND_IS_MUD { LAND_MUD_FLAT }
+           else { land_contest(w, x, y, raw.2) };
+    // The coast says itself where its sand lies: a triangle beside the sea is
+    // whatever land goes on behind that.  Dry ground called lake is its shore.
+    if lc_b == 0 || lc_b == 7 { lc_b = if raw.0 < 150.0 { 8 } else { 6 }; }
+    if lc_b == LAND_MOOR && hex_terrain::terrain_fbm(w.p.tp_seed, x, y, 260.0, 3, 90) > LAND_POOLS { return (land_water(w, raw.0), lc_b); }
+    lc_k = if lc_b == 5 { w.kinds[7] ?? 0 } else { w.kinds[lc_b] ?? 0 };
     ((raw.0 * LAND_SCALE, lc_k), lc_b)
 }
 
@@ -388,6 +422,59 @@ fn tile_wanted(pw: const PaintedWorld, at: const Hex, reach: integer) -> Hex? {
     tw_out
 }
 
+// ── Shores ──────────────────────────────────────────────────────
+//
+// A hex is water or it is not, so an edge of water would run along the grid.  A corner where
+// water meets land is moved to where the water really ends, which lies on a smooth line.  It
+// goes no further than `SHORE_PULL` of the way to the hexes on that side, so no hex folds.
+// Only the drawing moves: what is water stays the rule's.
+const SHORE_PULL: float = 0.6;
+const SHORE_CUTS: integer = 3;      // halvings of that way: an eighth of it is a few centimetres
+
+fn is_water(w: const Land, kind: integer) -> boolean { kind == 0 || kind == w.kinds[5] }
+
+fn land_wet(w: Land, x: float, y: float) -> boolean {
+    is_water(w, land_cover(w, x, y, land_sample_at(w, x, y)).0.1)
+}
+
+// The corners of hexes `from` to `to` of row `r` that lie at a water's edge.
+fn shore_row(w: Land, t: LandTile, r: integer, from: integer, to: integer) {
+    for sr_q in t.ground.gr_q0 + from..t.ground.gr_q0 + to {
+        sr_h = Hex { q: sr_q, r: r };
+        sr_w = is_water(w, hex_field::label_get(t.ground.gr_kinds, sr_q, r));
+        sr_c = lat_to_metres(sr_h);
+        for sr_i in 0..6 {
+            sr_d = corner_dirs(sr_i);
+            sr_a = lat_neighbour(sr_h, sr_d.0);
+            sr_b = lat_neighbour(sr_h, sr_d.1);
+            sr_wa = is_water(w, hex_field::label_get(t.ground.gr_kinds, sr_a.q, sr_a.r));
+            sr_wb = is_water(w, hex_field::label_get(t.ground.gr_kinds, sr_b.q, sr_b.r));
+            if sr_wa == sr_w && sr_wb == sr_w { continue; }
+            sr_k = corner_key(sr_q, r, sr_i);
+            if t.cliffs[sr_k.0, sr_k.1] != null { continue; }
+            sr_p = lat_corner_metres(sr_h, sr_i);
+            sr_wet = land_wet(w, (sr_p.0 / LAND_SCALE)?, (sr_p.1 / LAND_SCALE)?);
+            // The middle of the hexes that are not what the corner is.
+            sr_x = 0.0; sr_y = 0.0; sr_n = 0.0;
+            for sr_o in [(sr_w, sr_c), (sr_wa, lat_to_metres(sr_a)), (sr_wb, lat_to_metres(sr_b))] {
+                if sr_o.0 != sr_wet { sr_x += sr_o.1.0; sr_y += sr_o.1.1; sr_n += 1.0; }
+            }
+            sr_x = (sr_x / sr_n)? - sr_p.0;
+            sr_y = (sr_y / sr_n)? - sr_p.1;
+            sr_lo = 0.0;
+            sr_hi = SHORE_PULL;
+            for _ in 0..SHORE_CUTS {
+                sr_m = (sr_lo + sr_hi) / 2.0;
+                if land_wet(w, ((sr_p.0 + sr_m * sr_x) / LAND_SCALE)?, ((sr_p.1 + sr_m * sr_y) / LAND_SCALE)?) == sr_wet { sr_lo = sr_m; } else { sr_hi = sr_m; }
+            }
+            sr_m2 = (sr_lo + sr_hi) / 2.0;
+            // The camera's frame has y to the north.
+            t.cliffs += [CliffCorner { k: sr_k.0, m: sr_k.1, dx: sr_m2 * sr_x, dy: 0.0 - sr_m2 * sr_y }];
+            t.shores = true;
+        }
+    }
+}
+
 // Give the world the land round `at`.  How much work it did: 0 when there
 // was nothing left to do.
 //
@@ -409,6 +496,7 @@ pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex, now: integer = LAND_RE
         ll_t = tile_new(ll_near.q, ll_near.r);
         for ll_r in ll_t.ground.gr_r0..ll_t.ground.gr_r0 + ll_t.ground.gr_h { tile_row(w, ll_t.ground, ll_r, 0, ll_t.ground.gr_w); }
         cliffs_lay(ll_t, GLIDE_STEP);
+        for ll_s in 1..ll_t.ground.gr_h - 1 { shore_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1); }
         pw.tiles += [ll_t];
         ll_n += 1;
     }
@@ -448,10 +536,16 @@ fn land_part(w: Land, pw: PaintedWorld) {
         for lp_q in lp_g.gr_q0 - LIE_REACH + lp_c..lp_g.gr_q0 - LIE_REACH + min(lp_c + LAND_PART, lp_g.gr_w + 2 * LIE_REACH) {
             _ = land_raw(w, lp_q, lp_r + LIE_REACH);
         }
-    } else { tile_row(w, lp_g, lp_r, lp_c, lp_c + LAND_PART); }
+    } else if lp_r < lp_g.gr_r0 + lp_g.gr_h { tile_row(w, lp_g, lp_r, lp_c, lp_c + LAND_PART); }
+    else {
+        // The ground is whole: now the water's edges, but for the hexes of the next tiles.
+        lp_s = lp_r - lp_g.gr_h;
+        if lp_s > lp_g.gr_r0 && lp_s < lp_g.gr_r0 + lp_g.gr_h - 1 { shore_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1)); }
+    }
     w.made += 1;
-    if w.made == (w.next.ground.gr_h + 2 * LIE_REACH) * LAND_PARTS {
-        cliffs_lay(w.next, GLIDE_STEP);
+    lp_rows = lp_g.gr_h + 2 * LIE_REACH;
+    if w.made == lp_rows * LAND_PARTS { cliffs_lay(w.next, GLIDE_STEP); }
+    if w.made == (lp_rows + lp_g.gr_h) * LAND_PARTS {
         if pw.tiles[w.next.ck] == null { pw.tiles += [w.next]; }
         w.made = -1;
     }
@@ -638,13 +732,18 @@ fn land_corners(c: integer, r: integer, k: integer) -> vector<integer> {
 // The triangle's biome, as its place in biomes.json.
 fn land_tri_biome(w: Land, cs: const vector<integer>, dry: boolean = false) -> integer {
     lakes = 0;
+    moor = false;
     for k in 0..3 {
         c = cs[k * 2] ?? 0;
         r = cs[k * 2 + 1] ?? 0;
-        if c >= 0 && r >= 0 && c < w.t.tr_nx && r < w.t.tr_ny && (w.t.tr_mat[hex_terrain::terrain_idx(w.t, c, r)] ?? 0) == LAND_LAKE { lakes += 1; }
+        if c < 0 || r < 0 || c >= w.t.tr_nx || r >= w.t.tr_ny { continue; }
+        mat = w.t.tr_mat[hex_terrain::terrain_idx(w.t, c, r)] ?? 0;
+        if mat == LAND_LAKE { lakes += 1; }
+        if mat == LAND_WET { moor = true; }
     }
     if lakes >= 2 { return 5; }
-    [0, 7, 2, 1, 3, 4, 6, 8][land_biome(w.t, w.p, cs, dry)] ?? 8
+    b = [0, 7, 2, 1, 3, 4, 6, 8][land_biome(w.t, w.p, cs, dry)] ?? 8;
+    if moor && (b == 8 || b == 6) { LAND_MOOR } else { b }
 }
 
 // How far (x, y) lies outside the triangle of these three centres (0 inside).

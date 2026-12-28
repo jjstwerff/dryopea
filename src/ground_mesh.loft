@@ -133,16 +133,18 @@ pub fn hex_shape(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLaye
     hs
 }
 
-// Take the corners that stand on a cliff to where `cliff.loft` has them.
+// Take the corners that stand on a cliff to where `cliff.loft` has them, and those at the
+// water to its edge (`land.loft` § Shores).
 // All three hexes of a corner must be land nobody touched: what is built
 // stands on the grid.
 fn shape_move(s: HexShape, pw: PaintedWorld, at: const Hex) {
+    sm_shore = land_shores(pw, at.q, at.r);
     for sm_i in 0..6 {
         sm_d = corner_dirs(sm_i);
         if !s.n_wild[sm_d.0]? || !s.n_wild[sm_d.1]? { continue; }
         sm_a = s.n[sm_d.0]?;
         sm_b = s.n[sm_d.1]?;
-        if joined(s.h, sm_a, true) && joined(s.h, sm_b, true) && joined(sm_a, sm_b, true) { continue; }
+        if !sm_shore && joined(s.h, sm_a, true) && joined(s.h, sm_b, true) && joined(sm_a, sm_b, true) { continue; }
         if len(s.moved) == 0 { s.moved = [for _ in 0..6 { (0.0, 0.0) }]; }
         s.moved[sm_i] = corner_moved(pw, at.q, at.r, sm_i, lat_neighbour(at, sm_d.0), lat_neighbour(at, sm_d.1));
     }

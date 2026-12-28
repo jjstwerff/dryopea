@@ -100,6 +100,9 @@ void main() {{
         vec4 w = clamp(vMix, 0.0, 1.0) * (0.55 + 0.6 * lean + 0.3 * vec4(patches(g * 3.3), patches(g * 3.3 + 19.0), patches(g * 3.3 + 53.0), patches(g * 3.3 + 89.0)));
         w = w * w; w = w * w; w = w * w;
         base = (w.x * uSand + w.y * uGrass + w.z * uHill + w.w * uStone) / max(w.x + w.y + w.z + w.w, 1e-9);
+        // The land that rivers and the tide leave hardly above the sea is mud, whatever grows behind it.
+        float wet = 1.0 - smoothstep(0.24, 0.42, vPos.z + 0.10 * m);
+        base = mix(base, mix(vec3(0.33, 0.29, 0.21), vec3(0.42, 0.37, 0.27), patches(g * 0.3)), wet * w.y / max(w.x + w.y + w.z + w.w, 1e-9));
         float up = normalize(vNormal).z;
         float high = vPos.z + 26.0 * (patches(g * 0.045) - 0.5) + 8.0 * m;
         vec3 stone = mix(vec3(0.44, 0.42, 0.40), vec3(0.56, 0.55, 0.54), patches(g * 0.9));

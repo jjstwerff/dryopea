@@ -8,7 +8,7 @@ Roads (@X374) go through the same side code: a triangle sends the sides its rout
 usage: trees.py out.png triangles-file... ; `trees.py - file` measures only; PAIR=0 is the control."""
 import sys, json, math, os
 from itertools import combinations
-N = 40; H = math.sqrt(3) / 2; HALF = 0.05; PAIR = os.environ.get('PAIR', '1') == '1'
+N = int(os.environ.get('CELLS', 40)); H = math.sqrt(3) / 2; HALF = 0.05; PAIR = os.environ.get('PAIR', '1') == '1'
 REACH = 0.34          # of a side: further apart than this two trees are not a pair
 ROOM = 0.13           # the least between two spots on a side, and from a spot to a corner
 STEPS = 40

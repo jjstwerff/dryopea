@@ -7,5 +7,8 @@
   {"name": "lake",        "rank": 40, "creep": 0.25, "ground": "water",      "faces": false, "trunks": false},
   {"name": "hill_side",   "rank": 30, "creep": 0.25, "ground": "hill",       "faces": true,  "trunks": true},
   {"name": "coast",       "rank": 20, "creep": 0.12, "ground": "sand",       "faces": true,  "trunks": true},
-  {"name": "plain",       "rank": 10, "creep": 0.00, "ground": "grass",      "faces": false, "trunks": true}
+  {"name": "plain",       "rank": 10, "creep": 0.00, "ground": "grass",      "faces": false, "trunks": true},
+  {"name": "dune",        "rank": 85, "creep": 0.00, "ground": "sand",       "faces": false, "trunks": false},
+  {"name": "mud_flat",    "rank": 84, "creep": 0.00, "ground": "grass",      "faces": false, "trunks": false},
+  {"name": "moor",        "rank": 45, "creep": 0.25, "ground": "hill",       "faces": false, "trunks": false}
 ]

@@ -282,7 +282,7 @@ fn main(args: vector<text>) {
   trunks = file("{dir}/trunks.json").content()? as vector<Layout>;
   kinds = file("../../examples/palette.json").content()? as vector<Kind>;
   why = set_fault(bs, faces, trunks, kinds);
-  if why != "" || len(bs) != 9 { println("REFUSED: {why}"); return; }
+  if why != "" || len(bs) < 9 { println("REFUSED: {why}"); return; }
   println("the set: {len(bs)} biomes, {len(faces)} cliff and {len(trunks)} trunk layouts, no fault");
   if (args[1] ?? "") == "" { return; }
   p = hex_terrain::terrain_params(seed, TILE);
