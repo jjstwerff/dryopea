@@ -45,13 +45,14 @@ use moat::*;
 use height::*;
 use cliff::*;
 use ground_mesh::*;
+use places::*;
 
 pub const LAND_CELL_METRES: float = 1500.0;     // of land, centre to centre
 pub const LAND_METRES_PER_HEX: float = 15.0;
 pub const LAND_REACH: integer = 32;             // hexes round the vehicle the game is played on
 const LAND_AHEAD: integer = 64;                 // hexes round it that are made in advance
 const LAND_KEEP:  integer = 96;                 // and beyond which a tile is let go
-const LAND_SCALE: float = HEX_FLAT_TO_FLAT / LAND_METRES_PER_HEX;
+pub const LAND_SCALE: float = HEX_FLAT_TO_FLAT / LAND_METRES_PER_HEX;
 
 const LAND_LAKE:  integer = 1;
 
@@ -125,6 +126,12 @@ struct RawLand {
 }
 
 struct NearRivers { ck: i64, rivers: vector<hex_terrain::TerrainRiver> }
+struct NearWays {
+    ck:    i64,
+    rails: vector<hex_terrain::TerrainLine>,
+    roads: vector<hex_terrain::TerrainLine>,
+    yards: vector<Place>,
+}
 
 pub struct Land {
     pub seed:   integer,
@@ -136,6 +143,8 @@ pub struct Land {
     rivers: vector<hex_terrain::TerrainRiver>,
     near:   hash<NearRivers[ck]>,   // those that reach a square a cell wide, by square
     raw:    hash<RawLand[ck]>,
+    pub ways: Ways,                 // empty until `land_ways`
+    beds:   hash<NearWays[ck]>,     // those that reach 16 x 16 hexes
     cliffs: hex_terrain::TerrainCliffs,
     pub biomes: vector<LandBiome>,
     pub kinds:  vector<integer>,    // each biome's ground, as a palette index
@@ -182,7 +191,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     ln_c = if len(ln_plan.lands) == 0 { land_none() } else { land_coarse(ln_p, ln_y, ln_plan) };
     ln_w = Land { seed: seed, plan: ln_plan, whose: ln_c.tw_part, t: ln_c.tw_map, p: ln_p, types: ln_y,
                   rivers: hex_terrain::terrain_rivers(ln_c.tw_map, ln_y, ln_p), near: [],
-                  raw: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
+                  raw: [], ways: ways_none(), beds: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
                   biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
                   kinds: [], wild: [], tri: [], water_drop: 0.0, next: tile_new(0, 0), made: -1 };
     for ln_b in ln_w.biomes { ln_w.kinds += [palette_index_of(pal, ln_b.ground)]; }
@@ -293,6 +302,14 @@ pub fn land_biome_at(w: Land, q: integer, r: integer) -> integer {
 // ⚠ Read from the seed and the place alone, never from the patch, so the
 // same hex is the same land whichever way the player came.
 pub fn land_at(w: Land, q: integer, r: integer) -> (float, integer) {
+    la_n = land_natural(w, q, r);
+    if len(w.ways.places) == 0 { return la_n; }
+    la_p = land_point(q, r);
+    land_built(w, land_beds(w, q, r), la_p.0, la_p.1, la_n)
+}
+
+// The land before anybody built on it.
+fn land_natural(w: Land, q: integer, r: integer) -> (float, integer) {
     la = land_point(q, r);
     la_r = land_raw(w, q, r);
     (la_w, la_b) = land_cover(w, la.0, la.1, la_r);
@@ -304,6 +321,71 @@ pub fn land_at(w: Land, q: integer, r: integer) -> (float, integer) {
     if la_m <= 0.0 { return la_w; }
     la_c = hex_terrain::terrain_crag_at(w.cliffs, w.seed, la_r.0, land_lie(w, q, r, la_r.0), la.0, la.1, la_m);
     (la_c.cr_h * LAND_SCALE, if la_c.cr_stone { w.kinds[LAND_STONE] ?? 0 } else { la_w.1 })
+}
+
+// Lay the roads and railways of `examples/economy.json` over a new world.
+// `land_open` finds it no worse for having none: they take some seconds.
+pub fn land_ways(w: Land) {
+    w.ways = ways_lay(w.t, w.types, w.p, w.rivers, file(LAND_ECONOMY_PATH).content()? as Economy);
+    w.beds = [];
+}
+
+pub const LAND_ECONOMY_PATH: text = "examples/economy.json";
+const WAY_RAIL:  float = 26.0;      // metres of land from the middle of a railway that are level
+const WAY_ROAD:  float = 36.0;
+const WAY_YARD:  float = 130.0;     // round a place that makes things
+const WAY_MINE:  float = 60.0;      // round one that only takes them
+const WAY_BANK:  float = 0.7;       // how steeply a cutting or a bank slopes
+const WAY_REACH: float = 150.0;     // metres past the level part in which it meets the land
+
+fn yard_of(p: const Place) -> float { if p.kind <= PLACE_PLANT || p.kind >= PLACE_MOUTH { WAY_MINE } else { WAY_YARD } }
+
+// What is built near a hex, by its square of 16 x 16; the key in `beds`.
+fn land_beds(w: Land, q: integer, r: integer) -> i64 {
+    lb_c = gridmesh::chunk_of(q, r, RAW_SHIFT);
+    if w.beds[lb_c.ck] == null {
+        if len(w.beds) >= RAW_MOST { w.beds = []; }
+        lb_a = land_point(lb_c.cx << RAW_SHIFT, lb_c.cy << RAW_SHIFT);
+        lb_b = land_point((lb_c.cx + 1) << RAW_SHIFT, (lb_c.cy + 1) << RAW_SHIFT);
+        lb_x0 = min(lb_a.0, lb_b.0); lb_x1 = max(lb_a.0, lb_b.0) + LAND_METRES_PER_HEX;
+        lb_y0 = min(lb_a.1, lb_b.1); lb_y1 = max(lb_a.1, lb_b.1);
+        lb_f = WAY_REACH + WAY_ROAD;
+        lb_g = WAY_REACH + WAY_YARD;
+        w.beds += [NearWays { ck: lb_c.ck,
+            rails: hex_terrain::terrain_lines_near(w.ways.rails, lb_x0, lb_y0, lb_x1, lb_y1, lb_f),
+            roads: hex_terrain::terrain_lines_near(w.ways.roads, lb_x0, lb_y0, lb_x1, lb_y1, lb_f),
+            yards: w.ways.places.filter(|p| { p.x > lb_x0 - lb_g && p.x < lb_x1 + lb_g && p.y > lb_y0 - lb_g && p.y < lb_y1 + lb_g }) }];
+    }
+    lb_c.ck
+}
+
+// The land as it is with what was built there: level under a way or a yard,
+// and a cutting or a bank from its edge to where the land was.
+fn land_built(w: const Land, near: i64, x: float, y: float, was: (float, integer)) -> (float, integer) {
+    lb_n = &w.beds[near]!;
+    lb_h = was.0;
+    for lb_p in lb_n.yards {
+        lb_e = sqrt((lb_p.x - x) * (lb_p.x - x) + (lb_p.y - y) * (lb_p.y - y))? - yard_of(lb_p);
+        if lb_e <= 0.0 { return (lb_p.h * LAND_SCALE, w.kinds[LAND_STONE] ?? 0); }
+        lb_h = way_bank(lb_h, lb_p.h, lb_e);
+    }
+    for lb_l in [(hex_terrain::terrain_line_at(lb_n.rails, x, y), WAY_RAIL), (hex_terrain::terrain_line_at(lb_n.roads, x, y), WAY_ROAD)] {
+        // A tunnel leaves the land over it alone.
+        if lb_l.0.la_on == 1 || lb_l.0.la_off > WAY_REACH + lb_l.1 { continue; }
+        lb_o = lb_l.0.la_off - lb_l.1;
+        if lb_o <= 0.0 { return (lb_l.0.la_z * LAND_SCALE, w.kinds[LAND_STONE] ?? 0); }
+        // Beside a bridge the land and the water are as they were.
+        if lb_l.0.la_on == 0 { lb_h = way_bank(lb_h, lb_l.0.la_z, lb_o); }
+    }
+    if was.1 == 0 || was.1 == w.kinds[5] { was } else { (lb_h, was.1) }
+}
+
+// `h` brought no further off a way at `z` than its bank has come at `off` metres from its edge.
+// It opens wider and wider, so that it ends without a step.
+fn way_bank(h: float, z: float, off: float) -> float {
+    wb_o = max(0.0, off - 0.5 * WAY_REACH);
+    wb_r = (WAY_BANK * off + 0.06 * wb_o * wb_o) * LAND_SCALE;
+    min(z * LAND_SCALE + wb_r, max(z * LAND_SCALE - wb_r, h))
 }
 
 // The same without its crags: the lie of the land, for looking far.  Its
@@ -434,7 +516,11 @@ const SHORE_CUTS: integer = 3;      // halvings of that way: an eighth of it is 
 fn is_water(w: const Land, kind: integer) -> boolean { kind == 0 || kind == w.kinds[5] }
 
 fn land_wet(w: Land, x: float, y: float) -> boolean {
-    is_water(w, land_cover(w, x, y, land_sample_at(w, x, y)).0.1)
+    lw_c = land_cover(w, x, y, land_sample_at(w, x, y)).0;
+    if !is_water(w, lw_c.1) { return false; }
+    if len(w.ways.places) == 0 { return true; }
+    lw_h = lat_from_metres(x * LAND_SCALE, y * LAND_SCALE);
+    is_water(w, land_built(w, land_beds(w, lw_h.q, lw_h.r), x, y, lw_c).1)
 }
 
 // The corners of hexes `from` to `to` of row `r` that lie at a water's edge.
@@ -623,14 +709,28 @@ pub fn land_start(w: Land) -> Hex {
         lt_c2 = (lt_t.cell % w.t.tr_nx)?;
         (lt_x2, lt_y2) = hex_terrain::terrain_center(w.p, lt_c2, ((lt_t.cell - lt_c2) / w.t.tr_nx)?);
         lt_at = lat_from_metres(lt_x2 * LAND_SCALE, lt_y2 * LAND_SCALE);
+        // Beside the road, if there is one near: the first thing to follow.
+        for _ in 0..4 {
+            lt_o = hex_terrain::terrain_line_at(w.ways.roads, lt_x2, lt_y2).la_off;
+            if lt_o > LAND_NEAR_ROAD { break; }
+            lt_gx = (hex_terrain::terrain_line_at(w.ways.roads, lt_x2 + 5.0, lt_y2).la_off - lt_o) / 5.0;
+            lt_gy = (hex_terrain::terrain_line_at(w.ways.roads, lt_x2, lt_y2 + 5.0).la_off - lt_o) / 5.0;
+            lt_x2 -= lt_gx * (lt_o - LAND_BY_ROAD);
+            lt_y2 -= lt_gy * (lt_o - LAND_BY_ROAD);
+            lt_at = lat_from_metres(lt_x2 * LAND_SCALE, lt_y2 * LAND_SCALE);
+        }
         lt_s  = land_site(w, lt_at.q, lt_at.r);
         if lt_s < 0.8 { lt_s = lt_s - 1.0; }
         lt_s += land_view_of(w, lt_at.q, lt_at.r) + 0.5 * lt_t.worth;
+        lt_r2 = hex_terrain::terrain_line_at(w.ways.roads, lt_x2, lt_y2).la_off;
+        if lt_r2 < 2.0 * LAND_BY_ROAD { lt_s += 1.0; }
         if lt_s > lt_top { lt_top = lt_s; lt_best = lt_at; }
     }
     lt_best
 }
 
+const LAND_NEAR_ROAD: float = 1500.0; // metres: a road this near is gone to
+const LAND_BY_ROAD:   float = 160.0;  // and how far beside it the landing is
 const LAND_TRIES: integer = 60;     // landing places looked at closely
 struct LandTry { worth: float, cell: integer }
 

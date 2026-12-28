@@ -35,6 +35,7 @@ use gridmesh::*;
 use entity_gl::*;
 use model_gl::*;
 use model_view::*;
+use ways_view::*;
 use mesh3d::*;
 use graphics::*;
 
@@ -45,6 +46,7 @@ const PATCH_HEXES: float = 44.0;    // hexes round the vehicle that the patch su
 pub const LAND_SKY: integer = 0xb4ccd2;
 const LAND_HAZE: float = 420.0;     // metres at which the land is mostly sky
 
+const WAYS_LIFT: float = 0.00001;   // of depth; what that is in metres grows with the distance
 const LAND_BAKES: integer = 2;      // tiles of near land baked in one frame
 
 const LAND_VERT: text = `
@@ -53,10 +55,11 @@ layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec4 aMix;
 uniform mat4 uVP;
+uniform float uLift;
 out vec3 vPos;
 out vec3 vNormal;
 out vec4 vMix;
-void main() {{ vPos = aPos; vNormal = aNormal; vMix = aMix; gl_Position = uVP * vec4(aPos, 1.0); }}
+void main() {{ vPos = aPos; vNormal = aNormal; vMix = aMix; gl_Position = uVP * vec4(aPos, 1.0); gl_Position.z -= uLift * gl_Position.w; }}
 `;
 
 const LAND_FRAG: text = `
@@ -149,6 +152,7 @@ pub struct LandView {
     middle: LandRing,
     far:    LandRing,
     near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
+    ways:  WaysView,
 }
 
 fn ring_new(step: integer, rings: integer, crags: boolean, moved: integer, cells: integer, sink: float) -> LandRing {
@@ -163,7 +167,7 @@ pub fn ring_middle() -> LandRing { ring_new(2, 80, true, 32, MID_CELLS, 0.3) }
 pub fn ring_far(rings: integer = FAR_RINGS) -> LandRing { ring_new(8, rings, false, 96, FAR_CELLS, 0.6) }
 
 pub fn land_view_new(win: Window) -> LandView {
-    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [] }
+    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [], ways: ways_view_new() }
 }
 
 pub fn land_view_ready(lv: const LandView) -> boolean { lv.program != null }
@@ -311,8 +315,9 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
     for lvs_o in lv.near { if mesh_chunk_gap(s.pw, lvs_o.cx, lvs_o.cy) > MESH_KEEP { lvs_gone += [lvs_o.ck]; } }
     for lvs_x in lvs_gone { ground_gl_clear_chunk(win, gg, lvs_x); lv.near[lvs_x] = null; }
 
-    // One ring a frame, the nearer first.
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
+    ways_view_sync(win, lv.ways, w.ways, lvs_at);
+    // One ring a frame, the nearer first.
     lvs_first = lv.far.shown < 0;
     if ring_sync(win, lv.middle, w, lvs_at) && !lvs_first { return; }
     _ = ring_sync(win, lv.far, w, lvs_at);
@@ -375,6 +380,10 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     lvd_m = lat_to_world(lv.middle.mid, 0.0);
     ring_draw(win, lv.far, lvd_sh, lvd_m.x, lvd_m.y,
               ((lv.middle.rings * lv.middle.step) as float) * HEX_FLAT_TO_FLAT * 0.866 - 4.0);
+    // Ways lie on the land, and further off on land drawn too coarsely to lie on.
+    lvd_sh.set_float("uLift", WAYS_LIFT);
+    for lvd_w in 0..WAYS_SETS { land_view_sheet(win, ways_view_set(lv.ways, lvd_w), lvd_sh, false, ways_view_colour(lvd_w), 0.0, 0.0, 0.0); }
+    lvd_sh.set_float("uLift", 0.0);
     entity_gl_draw(win, eg, lvd_vp, true);
     model_gl_draw(win, bike, lvd_vp, hover_units(ps, pal, pw, bike.model));
 }

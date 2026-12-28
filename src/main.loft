@@ -310,6 +310,8 @@ fn main() {
         s.mw = marker_empty();
         editor_state_attach(s, "dryopea_world_{seed}.json", "dryopea_world_{seed}_markers.json");
         world_made = land_new(seed, palette);
+        println("dryopea: laying its roads and railways ...");
+        land_ways(world_made);
         world_no   = land_open(world_made, s, srun.play);
         if world_no != "" { println("dryopea: {world_no}"); return; }
         println("dryopea: landed in {land_name(world_made, srun.play.wave.player.q, srun.play.wave.player.r)}");

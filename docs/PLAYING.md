@@ -38,7 +38,10 @@ Their places, sizes and heights are in [`../examples/world.json`](../examples/wo
 boosts over a step too high to drive.  Pale stone is too steep to drive up, and a cliff
 need not have a way up at all; drive round.  The camera rises to look over what is
 behind you.  [`../triangles/cliffs.json`](../triangles/README.md)
-holds the numbers cliffs are made with.  ⚠ The first start after a code change
+holds the numbers cliffs are made with.  You land beside a road: roads and railways lead to
+mines, factories and yards, which are bare ground so far
+([`../examples/economy.json`](../examples/economy.json) says what needs what).  A tunnel mouth
+cannot be entered yet.  Laying them takes some ten seconds before the window opens.  ⚠ The first start after a code change
 compiles for a minute or two with nothing on screen.  ⚠ What you build stays
 while the game runs, however far you ride; it is not there when you open the world
 again (`plans/35` B1).

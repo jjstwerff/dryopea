@@ -1,0 +1,197 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// ROADS AND RAILWAYS, DRAWN (plans/35 P2r, @X396).
+//
+// `land.loft` has already levelled the hexes under a way.  What is drawn
+// here lies on them and follows the way's own curve, so no hexagon shows
+// along its edge: a road's surface, a railway's bed, and close by the
+// sleepers and the rails.  Where one goes into the ground stands a portal.
+//
+// Each stretch of way is baked once when it comes near and let go when it
+// is far, a few a frame.
+
+use hex_terrain;
+use land::*;
+use places::*;
+use lattice::*;
+use ground_gl::*;
+use mesh3d::*;
+use graphics::*;
+
+pub const WAYS_ROAD:    integer = 0;
+pub const WAYS_BED:     integer = 1;
+pub const WAYS_SLEEPER: integer = 2;
+pub const WAYS_RAIL:    integer = 3;
+pub const WAYS_PORTAL:  integer = 4;
+pub const WAYS_DARK:    integer = 5;
+pub const WAYS_SETS:    integer = 6;
+
+const WAYS_FAR:   float = 470.0;    // metres, as drawn, at which a way is lost in the haze
+const WAYS_CLOSE: float = 130.0;    // and its sleepers are too small to see
+const WAYS_BAKES: integer = 2;      // stretches baked in one frame
+const WAYS_STEP:  integer = 6;      // hexes ridden before looking for others
+
+const ROAD_HALF:  float = 2.3;      // metres, as drawn
+const BED_HALF:   float = 1.5;
+const GAUGE_HALF: float = 0.62;
+const SLEEPER_GAP: float = 0.9;
+const PORTAL_HIGH: float = 3.3;
+
+struct WayKey { ck: i64, close: boolean }
+
+pub struct WaysView {
+    sets: vector<GroupMeshes>,
+    near: hash<WayKey[ck]>,         // the stretches uploaded
+    at:   Hex,                      // where it last looked round
+    busy: boolean,                  // whether some were left for the next frame
+}
+
+pub fn ways_view_new() -> WaysView {
+    vn = WaysView { sets: [], near: [], at: Hex { q: 0, r: 0 }, busy: true };
+    for _ in 0..WAYS_SETS { vn.sets += [group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES)]; }
+    vn
+}
+
+fn way_corner(out: vector<single>, p: Vec3, n: Vec3) {
+    out += [p.x as single, p.y as single, p.z as single, n.x as single, n.y as single, n.z as single, 0.0f, 0.0f, 0.0f, 0.0f];
+}
+
+// Four corners, counter-clockwise from the side it is seen from.
+fn way_quad(out: vector<single>, a: Vec3, b: Vec3, c: Vec3, d: Vec3) {
+    wq_n = normalize3(cross(sub3(b, a), sub3(c, a)));
+    for wq_p in [a, b, c, a, c, d] { way_corner(out, wq_p, wq_n); }
+}
+
+// A point beside a way: `side` metres to its left and `up` over it.
+fn way_beside(p: Vec3, along: Vec3, side: float, up: float) -> Vec3 { vec3(p.x - along.y * side, p.y + along.x * side, p.z + up) }
+
+// The points of a stretch as drawn, and which way it goes at each, level.
+fn way_points(l: const hex_terrain::TerrainLine) -> (vector<Vec3>, vector<Vec3>) {
+    wp_p = [for wp_i in 0..len(l.tl_x) { vec3(l.tl_x[wp_i]? * LAND_SCALE, 0.0 - l.tl_y[wp_i]? * LAND_SCALE, l.tl_z[wp_i]? * LAND_SCALE) }];
+    wp_n = len(wp_p);
+    wp_d: vector<Vec3> = [];
+    for wp_j in 0..wp_n {
+        wp_a = wp_p[max(0, wp_j - 1)]?;
+        wp_b = wp_p[min(wp_n - 1, wp_j + 1)]?;
+        wp_d += [normalize3(vec3(wp_b.x - wp_a.x, wp_b.y - wp_a.y, 0.0))];
+    }
+    (wp_p, wp_d)
+}
+
+// A stretch as triangles, one list for each of the `WAYS_SETS`.
+//
+// Example: @X396
+pub fn way_bake(l: const hex_terrain::TerrainLine, rail: boolean, close: boolean) -> vector<vector<single>> {
+    wb: vector<vector<single>> = [];
+    for _ in 0..WAYS_SETS { wb += [[] as vector<single>]; }
+    (wb_p, wb_d) = way_points(l);
+    wb_half = if rail { BED_HALF } else { ROAD_HALF };
+    wb_left = 0.0;                  // to the next sleeper
+    for wb_i in 0..len(wb_p) - 1 {
+        wb_a = wb_p[wb_i]?;
+        wb_b = wb_p[wb_i + 1]?;
+        wb_u = wb_d[wb_i]?;
+        wb_v = wb_d[wb_i + 1]?;
+        wb_in = (l.tl_on[wb_i]?) == 1;
+        wb_out = (l.tl_on[wb_i + 1]?) == 1;
+        if wb_in && wb_out { continue; }
+        // The mouth stands where the way comes out, and looks away from the hill.
+        if wb_in { way_portal(wb, wb_b, vec3(0.0 - wb_v.x, 0.0 - wb_v.y, 0.0), wb_half); continue; }
+        if wb_out { way_portal(wb, wb_a, wb_u, wb_half); continue; }
+        way_strip(wb[if rail { WAYS_BED } else { WAYS_ROAD }]!, wb_a, wb_b, wb_u, wb_v, 0.0, wb_half, if rail { 0.08 } else { 0.10 });
+        if !rail || !close { continue; }
+        for wb_g in [0.0 - GAUGE_HALF, GAUGE_HALF] { way_strip(wb[WAYS_RAIL]!, wb_a, wb_b, wb_u, wb_v, wb_g, 0.06, 0.17); }
+        wb_e = sub3(wb_b, wb_a);
+        wb_long = sqrt(wb_e.x * wb_e.x + wb_e.y * wb_e.y)?;
+        #ends "the way to the next sleeper grows by a gap each round"
+        while wb_left < wb_long {
+            wb_f = (wb_left / wb_long)?;
+            wb_m = vec3(wb_a.x + wb_f * wb_e.x, wb_a.y + wb_f * wb_e.y, wb_a.z + wb_f * wb_e.z);
+            wb_w = vec3(wb_m.x + 0.24 * wb_u.x, wb_m.y + 0.24 * wb_u.y, wb_m.z);
+            way_strip(wb[WAYS_SLEEPER]!, wb_m, wb_w, wb_u, wb_u, 0.0, 1.0, 0.12);
+            wb_left += SLEEPER_GAP;
+        }
+        wb_left -= wb_long;
+    }
+    wb
+}
+
+// A band from `a` to `b`, `half` wide to either side of `side`.
+fn way_strip(out: vector<single>, a: Vec3, b: Vec3, u: Vec3, v: Vec3, side: float, half: float, up: float) {
+    way_quad(out, way_beside(a, u, side - half, up), way_beside(b, v, side - half, up),
+             way_beside(b, v, side + half, up), way_beside(a, u, side + half, up));
+}
+
+// The mouth of a tunnel at `p` for a way that goes in along `u`: a dark opening in a frame of stone.
+fn way_portal(out: vector<vector<single>>, p: Vec3, u: Vec3, half: float) {
+    wo_s = &out[WAYS_PORTAL]!;
+    wo_d = &out[WAYS_DARK]!;
+    wo_w = half + 0.2;
+    wo_o = half + 0.9;
+    wo_t = PORTAL_HIGH + 0.8;
+    // Left to right for who rides in: that side is seen.
+    way_quad(wo_d, way_beside(p, u, wo_w, 0.0), way_beside(p, u, 0.0 - wo_w, 0.0),
+             way_beside(p, u, 0.0 - wo_w, PORTAL_HIGH), way_beside(p, u, wo_w, PORTAL_HIGH));
+    for wo_q in [(0.0 - wo_o, 0.0 - wo_w, -1.0, wo_t), (wo_w, wo_o, -1.0, wo_t), (0.0 - wo_w, wo_w, PORTAL_HIGH, wo_t)] {
+        way_quad(wo_s, way_beside(p, u, wo_q.1, wo_q.2), way_beside(p, u, wo_q.0, wo_q.2),
+                 way_beside(p, u, wo_q.0, wo_q.3), way_beside(p, u, wo_q.1, wo_q.3));
+    }
+}
+
+// How far off the box round a stretch lies, in metres as drawn.
+fn way_far(l: const hex_terrain::TerrainLine, x: float, y: float) -> float {
+    wf_x = max(0.0, max(l.tl_x0 - x, x - l.tl_x1));
+    wf_y = max(0.0, max(l.tl_y0 - y, y - l.tl_y1));
+    sqrt(wf_x * wf_x + wf_y * wf_y)? * LAND_SCALE
+}
+
+// Bring what is uploaded up to date with where the vehicle is.  Call once a frame.
+pub fn ways_view_sync(win: Window, wv: WaysView, ways: const Ways, at: const Hex) {
+    if !wv.busy && lat_distance(at, wv.at) < WAYS_STEP { return; }
+    // The first time there is nothing to look at meanwhile, so all of them.
+    vs_left = if len(wv.near) == 0 { 100000 } else { WAYS_BAKES };
+    wv.at = Hex { q: at.q, r: at.r };
+    wv.busy = false;
+    vs_m = lat_to_metres(at);
+    vs_x = (vs_m.0 / LAND_SCALE)?;
+    vs_y = (vs_m.1 / LAND_SCALE)?;
+    for vs_l in ways.rails { if vs_left > 0 { vs_left -= way_keep(win, wv, vs_l, true, vs_l#index, vs_x, vs_y); } else { wv.busy = true; } }
+    for vs_r in ways.roads { if vs_left > 0 { vs_left -= way_keep(win, wv, vs_r, false, vs_r#index, vs_x, vs_y); } else { wv.busy = true; } }
+}
+
+// Upload, replace or let go one stretch.  1 when that was work, else 0.
+fn way_keep(win: Window, wv: WaysView, l: const hex_terrain::TerrainLine, rail: boolean, i: integer, x: float, y: float) -> integer {
+    wk = i * 2 + if rail { 0 } else { 1 };
+    wk_d = way_far(l, x, y);
+    wk_is = wv.near[wk] != null;
+    // Kept a little longer than wanted, or riding along the edge would bake it over and over.
+    if wk_d > WAYS_FAR * if wk_is { 1.15 } else { 1.0 } {
+        if !wk_is { return 0; }
+        for wk_s in 0..WAYS_SETS { wk_g = &wv.sets[wk_s]!; if wk_g.has(wk) { wk_g.upsert(win, wk, [], 0.0f, 0.0f, 0.0f, 0.0f); } }
+        wv.near[wk] = null;
+        return 1;
+    }
+    wk_was = if wk_is { wv.near[wk]!.close } else { false };
+    wk_close = rail && wk_d < WAYS_CLOSE * if wk_was { 1.2 } else { 1.0 };
+    if wk_is && wk_was == wk_close { return 0; }
+    wk_v = way_bake(l, rail, wk_close);
+    for wk_t in 0..WAYS_SETS {
+        wk_h = &wv.sets[wk_t]!;
+        if len(wk_v[wk_t]?) > 0 || wk_h.has(wk) { wk_h.upsert(win, wk, wk_v[wk_t]?, 0.0f, 0.0f, 0.0f, 0.0f); }
+    }
+    wv.near[wk] = null;
+    wv.near += [WayKey { ck: wk, close: wk_close }];
+    1
+}
+
+pub fn ways_view_set(wv: const WaysView, i: integer) -> const &GroupMeshes { wv.sets[i]! }
+
+pub fn ways_view_colour(i: integer) -> (float, float, float) {
+    if i == WAYS_ROAD { (0.47, 0.44, 0.39) }
+    else if i == WAYS_BED { (0.36, 0.34, 0.33) }
+    else if i == WAYS_SLEEPER { (0.20, 0.15, 0.11) }
+    else if i == WAYS_RAIL { (0.70, 0.71, 0.74) }
+    else if i == WAYS_PORTAL { (0.58, 0.57, 0.54) }
+    else { (0.02, 0.02, 0.03) }
+}

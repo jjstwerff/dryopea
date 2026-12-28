@@ -1,0 +1,328 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// WHAT THE ROBOTS BUILT, AND THE WAYS BETWEEN (plans/35 P2m, @X396).
+//
+// Material goes one way through it: a mine, the rough works beside it, a
+// factory that makes one kind of part out of two materials, a factory that
+// makes robots out of parts.  The large robots are built one at a time in
+// yards of their own, as ships are.  No mine has every material, so each
+// factory is joined to several, and the railways become a network.
+//
+//   * ROADS are for the short ways and keep to level ground: from a mine
+//     down to its works, and between places near each other, those worth
+//     seeing among them;
+//   * RAILWAYS are for the long ones: works to parts, parts to robots.
+//
+// Which places there are and what each needs is `examples/economy.json`;
+// how a way finds its course is `hex_terrain`'s (`terrain_way_join`).
+// Everything is read from the seed's land, once, when a world is opened.
+
+use hex_terrain;
+
+pub const PLACE_MINE:   integer = 0;
+pub const PLACE_PLANT:  integer = 1;    // gathers carbon
+pub const PLACE_ROUGH:  integer = 2;    // the rough works beside a mine or a plant
+pub const PLACE_PARTS:  integer = 3;    // one kind of half fabricate
+pub const PLACE_ROBOTS: integer = 4;
+pub const PLACE_YARD:   integer = 5;    // where one large robot at a time is built
+pub const PLACE_MOUTH:  integer = 6;    // of a great river
+pub const PLACE_LAKE:   integer = 7;
+
+struct EcoShare { name: text, share: float }
+struct EcoPart  { name: text, of: vector<text> }
+// For every thousand cells of land.
+struct EcoCounts { mine: float, plant: float, parts: float, robots: float, yard: float, mouth: float, lake: float }
+// `hex_terrain::TerrainWayRule`, and the dearest way worth building.
+struct EcoWay {
+    grade: float, climb: float, lean: float, soft: float, river: float, cut: float, under: float, deep: float,
+    over: float, high: float, shared: float, spot: float, most: float,
+}
+pub struct Economy {
+    materials: vector<EcoShare>,
+    parts:  vector<EcoPart>,
+    robots: vector<text>,           // the parts a robot is made of
+    bosses: vector<text>,           // and a large one
+    counts: EcoCounts,
+    road: EcoWay,
+    rail: EcoWay,
+}
+
+pub struct Place {
+    pub kind: integer,
+    pub what: text,                 // the material it digs or roughs out, or the part it makes
+    pub x: float, pub y: float,     // metres of land
+    pub h: float,
+}
+
+pub struct Ways {
+    pub places: vector<Place>,
+    pub rails:  vector<hex_terrain::TerrainLine>,
+    pub roads:  vector<hex_terrain::TerrainLine>,
+}
+
+pub fn ways_none() -> Ways { Ways { places: [], rails: [], roads: [] } }
+
+// Why this economy cannot be laid out, "" when it can.
+pub fn economy_fault(e: const Economy) -> text {
+    if len(e.materials) == 0 || len(e.parts) == 0 { return "names no materials or no parts"; }
+    for ef_p in e.parts {
+        for ef_m in ef_p.of { if !named(e.materials, ef_m) { return "{ef_p.name} are made of '{ef_m}', which is no material"; } }
+    }
+    for ef_n in [e.robots, e.bosses] { for ef_u in ef_n {
+        ef_k = false;
+        for ef_q in e.parts { if ef_q.name == ef_u { ef_k = true; } }
+        if !ef_k { return "robots are made of '{ef_u}', which nobody makes"; }
+    } }
+    if e.road.grade <= 0.0 || e.rail.grade <= 0.0 { return "a road or railway may not climb at all"; }
+    ""
+}
+
+fn named(v: const vector<EcoShare>, name: text) -> boolean {
+    for nm_s in v { if nm_s.name == name { return true; } }
+    false
+}
+
+// The land the places are chosen on.
+struct Ground {
+    t: hex_terrain::Terrain, types: vector<hex_terrain::TerrainType>, p: hex_terrain::TerrainParams,
+    rivers: vector<hex_terrain::TerrainRiver>,
+    draws: integer,                 // draws made so far
+}
+
+fn way_rule(w: const EcoWay) -> hex_terrain::TerrainWayRule {
+    hex_terrain::TerrainWayRule {
+        wr_grade: w.grade, wr_climb: w.climb, wr_lean: w.lean, wr_soft: w.soft, wr_wet: 5, wr_river: w.river,
+        wr_cut: w.cut, wr_under: w.under, wr_deep: w.deep, wr_over: w.over, wr_high: w.high,
+        wr_shared: w.shared, wr_spot: w.spot }
+}
+
+fn draw(g: Ground, least: float, most: float) -> float {
+    g.draws += 1;
+    hex_terrain::terrain_draw(g.p.tp_seed, 60000 + g.draws, least, most)
+}
+
+// How high dry land lies at a point and how much it leans within 300 m; null where it is wet.
+struct Stand { h: float, lean: float }
+fn stand(g: Ground, x: float, y: float) -> Stand? {
+    sd_n = hex_terrain::terrain_rivers_near(g.rivers, g.p, x - 300.0, y - 300.0, x + 300.0, y + 300.0);
+    sd_s = hex_terrain::terrain_sample(g.t, g.types, g.p, sd_n, x, y);
+    if sd_s.ts_water != 0 || sd_s.ts_h < 4.0 || sd_s.ts_rdist < 150.0 || sd_s.ts_mat == 5 { return null; }
+    sd_l = 0.0;
+    for sd_o in [(300.0, 0.0), (-300.0, 0.0), (0.0, 300.0), (0.0, -300.0)] {
+        sd_a = hex_terrain::terrain_sample(g.t, g.types, g.p, sd_n, x + sd_o.0, y + sd_o.1);
+        if sd_a.ts_water >= 2 { return null; }
+        sd_l = max(sd_l, abs(sd_a.ts_h - sd_s.ts_h) / 300.0);
+    }
+    Stand { h: sd_s.ts_h, lean: sd_l }
+}
+
+fn apart(places: const vector<Place>, x: float, y: float) -> float {
+    ap = 1.0e9;
+    for ap_p in places { ap = min(ap, hypot(ap_p.x - x, ap_p.y - y)); }
+    ap
+}
+
+fn hypot(x: float, y: float) -> float { sqrt(x * x + y * y)? }
+
+// What land a kind of place asks: between two heights and two slopes, so far from any other.
+struct SiteLand { low: float, high: float, flat: float, steep: float, room: float }
+
+// Up to `many` places of a kind on such land.
+fn sites(g: Ground, out: vector<Place>, kind: integer, many: integer, on: const SiteLand) {
+    st_n = 0;
+    (st_w, st_h) = hex_terrain::terrain_center(g.p, g.t.tr_nx, g.t.tr_ny);
+    for _ in 0..many * 60 {
+        if st_n >= many { break; }
+        st_x = draw(g, 0.03, 0.97) * st_w;
+        st_y = draw(g, 0.03, 0.97) * st_h;
+        if apart(out, st_x, st_y) < on.room { continue; }
+        st_s = stand(g, st_x, st_y);
+        if st_s == null { continue; }
+        if st_s!.h < on.low || st_s!.h > on.high || st_s!.lean < on.flat || st_s!.lean > on.steep { continue; }
+        out += [Place { kind: kind, what: "", x: st_x, y: st_y, h: st_s!.h }];
+        st_n += 1;
+    }
+}
+
+// What a mountain holds: neighbours mostly the same, which is why a factory has to look far.
+fn seam(g: const Ground, e: const Economy, x: float, y: float) -> text {
+    sm_best = -1.0e9;
+    sm_what = "";
+    for sm_m in e.materials {
+        if sm_m.share <= 0.0 { continue; }
+        sm_v = 0.09 * sm_m.share + hex_terrain::terrain_fbm(g.p.tp_seed, x, y, 34000.0, 2, 120 + sm_m#index);
+        if sm_v > sm_best { sm_best = sm_v; sm_what = sm_m.name; }
+    }
+    sm_what
+}
+
+// The lowest and most level ground two to four kilometres from a mine.
+fn beside(g: Ground, places: const vector<Place>, m: const Place) -> Place? {
+    bs_out: Place? = null;
+    bs_top = 1.0e18;
+    for bs_i in 0..24 {
+        bs_a = (bs_i as float) * 0.7854 + 0.3;
+        bs_r = 2000.0 + 900.0 * (((bs_i - bs_i % 8) / 8)? as float);
+        bs_x = m.x + bs_r * cos(bs_a);
+        bs_y = m.y + bs_r * sin(bs_a);
+        bs_s = stand(g, bs_x, bs_y);
+        if bs_s == null || apart(places, bs_x, bs_y) < 1800.0 { continue; }
+        bs_w = 0.3 * bs_s!.h + 1500.0 * bs_s!.lean + 0.03 * bs_r;
+        if bs_w < bs_top { bs_top = bs_w; bs_out = Place { kind: PLACE_ROUGH, what: m.what, x: bs_x, y: bs_y, h: bs_s!.h }; }
+    }
+    bs_out
+}
+
+// A pair to join, by how far apart they are.
+struct Link { long: float, a: integer, b: integer }
+
+fn link(links: vector<Link>, places: const vector<Place>, a: integer, b: integer) {
+    if a == b || a < 0 || b < 0 { return; }
+    for lk in links { if lk.a == min(a, b) && lk.b == max(a, b) { return; } }
+    links += [Link { long: hypot(places[a]!.x - places[b]!.x, places[a]!.y - places[b]!.y), a: min(a, b), b: max(a, b) }];
+}
+
+// The nearest place of a kind that deals in `what`, "" for any; `after` skips nearer ones.  -1 for none.
+fn nearest(places: const vector<Place>, from: integer, kind: integer, what: text, after: float = 0.0) -> integer {
+    nr = -1;
+    nr_d = 1.0e18;
+    for nr_p in places {
+        if nr_p.kind != kind || (what != "" && nr_p.what != what) || nr_p#index == from { continue; }
+        nr_l = hypot(nr_p.x - places[from]!.x, nr_p.y - places[from]!.y);
+        if nr_l > after && nr_l < nr_d { nr_d = nr_l; nr = nr_p#index; }
+    }
+    nr
+}
+
+// Everything the robots built on one world.
+//
+// Example: @X396
+pub fn ways_lay(t: hex_terrain::Terrain, types: vector<hex_terrain::TerrainType>, p: hex_terrain::TerrainParams,
+                rivers: const vector<hex_terrain::TerrainRiver>, e: const Economy) -> Ways {
+    wl_g = Ground { t: t, types: types, p: p, rivers: rivers, draws: 0 };
+    wl_land = 0;
+    for wl_h in t.tr_h { if wl_h > 0.0 { wl_land += 1; } }
+    wl_k = (wl_land as float) / 1000.0;
+    wl_road = hex_terrain::terrain_ways(t, types, p, rivers, way_rule(e.road));
+    wl_rail = hex_terrain::terrain_ways(t, types, p, rivers, way_rule(e.rail));
+
+    // Mines and plants, each with its works; one that no road can reach is not there.
+    wl_dig: vector<Place> = [];
+    sites(wl_g, wl_dig, PLACE_MINE, ceil(e.counts.mine * wl_k) as integer,
+          SiteLand { low: 250.0, high: 2300.0, flat: 0.10, steep: 0.6, room: 5000.0 });
+    sites(wl_g, wl_dig, PLACE_PLANT, ceil(e.counts.plant * wl_k) as integer,
+          SiteLand { low: 20.0, high: 900.0, flat: 0.0, steep: 0.25, room: 9000.0 });
+    wl_all: vector<Place> = [];
+    for wl_m in wl_dig {
+        wl_m.what = if wl_m.kind == PLACE_PLANT { "carbon" } else { seam(wl_g, e, wl_m.x, wl_m.y) };
+        // Works that rough out the same stand near: then it goes there.
+        wl_near = Place { kind: -1, what: "", x: 0.0, y: 0.0, h: 0.0 };
+        for wl_o in wl_all {
+            if wl_o.kind == PLACE_ROUGH && wl_o.what == wl_m.what && hypot(wl_o.x - wl_m.x, wl_o.y - wl_m.y) < 7000.0 { wl_near = wl_o; }
+        }
+        wl_new = wl_near.kind < 0;
+        if wl_new { wl_near = beside(wl_g, wl_dig, wl_m) ?? continue; }
+        if hex_terrain::terrain_way_join(wl_road, wl_m.x, wl_m.y, wl_m.h, wl_near.x, wl_near.y, wl_near.h, e.road.most) == null { continue; }
+        if wl_new { wl_all += [wl_near]; }
+        wl_all += [wl_m];
+    }
+    sites(wl_g, wl_all, PLACE_YARD, ceil(e.counts.yard * wl_k) as integer,
+          SiteLand { low: 6.0, high: 250.0, flat: 0.0, steep: 0.06, room: 6000.0 });
+    sites(wl_g, wl_all, PLACE_ROBOTS, ceil(e.counts.robots * wl_k) as integer,
+          SiteLand { low: 6.0, high: 300.0, flat: 0.0, steep: 0.08, room: 9000.0 });
+    // At least one of each kind of part, or somebody waits for ever.
+    wl_first = len(wl_all);
+    sites(wl_g, wl_all, PLACE_PARTS, max(len(e.parts), ceil(e.counts.parts * wl_k) as integer),
+          SiteLand { low: 6.0, high: 450.0, flat: 0.0, steep: 0.10, room: 6000.0 });
+    for wl_q in wl_first..len(wl_all) { wl_all[wl_q]!.what = e.parts[((wl_q - wl_first) % len(e.parts))?]!.name; }
+    worth_seeing(wl_g, wl_all, e, wl_k);
+
+    wl_far: vector<Link> = [];
+    for wl_a in wl_all {
+        wl_i = wl_a#index;
+        if wl_a.kind == PLACE_ROUGH {
+            for wl_p in e.parts { if wl_p.of.contains(wl_a.what) { link(wl_far, wl_all, wl_i, nearest(wl_all, wl_i, PLACE_PARTS, wl_p.name)); } }
+        }
+        if wl_a.kind == PLACE_PARTS {
+            for wl_p2 in e.parts { if wl_p2.name == wl_a.what { for wl_m2 in wl_p2.of { link(wl_far, wl_all, wl_i, nearest(wl_all, wl_i, PLACE_ROUGH, wl_m2)); } } }
+            if e.robots.contains(wl_a.what) { link(wl_far, wl_all, wl_i, nearest(wl_all, wl_i, PLACE_ROBOTS, "")); }
+        }
+        if wl_a.kind == PLACE_ROBOTS { for wl_u in e.robots { link(wl_far, wl_all, wl_i, nearest(wl_all, wl_i, PLACE_PARTS, wl_u)); } }
+        if wl_a.kind == PLACE_YARD { for wl_v in e.bosses { link(wl_far, wl_all, wl_i, nearest(wl_all, wl_i, PLACE_PARTS, wl_v)); } }
+    }
+    join_all(wl_rail, wl_all, wl_far, e.rail.most);
+    hex_terrain::terrain_ways_ease(wl_rail, t, types, p, rivers, null);
+
+    // Roads: every place to the two nearest that are not the same place's own.
+    wl_by: vector<Link> = [];
+    for wl_b in wl_all {
+        if wl_b.kind == PLACE_MINE || wl_b.kind == PLACE_PLANT { continue; }
+        wl_d1 = 1.0e18; wl_d2 = 1.0e18; wl_n1 = -1; wl_n2 = -1;
+        for wl_c in wl_all {
+            if wl_c#index == wl_b#index || wl_c.kind == PLACE_MINE || wl_c.kind == PLACE_PLANT { continue; }
+            wl_l = hypot(wl_c.x - wl_b.x, wl_c.y - wl_b.y);
+            if wl_l < wl_d1 { wl_d2 = wl_d1; wl_n2 = wl_n1; wl_d1 = wl_l; wl_n1 = wl_c#index; }
+            else if wl_l < wl_d2 { wl_d2 = wl_l; wl_n2 = wl_c#index; }
+        }
+        link(wl_by, wl_all, wl_b#index, wl_n1);
+        link(wl_by, wl_all, wl_b#index, wl_n2);
+        // A place worth seeing is on the way to somebody's work.
+        if wl_b.kind >= PLACE_MOUTH { link(wl_by, wl_all, wl_b#index, nearest(wl_all, wl_b#index, PLACE_PARTS, "")); }
+    }
+    join_all(wl_road, wl_all, wl_by, e.road.most);
+    hex_terrain::terrain_ways_ease(wl_road, t, types, p, rivers, wl_rail);
+
+    wl_out = Ways { places: wl_all, rails: hex_terrain::terrain_way_lines(wl_rail, t, types, p, rivers),
+                    roads: hex_terrain::terrain_way_lines(wl_road, t, types, p, rivers) };
+    // What nothing leads to was never built.
+    wl_out.places = wl_all.filter(|p| { min(hex_terrain::terrain_line_at(wl_out.rails, p.x, p.y).la_off, hex_terrain::terrain_line_at(wl_out.roads, p.x, p.y).la_off) < 1.0 });
+    hex_terrain::terrain_lines_meet(wl_out.roads, wl_out.rails, WAYS_CROSS, e.road.grade);
+    wl_out
+}
+
+const WAYS_CROSS: float = 100.0;    // metres from a railway in which a road lies as high
+
+// The short ones first: a long one then finds much of its way there.
+fn join_all(w: hex_terrain::TerrainWays, places: const vector<Place>, links: vector<Link>, most: float) {
+    links.sort_by(|ja_k| { ja_k.long });
+    for ja_l in links {
+        ja_p = places[ja_l.a]!;
+        ja_q = places[ja_l.b]!;
+        _ = hex_terrain::terrain_way_join(w, ja_p.x, ja_p.y, ja_p.h, ja_q.x, ja_q.y, ja_q.h, most);
+    }
+}
+
+// The mouths of the greatest rivers and the shores of lakes.
+fn worth_seeing(g: Ground, out: vector<Place>, e: const Economy, k: float) {
+    ws_n = 0;
+    for ws_i in 0..len(g.t.tr_h) {
+        if ws_n >= ceil(e.counts.mouth * k) as integer { break; }
+        if (g.t.tr_h[ws_i] ?? 0.0) > 0.0 || (g.t.tr_acc[ws_i] ?? 0.0) < 40.0 { continue; }
+        if shore_place(g, out, ws_i, PLACE_MOUTH) { ws_n += 1; }
+    }
+    ws_n = 0;
+    for ws_j in 0..len(g.t.tr_h) {
+        if ws_n >= ceil(e.counts.lake * k) as integer { break; }
+        if (g.t.tr_mat[ws_j] ?? 0) != 1 || (g.t.tr_h[ws_j] ?? 0.0) <= 0.0 { continue; }
+        if shore_place(g, out, ws_j, PLACE_LAKE) { ws_n += 1; }
+    }
+}
+
+// Dry, level ground by the water of a cell; whether there was any.
+fn shore_place(g: Ground, out: vector<Place>, i: integer, kind: integer) -> boolean {
+    sp_c = (i % g.t.tr_nx)?;
+    (sp_x, sp_y) = hex_terrain::terrain_center(g.p, sp_c, ((i - sp_c) / g.t.tr_nx)?);
+    for sp_k in 0..24 {
+        sp_a = (sp_k as float) * 0.7854;
+        sp_r = 900.0 + 500.0 * (((sp_k - sp_k % 8) / 8)? as float);
+        sp_u = sp_x + sp_r * cos(sp_a);
+        sp_v = sp_y + sp_r * sin(sp_a);
+        if apart(out, sp_u, sp_v) < 5000.0 { continue; }
+        sp_s = stand(g, sp_u, sp_v);
+        if sp_s == null || sp_s!.lean > 0.12 { continue; }
+        out += [Place { kind: kind, what: "", x: sp_u, y: sp_v, h: sp_s!.h }];
+        return true;
+    }
+    false
+}

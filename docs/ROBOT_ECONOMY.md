@@ -265,6 +265,11 @@ raid actually changed.
 
 ## 2. Factories
 
+**Four kinds, and they stand on the world since 2026-12-28** (`@X396`,
+`examples/economy.json`): rough works beside a mine, factories for one
+half-fabricate, factories for normal robots, and yards where one big
+robot at a time is built, as ships are.  Nothing moves between them yet.
+
 **Fiction.** Ore and carbon in, robots and parts out.  The place new
 units come from, and therefore the place wave *growth* comes from.
 

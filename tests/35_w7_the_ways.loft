@@ -1,0 +1,102 @@
+#cwd
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// plans/35 P2r/P2m: what the robots built, and the ways between (@X396).
+use hex_terrain;
+use land::*;
+use places::*;
+use ways_view::*;
+use palette::*;
+use lattice::*;
+use passable::*;
+use mesh3d::*;
+
+// An economy that names what nobody makes is refused, and says which.
+#test
+fn test_an_economy_that_cannot_work_is_refused() {
+    e = file(LAND_ECONOMY_PATH).content()? as Economy;
+    assert(economy_fault(e) == "", "the shipped one: {economy_fault(e)}");
+    bad = file(LAND_ECONOMY_PATH).content()?.replace("\"cores\",", "\"glands\",") as Economy;
+    assert(economy_fault(bad).contains("cores"), "no part called cores: '{economy_fault(bad)}'");
+}
+
+// @X396: on a small world every place has a way, no mine is without its works, and the ground under a
+// way is level across, dry, and joined to the land beside it.
+#test
+fn test_ways_lie_on_the_ground_they_need() {
+    pal = load_palette("examples/palette.json");
+    w = land_new(1, pal, 50, 36);
+    before: vector<(float, integer)> = [];
+    for q in 0..20 { before += [land_at(w, 200 + 11 * q, 0 - 900)]; }
+    land_ways(w);
+    println("{len(w.ways.places)} places, {len(w.ways.rails)} rail, {len(w.ways.roads)} road");
+    assert(len(w.ways.rails) > 20 && len(w.ways.roads) > 20, "{len(w.ways.rails)} and {len(w.ways.roads)} stretches");
+    rough = 0;
+    for p in w.ways.places {
+        off = min(hex_terrain::terrain_line_at(w.ways.rails, p.x, p.y).la_off, hex_terrain::terrain_line_at(w.ways.roads, p.x, p.y).la_off);
+        assert(off < 1.0, "a place of kind {p.kind} is {off} m from any way");
+        if p.kind == PLACE_ROUGH { rough += 1; }
+        if p.kind > PLACE_PLANT { continue; }
+        near = false;
+        for o in w.ways.places { if o.kind == PLACE_ROUGH && o.what == p.what && abs(o.x - p.x) + abs(o.y - p.y) < 12000.0 { near = true; } }
+        assert(near, "{p.what} is dug where nobody works it");
+    }
+    assert(rough > 0, "no rough works");
+
+    // Along some of them: the hex under the middle and those beside it lie at the way's height.
+    looked = 0;
+    worst = 0.0;
+    for l in w.ways.roads {
+        if l#index % 9 != 0 { continue; }
+        i = (len(l.tl_x) / 2)?;
+        if (l.tl_on[i]?) != 0 { continue; }
+        h = lat_from_metres(l.tl_x[i]? * LAND_SCALE, l.tl_y[i]? * LAND_SCALE);
+        a = land_at(w, h.q, h.r);
+        assert(a.1 >= 2, "a road through water of kind {a.1}");
+        worst = max(worst, abs(a.0 - l.tl_z[i]? * LAND_SCALE));
+        for d in 0..6 {
+            n = lat_neighbour(h, d);
+            b = land_at(w, n.q, n.r);
+            assert(abs(b.0 - a.0) < CLIMB_VEHICLE, "a step of {b.0 - a.0} m on a road");
+        }
+        looked += 1;
+    }
+    println("{looked} looked at, off by {worst:.2} m at the most");
+    assert(looked >= 4 && worst < 0.7, "{looked} looked at, {worst} m off");
+
+    // The control: the land was not level there by itself, or this proves nothing.
+    lifted = 0;
+    for l2 in w.ways.rails { for k in 0..len(l2.tl_x) {
+        if k % 6 != 0 || (l2.tl_on[k]?) != 0 { continue; }
+        h2 = lat_from_metres(l2.tl_x[k]? * LAND_SCALE, l2.tl_y[k]? * LAND_SCALE);
+        if abs(land_smooth(w, h2.q, h2.r).0 - land_at(w, h2.q, h2.r).0) > 0.3 { lifted += 1; }
+    } }
+    assert(lifted > 5, "{lifted} places cut or banked");
+    // Away from everything the land is what it was.
+    for q2 in 0..20 {
+        at = lat_to_metres(Hex { q: 200 + 11 * q2, r: 0 - 900 });
+        x = (at.0 / LAND_SCALE)?; y = (at.1 / LAND_SCALE)?;
+        if min(hex_terrain::terrain_line_at(w.ways.rails, x, y).la_off, hex_terrain::terrain_line_at(w.ways.roads, x, y).la_off) < 700.0 { continue; }
+        assert(land_at(w, 200 + 11 * q2, 0 - 900).0 == (before[q2]?).0, "the land moved far from any way");
+    }
+}
+
+// A stretch as drawn: a railway has a bed, two rails and sleepers, faces the sky, and shows a mouth
+// where it goes into the ground.
+#test
+fn test_a_railway_is_drawn_with_its_mouth() {
+    l = hex_terrain::TerrainLine { tl_x: [0.0, 100.0, 200.0, 300.0], tl_y: [0.0, 0.0, 0.0, 0.0], tl_z: [50.0, 50.0, 50.0, 50.0],
+                                   tl_on: [0, 0, 1, 1], tl_x0: 0.0, tl_y0: 0.0, tl_x1: 300.0, tl_y1: 0.0 };
+    b = way_bake(l, true, true);
+    // Ten numbers a corner, six corners a face.
+    assert(len(b[WAYS_BED]?) == 60, "one face of bed, not {len(b[WAYS_BED]?)}");
+    assert(len(b[WAYS_RAIL]?) == 120, "two rails");
+    assert(len(b[WAYS_SLEEPER]?) == 600, "a sleeper every 0.9 m of 8.66: {len(b[WAYS_SLEEPER]?)}");
+    assert((b[WAYS_BED]?[5]?) > 0.99f, "the bed faces the sky");
+    assert(len(b[WAYS_DARK]?) == 60 && (b[WAYS_DARK]?[3]?) < -0.99f, "the mouth faces who comes from the west");
+    far = way_bake(l, true, false);
+    assert(len(far[WAYS_BED]?) == 60 && len(far[WAYS_SLEEPER]?) == 0, "far off only the bed");
+    road = way_bake(l, false, true);
+    assert(len(road[WAYS_ROAD]?) == 60 && len(road[WAYS_RAIL]?) == 0, "a road has no rails");
+}

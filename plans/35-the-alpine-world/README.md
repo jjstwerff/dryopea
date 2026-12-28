@@ -772,6 +772,21 @@ one drawn tree in five became too short to lay, so a wood is thinner than its pi
 ⚠ **One tree in the four worlds is a closed ring.**  A trunk cannot be climbed, so a ring
 seals the land inside it, as a cliff does.  The flood fill of W3t must include the trees.
 
+### Trees that split  `@X397`, `@M123`
+
+The owner, 2026-12-28: triangles with more than one tree, or with a tree that splits, so that
+the world holds more interesting forms than single lines.  The picture above has them.
+
+- **A limb is a way that starts on another way** of its piece: `off` names which, `t` how far
+  along.  It runs with the trunk first and then bends off, two thirds as thick.
+- **A limb crosses a side like any tree**, so it may join the neighbour's trunk and a tree
+  grows on through several triangles.  Where a limb meets a trunk both are a limb's width.
+- **Sixteen pieces, seven of them new**: a limb across, a split in two, two crowns, a pair of
+  which one has a limb, one that lies inside and splits, and three that lean together.
+
+The table above is from before this.  Now four times as many parts touch another tree (201 to 257 a
+world), and three trees close a ring; both have to go before trees are solid in the game.
+
 ### Roads use the same mechanism  `@X374`
 
 The owner, 2026-12-28: this is more universal, so it should also work for roads.  It
@@ -850,6 +865,30 @@ them.  Tried on worlds 1 to 4 (`probe/w0/places.py`, `@M121`), with the rules ab
 
 So the next step is P2 to P2m below, straight into `hex_terrain`, then the game reads them: first
 the lines on the ground, then the great trees as bodies, then mines and factories as places.
+
+### Roads and railways in the game  `@X396`, `@M122`
+
+![World 1 with the ways the game lays; a tunnel, a crossing, a coast line](../../probe/w0/ways.png)
+
+The owner, 2026-12-28: roads are easier on flat land and link interesting places to the
+factories; railways are for the long stretches, and a network, because no mine has every
+material.  Rough work is done at the mine, half-fabricates in factories of their own, normal
+robots in others, and the big ones in yards like shipyards.
+
+- **The chain is data**: `examples/economy.json` names the materials, what each part is made of,
+  what robots are made of, how many places a world has, and the price of a road and a railway.
+- **`src/places.loft` sites them** and says which are joined.  A place no way reaches is not built.
+- **`hex_terrain` finds the courses.**  A way crosses the sides of triangles at spots both triangles
+  agree on; a search over side, height and direction finds the cheapest course, laid ways are
+  cheap to use again, and none turns back in a point.  Afterwards the ways are drawn out
+  straighter and brought down to the land.
+- **The ground is levelled** under a way and round a place (`land_built`), with cuttings and banks;
+  `src/ways_view.loft` draws the surface, the rails and the tunnel mouths along the true curve.
+
+Open: a way over water is a dam, not a bridge; a tunnel is a mouth you cannot enter; climbing
+loops; the places themselves are bare yards.
+
+**Next: the great trees as bodies**, from the pieces of § Trees that split.
 
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 
@@ -970,7 +1009,7 @@ tile depend on land not yet looked at.
 |---|---|---|---|
 | **P1** — the contest moves to the library | M | six seeds: every hex of a sample the same biome as `land_contest` gives | Open |
 | **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 end within 100 m of the line, 0 bend over 5°, 0 trees touching, 0 sides with two rules that do not share; the same spots from both triangles | Blocked on P1 |
-| **P2r** — roads: routes between places, and what gives way to them | M | every crossing joined, no end at a line, every place reached, no grade the vehicle cannot drive | Blocked on P2 |
+| **P2r** — roads: routes between places, and what gives way to them | M | every crossing joined, no end at a line, every place reached, no grade the vehicle cannot drive | **In the game** by another road than P2: side spots and a search, no pieces (`@X396`); pieces remain for trees |
 | **P2m** — mines and factories sited, railways, the look-up of a triangle by its sides, climbing pieces, a line with a height of its own | MH | every mine joined to a factory on ten seeds; every type a map asks for is in the set, or the set is refused; no grade over the limit | Blocked on P2r |
 | **P2x** — `hex_voxel` and `hex_road` as packages, with the four changes | MH | moros' 39 tests on three ways of running; a level road through a ridge is roofed from side to side; one line laid in two tiles equals it laid in one | Not started |
 | **P3** — a rule nobody planned for, made up in the test: a pipe, narrow and routed, that lies over trees and under roads | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2m |

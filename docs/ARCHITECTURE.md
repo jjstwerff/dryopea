@@ -2360,6 +2360,13 @@ src/
                    land_biome_at.  Shores: `shore_row` moves each corner at
                    the water to its true line, as `cliff.loft` does on cliffs;
                    drawing only
+  places.loft      WHAT THE ROBOTS BUILT (@X396): ways_lay(terrain, ...,
+                   economy) -> Ways (places, rails, roads), once a world;
+                   Economy is examples/economy.json, economy_fault checks it.
+                   `land.loft` levels the ground for them: land_ways,
+                   land_built
+  ways_view.loft   ROADS AND RAILWAYS, DRAWN: way_bake (one stretch as
+                   triangles), ways_view_sync (a few stretches a frame)
   ride.loft        THE RIDER (plans/35 W5): a smooth place and heading
                    over the hexes.  Rider, ride_begin, ride_step,
                    ride_matrix.  `hex_walk` moves it, among the edges

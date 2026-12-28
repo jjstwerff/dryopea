@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Jurjen Stellingwerff
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Probe W0c (plans/35): several great trees in a triangle, and what happens at a side when the two
-triangles do not send equally many.  Each triangle draws its piece (trees.json) as if alone.  A SIDE
+triangles do not send equally many.  A way may leave another (`off`, at `t` of its length): a limb.  Each triangle draws its piece (trees.json) as if alone.  A SIDE
 then pairs the trees that reach it from both: a pair meets on one spot, and both grow towards it; a
 tree left over ends, short of the side or past it, never on it.
 Roads (@X374) go through the same side code: a triangle sends the sides its route crosses.
@@ -9,7 +9,7 @@ usage: trees.py out.png triangles-file... ; `trees.py - file` measures only; PAI
 import sys, json, math, os
 from itertools import combinations
 N = int(os.environ.get('CELLS', 40)); H = math.sqrt(3) / 2; HALF = 0.05; PAIR = os.environ.get('PAIR', '1') == '1'
-REACH = 0.34          # of a side: further apart than this two trees are not a pair
+REACH = 0.45          # of a side: further apart than this two trees are not a pair
 ROOM = 0.13           # the least between two spots on a side, and from a spot to a corner
 STEPS = 40
 LEAST = 0.30          # a shorter tree is not laid
@@ -97,7 +97,7 @@ def lay(path, seed, routes=None):
                             if b < a: a, b, u = b, a, 1 - u
                             ends.append({'side': (a, b), 'u': u})
                         via = [tuple(sum(f*q[m][ax] for m, f in enumerate((1-v[0]-v[1], v[0], v[1]))) for ax in (0, 1)) for v in w['via']]
-                        ways.append({'tri': key, 'ends': ends, 'via': via, 'n': len(ways)})
+                        ways.append({'tri': key, 'ends': ends, 'via': via, 'n': len(ways), 'off': (w['off'], w['t']) if 'off' in w else None})
                 T[key] = ways; mid = tuple(sum(centre(*z)[ax] for z in cs)/3 for ax in (0, 1))
                 for i, j in ((0,1),(0,2),(1,2)):
                     a, b = sorted((cs[i], cs[j])); S.setdefault((a, b), []).append((key, mid))
@@ -129,8 +129,11 @@ def lay(path, seed, routes=None):
                 for i in range(m):
                     f = 0.3 * (1 - (i if e == 0 else m-1-i) / m); P[i] = (P[i][0]+f*dx, P[i][1]+f*dy)
         return P
-    def draw(w, tips):
+    def draw(w, tips, stem=None):
         P = bend(w); head = []; tail = []
+        if stem:                       # a limb runs with its trunk first, then bends away
+            i = max(1, min(len(stem)-2, int(w['off'][1]*(len(stem)-1)))); z = stem[i]; g = unit(stem[i+1][0]-stem[i-1][0], stem[i+1][1]-stem[i-1][1])
+            k = 0.55 * math.dist(z, P[0]); w['root'] = z; head = [z, (z[0]+g[0]*k, z[1]+g[1]*k)]
         for e, into in ((0, head), (1, tail)):
             x = w['ends'][e]
             if not x: continue
@@ -141,7 +144,10 @@ def lay(path, seed, routes=None):
         P = head + P + tail[::-1]
         return curve(P) if len(P) > 1 else P * 2             # nothing left of it: too short to lay
     # a tree left over: drawn to its side first, then ended short of it or past it
-    base = {k: [draw(w, {}) for w in ws] for k, ws in T.items()}
+    base = {}
+    for k, ws in T.items():
+        base[k] = []
+        for w in ws: base[k].append(draw(w, {}, base[k][w['off'][0]] if w.get('off') else None))
     lines = []
     for k, ws in T.items():
         for w in ws:
@@ -165,18 +171,26 @@ def lay(path, seed, routes=None):
                     s0 = abs(sd.dist(inner)); s1 = min(far, s0 * 0.6); tips[e] = lerp(z, inner, s1 / s0)
             if w.get('fork'):                       # it meets the road it joins, not that road's inner point
                 on = ws[0]['line']; z = w['ends'][0]['spot']; m = min(on, key=lambda p: math.dist(p, w['via'][0])); w['via'] = [lerp(z, m, .6), m]
-            c = draw(w, tips)
-            if routes is None and not any(x and 'spot' in x for x in w['ends']) and sum(math.dist(a, b) for a, b in zip(c, c[1:])) < LEAST: st['small'] += 1; continue
+            stem = ws[w['off'][0]].get('line') if w.get('off') else None
+            if not stem: w.pop('root', None)          # its trunk was too short to lay: it stands alone
+            c = draw(w, tips, stem)
+            if routes is None and not stem and not any(x and 'spot' in x for x in w['ends']) and sum(math.dist(a, b) for a, b in zip(c, c[1:])) < LEAST: st['small'] += 1; continue
             w['line'] = c; w['tips'] = [tips.get(e) for e in (0, 1)]; lines.append(w)
     return bio, T, S, sides, lines, st
 
+LIMB = 0.68           # of its trunk's width
+def thick(w, e):
+    """at an end: what both trees have at a spot, a limb's own at its trunk, thin at a tip"""
+    own = lambda v: LIMB if v.get('root') else 1.0
+    x = w['ends'][e]
+    if x and 'spot' in x: return min(own(w), own(x['mate'][0]))
+    return LIMB if e == 0 and w.get('root') else 0.40 * own(w)
 def width(w, n):
-    out = []
+    a, b = thick(w, 0), thick(w, 1); out = []
     for i in range(n):
-        t = i / (n-1); f = 1.0
-        for e, s in ((0, t), (1, 1-t)):
-            if not (w['ends'][e] and 'spot' in w['ends'][e]): f = min(f, 0.45 + 0.55 * min(1, s / 0.5))
-        out.append(HALF * f)
+        t = i / (n-1); own = LIMB if w.get('root') else 1.0
+        # full in the middle, towards what each end is
+        out.append(HALF * min(a + (own - a) * min(1, t / 0.5), b + (own - b) * min(1, (1-t) / 0.5)))
     return out
 
 def measure(path, T, sides, lines, st):
@@ -202,15 +216,17 @@ def measure(path, T, sides, lines, st):
         W = width(w, len(w['line']))
         for z, h in zip(w['line'], W): grid.setdefault((int(z[0]*4), int(z[1]*4)), []).append((i, z, h))
     hit = set(); mates = set()
+    stem = lambda i: (lines[i]['tri'], lines[i]['off'][0] if lines[i].get('root') else lines[i]['n'])   # a trunk and its limbs are one
     for i, w in enumerate(lines):
         for e in (0, 1):
             x = w['ends'][e]
             if x and 'mate' in x: mates.add((i, next(j for j, v in enumerate(lines) if v is x['mate'][0])))
+        if w.get('root'): mates.add((i, next(j for j, v in enumerate(lines) if v is T[w['tri']][w['off'][0]])))
     for (gx, gy), pts in grid.items():
         near = [q for ax in (-1, 0, 1) for ay in (-1, 0, 1) for q in grid.get((gx+ax, gy+ay), [])]
         for i, z, h in pts:
             for j, y, g in near:
-                if j > i and (i, j) not in mates and (j, i) not in mates and math.dist(z, y) < h + g: hit.add((i, j))
+                if j > i and stem(i) != stem(j) and (i, j) not in mates and (j, i) not in mates and math.dist(z, y) < h + g: hit.add((i, j))
     par = list(range(len(lines)))
     def root(a):
         while par[a] != a: a = par[a]
@@ -227,7 +243,7 @@ def measure(path, T, sides, lines, st):
     sh = sorted(st['shift'])
     print(f"{os.path.basename(path)}: {len(km)} trees of {len(lines)} parts; {st['sides']} sides reached, {st['uneven']} by unequal numbers; {st['pairs']} joined, {st['left']} left over ({st['over']} end past the side), {st['small']} too short to lay, {st['full']} pairs without room")
     print(f"   joints: worst bend {max(bends or [0]):.1f} deg; moved to the spot {1500*pc(sh,.5):.0f} m typical, {1500*max(sh or [0]):.0f} most | ends: nearest to a side {1500*min(tip or [0]):.0f} m")
-    print(f"   touching another tree: {len(hit)}; tightest bend {over[0]:.1f} half widths, under 2: {sum(r < 2 for r in over)} | length {pc(km,.5):.1f} km typical, {pc(km,.9):.1f} one in ten, {km[-1]:.1f} longest, {ring} closed rings")
+    print(f"   touching another tree: {len(hit)}; tightest bend {over[0]:.1f} half widths, under 2: {sum(r < 2 for r in over)} | length {pc(km,.5):.1f} km typical, {pc(km,.9):.1f} one in ten, {km[-1]:.1f} longest, {ring} closed rings | {sum(1 for w in lines if w.get('root'))} limbs")
     return hit
 
 def picture(out, results, roads=None):

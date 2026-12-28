@@ -66,7 +66,7 @@ building on what it shipped; [`docs/STATUS.md`](docs/STATUS.md) is the one-line-
 
 | gate | command | today |
 |---|---|---|
-| tests | `scripts/test.sh` | **1897 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 161 files |
+| tests | `scripts/test.sh` | **1900 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 162 files |
 | scenarios | `scripts/validate.sh` | **79 scripts, 1395 measurements**, ~20 s |
 | drawn pixels | `scripts/validate_gl.sh` | **3 fixtures, 55 measurements** (needs xvfb) |
 | decision tags | `scripts/tags.sh` — inside `test.sh` | every `@X`/`@M` citation resolves ([`docs/DECISIONS.md`](docs/DECISIONS.md)) |
@@ -416,6 +416,8 @@ source of truth and the listing is a navigational summary of it.
 | `vehicle.loft` | the PLAYER |
 | `landing.loft` | **WHERE THE BASE GOES** |
 | `land.loft` | **A SEEDED WORLD, and the tiles of it round the vehicle** |
+| `places.loft` | **what the robots built: mines, works, factories, yards, and the ways between** |
+| `ways_view.loft` | **roads and railways, DRAWN** |
 | `ride.loft` | **THE RIDER: a smooth place and heading over the hexes** |
 | `land_view.loft` | **the seeded world, DRAWN: sun, haze, far land, sea** |
 | `cliff.loft` | **cliffs as straight walls in 24 directions** |

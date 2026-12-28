@@ -1,0 +1,22 @@
+{
+  "materials": [
+    {"name": "ore",     "share": 3.0},
+    {"name": "copper",  "share": 2.2},
+    {"name": "lithium", "share": 1.8},
+    {"name": "crystal", "share": 1.0},
+    {"name": "carbon",  "share": 0.0}
+  ],
+  "parts": [
+    {"name": "motors",    "of": ["ore", "copper"]},
+    {"name": "batteries", "of": ["lithium", "ore"]},
+    {"name": "frames",    "of": ["ore", "carbon"]},
+    {"name": "cores",     "of": ["crystal", "copper"]}
+  ],
+  "robots": ["motors", "batteries", "frames"],
+  "bosses": ["frames", "motors", "cores"],
+  "counts": {"mine": 7.0, "plant": 2.0, "parts": 2.4, "robots": 1.0, "yard": 0.5, "mouth": 1.2, "lake": 1.2},
+  "road": {"grade": 0.2, "climb": 14.0, "lean": 9.0, "soft": 3.0, "river": 900.0, "cut": 35.0,
+           "under": 0.0, "deep": 0.0, "over": 0.0, "high": 0.0, "shared": 0.35, "spot": 0.6, "most": 45000.0},
+  "rail": {"grade": 0.10, "climb": 9.0, "lean": 1.5, "soft": 2.0, "river": 1500.0, "cut": 45.0,
+           "under": 7.0, "deep": 900.0, "over": 6.0, "high": 90.0, "shared": 0.4, "spot": 0.4, "most": 1000000.0}
+}
