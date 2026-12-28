@@ -25,5 +25,6 @@ cat "$tmp"/s?
 for s in 1 2 3 4; do loft borders.loft $s "$tmp/t$s" ../../triangles tri >/dev/null 2>&1 & done; wait
 PYTHONDONTWRITEBYTECODE=1 python3 trees.py trees.png "$tmp"/t[1-4]
 PYTHONDONTWRITEBYTECODE=1 python3 puzzle.py puzzle.png "$tmp"/t[1-4]
+PYTHONDONTWRITEBYTECODE=1 python3 crossings.py "$tmp"/t[1-4]
 python3 draw.py worlds.png "$tmp/w1" "$tmp/w3"
 python3 draw_borders.py borders.png "$tmp/a" "$tmp/b"

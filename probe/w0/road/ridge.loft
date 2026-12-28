@@ -1,0 +1,22 @@
+use hex_road::*;
+use hex_voxel::*;
+// a level road driven straight at a ridge, `flat` hexes of level top in the middle; what is each cell of its middle line?
+fn go(k: integer, flat: integer) {
+  w = world_new(0.25, 0, 8, 3).wn_world;
+  for q in -4..45 { 
+    d = max(0, abs(q - 20) - flat);
+    ground_fill(w, q, -12, q + 1, 13, 1000 + max(0, k * (14 - d)), SURFACE_MAT);
+  }
+  g = Grades { gr_by: [] };
+  cl = 0; rs = 0; n = 0;
+  for q in 0..41 { n += road_lay(w, q, 0, 1000, 2, 250.0, 0.0, 0.0, cl, rs, g); }
+  s = ""; low = 9999; high = 0;
+  for q in 0..41 {
+    c = caved_h(w, q, 0);
+    s += if c >= 0 { "#" } else if ground_h(w, q, 0) > 1003 { "^" } else { "." };
+    h = if c >= 0 { c } else { ground_h(w, q, 0) };
+    low = min(low, h); high = max(high, h);
+  }
+  println("rise {k}, top {2 * flat + 1} wide: {s}  road {low}..{high}  roofed {n}");
+}
+fn main() { go(4, 0); go(12, 0); go(24, 0); go(12, 3); go(24, 5); }

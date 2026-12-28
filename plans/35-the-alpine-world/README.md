@@ -474,10 +474,63 @@ A mine is set where a factory can be reached, so every one is joined by construc
 climbing pieces a line is 16 to 24 triangles long as a rule and 73 at most, and a fifth to a
 third of its triangles climb.  So each type with a railway also needs a climbing form.
 
-⚠ Assumed: 12 % and three times.  ⚠ Not looked at: tunnels, bridges over water (some
-factories lie on land of their own), a limit on how far a mine may lie from its factory, the
-curve a train can take (`@X356`; the probe only makes tight turns dear), and carbon plants
-and military bases, which would add places but no new kind of crossing.
+⚠ Assumed: 12 % and three times.  ⚠ Not looked at: water too wide to bridge (some factories
+lie on land of their own), a limit on how far a mine may lie from its factory, the curve a
+train can take (`@X356`; the probe only makes tight turns dear), and carbon plants and
+military bases, which would add places but no new kind of crossing.
+
+### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
+
+The owner, 2026-12-28: the roads tie into routines that exist, which build bridges over
+rivers and half and full tunnels on steep ground; and those belong in our libraries.  They
+are moros' (`lib/hex_editor`, `road_lay`).  You hand it a road height, and the land decides:
+rock left above is a half tunnel or a tunnel, water below is a bridge.
+
+**So a route must not follow the surface.**  With a height of its own (`crossings.py`,
+`@M107`), mines set anywhere steep are joined 55 times in 56, against 9 on open line.  Of
+the triangles 29 to 44 % are then tunnel, at the middle price tried.  Tunnels are
+one or two triangles as a rule, 46 at most, so length needs a limit too.  This replaces
+"mines only where a line can come"; the climbing piece stays, for a line that must climb in
+one place.
+
+**A side then records a height for each line**, beside its place and direction: 22 to 33
+triangles a world hold one line above another.  The 47 types count what crosses, not how
+high, so they stand; height is a number on the piece and not another piece.
+
+#### Bringing them into the libraries
+
+Tried, not guessed: `probe/w0/road/lift.py` lifts them out of moros into a package.  They
+need 62 items, some 560 lines, and one store (`hex_voxel`, 3,200 lines, needing nothing).
+moros' own 39 tests of them pass there, on both backends.
+
+| Package, in `loft-libs-world` | Takes | State |
+|---|---|---|
+| `hex_voxel` (new) | moros' store: several levels to a hex | ready to move; the name was settled in loft-libs-world#13 |
+| `hex_road` (new) | laying, cutting, roofing, spanning; and the water it crosses | to lift, with the four changes below |
+| `hex_terrain` | the coarse route, now with heights and a price for tunnel and bridge | P2r, P2m |
+| moros, lavition | nothing: they use the packages and drop their copies | after release |
+
+Not into `hex_terrain`: laying writes hexes with several levels, and that package holds one
+height a cell and depends on no store.
+
+**What must change on the way:**
+
+1. **A tunnel straight through a ridge is wrong today** (`probe/w0/road/ridge.loft`).  Its
+   roof needs higher land beside it, and a crest has none; the crest stays open, and every
+   hex behind it with it, so half the ridge becomes a trench.  Roofing any cut over 12 m
+   mends it, and the 39 tests stay green.  moros has the same fault.
+2. **A way to lay a known line.**  The editor lays a stroke at a time and evens out the
+   whole road after each.  Land tiles are made apart, so that would differ from tile to tile.
+   The route already keeps its grade, so this way lays each hex once and evens out nothing.
+3. **The numbers come from the caller**: road material, width, headroom, bridge clearance.
+   They are constants of the editor now.
+4. **The decision apart from the writing**: a function from land height, road height and
+   what is there to *open, roofed, tunnel or bridge*.  Then a game with another store can use it.
+
+**In dryopea**, a land tile keeps `hex_ground`, one height a hex, and the tiles a line leaves
+the ground in get a `hex_voxel` beside it.  A tile in `hex_voxel` takes 4.9 ms to
+fill against 0.18 ms, so not every tile.  ⚠ Not measured: drawing a tunnel's inside.  moros' mesher does it, but it is
+5,000 lines and leans on the whole editor, so only the walls and roof of a road should come.
 
 ### Who owns what
 
@@ -529,7 +582,8 @@ tile depend on land not yet looked at.
 | **P1** — the contest moves to the library | M | six seeds: every hex of a sample the same biome as `land_contest` gives | Open |
 | **P2** — side records, pieces, rules and curves | MH | the measurement above, as a test: 0 end within 100 m of the line, 0 bend over 5°, 0 trees touching, 0 sides with two rules that do not share; the same spots from both triangles | Blocked on P1 |
 | **P2r** — roads: routes between places, and what gives way to them | M | every crossing joined, no end at a line, every place reached, no grade the vehicle cannot drive | Blocked on P2 |
-| **P2m** — mines and factories sited, railways, the look-up of a triangle by its sides, climbing pieces | MH | every mine joined to a factory on ten seeds; every type a map asks for is in the set, or the set is refused; no grade over the limit | Blocked on P2r |
+| **P2m** — mines and factories sited, railways, the look-up of a triangle by its sides, climbing pieces, a line with a height of its own | MH | every mine joined to a factory on ten seeds; every type a map asks for is in the set, or the set is refused; no grade over the limit | Blocked on P2r |
+| **P2x** — `hex_voxel` and `hex_road` as packages, with the four changes | MH | moros' 39 tests on three ways of running; a level road through a ridge is roofed from side to side; one line laid in two tiles equals it laid in one | Not started |
 | **P3** — a rule nobody planned for, made up in the test: a pipe, narrow and routed, that lies over trees and under roads | S | it takes rows of data and **no library line**; if it needs one, the split is wrong | Blocked on P2m |
 | **P4** — released, and dryopea's own contest and the probe's placement deleted | S | the ride and the picture as before | Blocked on P3 |
 

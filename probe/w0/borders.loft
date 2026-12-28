@@ -296,6 +296,12 @@ fn main(args: vector<text>) {
     high = "";                         // and each cell's height, for puzzle.py
     for r in 0..NY { for c in 0..NX { high += "{cell_h(w.t, c, r):.0}\n"; } }
     _ = file("{args[1] ?? ""}.h").write(high);
+    runs = "";                         // and where its water goes, with how many cells drain through it
+    for r in 0..NY { for c in 0..NX {
+      (fc, fr) = hex_terrain::terrain_flow_to(w.t, c, r);
+      runs += "{fc} {fr} {w.t.tr_acc[r * NX + c] ?? 0.0:.0}\n";
+    } }
+    _ = file("{args[1] ?? ""}.f").write(runs);
     return;
   }
   for r in 0..NY { for c in 0..NX { for k in 0..2 { w.tri += [tri_biome(w, corners(c, r, k), true)]; } } }
