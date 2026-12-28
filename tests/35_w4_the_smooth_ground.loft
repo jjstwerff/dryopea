@@ -7,6 +7,9 @@
 #cwd
 
 use dryopea;
+use gridmesh::*;
+use hex_field;
+use hex_ground;
 use ground_mesh::*;
 use height::*;
 use lattice::*;
@@ -35,6 +38,41 @@ fn rough(pal: vector<GroundType>) -> PaintedWorld {
     rg
 }
 
+// The same as land the seed made, steeper: glides, faces, and one wall built.
+fn rough_land() -> PaintedWorld {
+    rl = painted_empty();
+    rl.reach = 32;
+    for rl_y in -1..=0 { for rl_x in -1..=0 {
+        rl_g = hex_ground::ground_new(rl_x * 32 - 1, rl_y * 32 - 1, 34, 34, HEX_FLAT_TO_FLAT, 5);
+        for rl_r in -REACH..=REACH { for rl_q in -REACH..=REACH {
+            if rl_q < rl_g.gr_q0 || rl_r < rl_g.gr_r0 || rl_q >= rl_g.gr_q0 + 34 || rl_r >= rl_g.gr_r0 + 34 { continue; }
+            rl_n = ((rl_q + 20) * 7919 + (rl_r + 20) * 104729) % 97;
+            hex_field::height_set(rl_g.gr_heights, rl_q, rl_r, level_snap(9.0 + 0.6 * (rl_q as float) + 0.03 * (rl_n as float)));
+        } }
+        rl.tiles += [LandTile { ck: chunk_of(rl_x * 32, rl_y * 32, LAND_TILE_SHIFT).ck, cx: rl_x, cy: rl_y, ground: rl_g }];
+    } }
+    paint(rl, 1, 1, u(9));
+    rl
+}
+
+#test
+fn test_loose_stone_is_a_slope_and_what_was_built_is_not() {
+    assert(abs(corner_height(0.0, 1.2, 1.2, true, true, true) - 0.8) < 0.000001, "untouched land: a slope");
+    assert(corner_height(0.0, 1.2, 1.2) == 0.0, "built on: a face");
+    assert(corner_height(0.0, 1.2, 1.2, true, false, true) == corner_height(1.2, 0.0, 1.2, true, true, false), "one height, whoever asks");
+    assert(corner_height(0.0, 3.0, 3.0, true, true, true) == 0.0, "a cliff is a face");
+    ls_pal = load_palette(PALETTE);
+    ls_pw = rough_land();
+    ls_hl = height_layer_empty();
+    ls_h = hex_shape(ls_pal, ls_pw, ls_hl, -2, -2);
+    assert(!ls_h.flat && shape_corner(ls_h, 0) != ls_h.h, "the land slopes");
+    paint(ls_pw, -2, -2, u(5));
+    ls_t = hex_shape(ls_pal, ls_pw, ls_hl, -2, -2);
+    ls_n = 0;
+    for ls_i in 0..6 { if shape_corner(ls_t, ls_i) != shape_corner(ls_h, ls_i) { ls_n += 1; } }
+    assert(ls_n > 0, "and no longer all of it once it is painted: {ls_n} corners moved");
+}
+
 #test
 fn test_a_corner_knows_its_two_neighbours() {
     for tc_i in 0..6 {
@@ -61,8 +99,16 @@ fn test_a_drivable_step_is_shared_and_a_steeper_one_is_not() {
 // running the other way, except round the rim of what was meshed.
 #test
 fn test_the_ground_has_no_cracks() {
+    no_cracks(rough(load_palette(PALETTE)));
+}
+
+#test
+fn test_nor_has_the_land_the_seed_made() {
+    no_cracks(rough_land());
+}
+
+fn no_cracks(tn_pw: PaintedWorld) {
     tn_pal = load_palette(PALETTE);
-    tn_pw  = rough(tn_pal);
     tn_hl  = height_layer_empty();
     tn_m   = mesh("rough");
     for tn_r in -3..=3 { for tn_q in -3..=3 {

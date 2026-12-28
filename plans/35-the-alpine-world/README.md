@@ -12,8 +12,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 **OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
 set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
 height of its own, and so are W2 and W5: `make play WORLD=1`
-is a seeded world to ride through.  Since 2026-12-28 `terrain_world` makes it (A2, `@X386`).  W4 draws its ground as slopes.  Next is
-§ The land on the libraries (L1-L4), then W3, the triangles with their cliffs.**  The vehicle is
+is a seeded world to ride through.  Since 2026-12-28 `terrain_world` makes it (A2, `@X386`).  W4 draws its ground as slopes.  Cliffs and
+stone glides are in too (W3a, `@X387`).**  The vehicle is
 still the box quadcopter of `cat_hover_unit`.
 
 ### Handoff, 2026-12-27
@@ -154,13 +154,43 @@ So the coarse height is kept exactly, and the steepness is in few hexes rather
 than all of them.  At a face's foot lies the stone rush: crawler's talus, at its
 35° rest angle.
 
-**The hazard, and W3's falsifier: a face that follows a contour all the way
-seals the level above it.**  Every faced triangle therefore needs a way up — a
-gully, a ledge or a ramp — and "is there one" is a flood fill, not an opinion.
+~~Every faced triangle therefore needs a way up.~~  Withdrawn by the owner, 2026-12-28
+(`@X387`): much of the land may be out of reach.  Natural land nearly always has a way
+round, and players can build or dig one.
 
 **Neighbours must agree on a shared side.**  Steepness is owned by the hex
 centre and blended across the triangle, like the height, so the two sides of a
 border compute the same faces (`@X320`).
+
+## Cliffs and stone glides  `@X387`
+
+The owner, 2026-12-28: a variety of cliffs that follows from the land about them, not a
+solid wall round a mountain, with stone glides under and between them.
+
+![Cliffs from the seat, worlds 1, 1, 3 and 4](../../probe/w0/cliffs.png)
+
+`hex_terrain::terrain_crag_at` answers what one point of steep land really looks like, from
+its height and the lie of the land about it.  Its ten numbers are `triangles/cliffs.json`.
+
+- **Where**: spurs and the steepest sides stand bare, hollows fill with stone, and a noise
+  as broad as a crag begins and ends each one.  Chutes of stone run downhill between them.
+- **What**: layers of uneven height, a little tilted and bent.  Each is a ledge, stone at
+  its back, then an upright face.  Together they climb what the slope climbed, so the
+  mountain keeps its height and shape.
+- **Gentle land is not touched**, nor the last 25 m beside a river.
+- **Stone is drawn as a slope though no vehicle climbs it**: its colour says so.  A hex that
+  is built on, dug or piled up goes back to upright sides.
+
+**What was tried first and dropped.**  Layers over all steep land gave clean cliffs that ran
+round every mountain as rings; `probe/w0` keeps no picture of it.  One or two lines a
+triangle, as `faces.json` draws them, cannot do it alone: a steep triangle climbs 50 m and
+more over 130 m, so each line would be one wall of tens of metres.
+
+⚠ `faces.json` is still read by the probe only.  With P2 its lines can say where the great
+walls of a triangle run; the crags then lie between them.
+⚠ The far land (beyond about 70 m) has no crags in its shape, only stone colours, so a
+cliff appears as you come near.  The edge of the stone still shows hexes in places.
+⚠ High ground is hardly reached by driving, as before (`@M117`): it waits for building.
 
 ## The land is made by water and ice, not by noise  `@X379`
 
@@ -339,7 +369,7 @@ continents of `examples/world.json` (an example, `@X385`), about two seconds to 
 - **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
   Only the riding view does this; the rules and the editor's colours are as they were.
 - **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
-- ⚠ Not yet: cliffs are a stair of hexes (W3), no trees (W3t), the vehicle is a box (V1), and lakes
+- ⚠ Not yet: no trees (W3t), the vehicle is a box (V1), and lakes
   are few (A4).
 
 ![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
@@ -423,7 +453,7 @@ Insects, sap, hearts, acid pools and the coast's floating trees are not in this 
 |---|---|---|---|
 | W1 | every existing scenario measures the same | no height layer = height 0 | a height under a hex that has no ground |
 | W2 | seed 1 gives one fixed checksum, twice | same seed, same world | a world with no land to land on |
-| W3 | `D` = treads + faces, per triangle | shared sides equal from both triangles; water never flows uphill | a triangle whose upper level cannot be reached |
+| W3 | `D` = treads + faces, per triangle | shared sides equal from both triangles; water never flows uphill | a river bank below its water |
 | W3t | a trunk's crossing is the same from both sides | one trunk, one record; width never under its taper | a trunk that dams the only way through a map |
 | W4 | mesh height = simulated height at every centre | one height, one reader | a crack at a chunk border |
 | V1 | the bike at scale `s` is the full-size one × `s` | scale changes no shape | an outline off the 30° system |
@@ -448,7 +478,8 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 | **W0b** — the editable set, turned, with contested borders | M | `bash probe/w0/run.sh` | **Done** |
 | **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill (`a-hill-and-a-cliff`, `tests/35_w1_the_land.loft`) | **Done** |
 | **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | **In the game**; `tests/35_w5_the_ride.loft` compares two builds of a seed.  The bands and the lake count are not checked |
-| **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Open |
+| **W3a** — steep land as crags with stone glides | M | the library's test of `terrain_crag_at`, `tests/35_w3_the_cliffs.loft`, `tests/35_w4_the_smooth_ground.loft`; the drive | **Done** 2026-12-28 (`@X387`, `@M117`) |
+| **W3** — the rest of the triangle set in the game: `faces.json` read and turned, for the great walls | H | shared sides equal; `D` conserved | Open |
 | **W3t** — the great trees: wooded forms, grown with a height of their own, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
 | **W4** — the ground drawn smooth: shared corner heights, and faces where it is too steep | H | `tests/35_w4_the_smooth_ground.loft`: no cracks, and mesh and simulation agree on height.  No GL fixture: the sun breaks the gate's exact colours | **Done**; stone rushes move to W3 |
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
@@ -462,14 +493,14 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 one, painting keeps it, and maps save it.  It is stored in steps of 1/256 m: with
 heights taken as they come, rounding made a 3 m wall unclimbable for an insect at
 60 of 29 999 altitudes tried.  ⚠ Robots with no way up stand at a cliff's foot for
-ever, as they do at sea, so W3 must give every cliff a way up.
+ever, as they do at sea; since `@X387` a cliff need not have one.
 
 **What W4 settled**  (`@X370`, `@M101`).  A step the vehicle can drive is drawn as a
 slope, a steeper one as a face, and the rider follows the drawn surface.  It is
 dryopea's mesher and not `hex_ground`'s, which averages every corner over all its
 cells and would lean walls and cliffs into ramps; a joining rule there would let it
 go.  Flat maps draw as before: the older mesh tests and the 3 GL fixtures did not move.
-⚠ A mountainside steeper than 17° is still a stair of hexes: that is what W3 replaces.
+A mountainside steeper than 17° was a stair of hexes until W3a.
 
 ⚠ **V2 meets `@X074`**: entities are drawn in one flat colour per class, which is
 what lets the GL gate classify every pixel.  The bike has a body, glass, a seat,

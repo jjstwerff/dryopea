@@ -140,7 +140,7 @@ pub fn mesh_chunk_origin(cx: integer, cy: integer) -> Hex {
 
 // Hexes round the player whose tiles are baked, and beyond which a baked
 // one is let go (plan 35 L2).
-pub const MESH_REACH: integer = 40;
+pub const MESH_REACH: integer = 56;
 pub const MESH_KEEP:  integer = 72;
 
 pub fn mesh_chunk_gap(pw: const PaintedWorld, cx: integer, cy: integer) -> integer {

@@ -16,7 +16,8 @@ bash probe/w0/run.sh        # refuses a faulty set and says why; draws probe/w0/
 | File | One row is |
 |---|---|
 | `biomes.json` | a biome: who it wins from, how far it creeps, what ground it lays |
-| `faces.json` | one way cliffs run through a triangle |
+| `cliffs.json` | how steep land breaks up into cliffs and loose stone: **the game reads this one** |
+| `faces.json` | one way cliffs run through a triangle; only the probe reads it so far |
 | `trunks.json` | one way great trees lie in a triangle |
 
 A triangle on the map is one row of each, laid over each other.
@@ -43,6 +44,23 @@ rows and three trunk rows; it has eight and five.
 on both sides of it meet.  ⚠ Trees will change this (`@X373`): a piece may hold several and
 says where each would cross, and the side pairs them.  `probe/w0/trees.json` has pieces
 in that form.
+
+## Cliffs and loose stone
+
+`cliffs.json` says how land that is too steep breaks up.  Change a number, start the game,
+and look.  It holds for every biome whose `faces` is true.  Lengths are metres of land
+(15 to a hex, and heights shrink by the same); slopes are metres climbed a metre.
+
+| Number | What it does |
+|---|---|
+| `steep` | land less steep than this is left alone |
+| `bare` | higher: more cliff, less loose stone |
+| `patch` | how broad one cliff is before stone takes over; spurs keep theirs, hollows fill |
+| `layer`, `uneven` | height from one ledge to the next, and how much that differs (0 to 0.45) |
+| `ledge` | slope of a ledge |
+| `rest` | slope loose stone lies at |
+| `dip`, `fold` | how far the layers of rock are tilted and bent, so ledges climb and fall |
+| `chute` | half the width of the stone chutes that run down between cliffs |
 
 ## Which biome wins
 

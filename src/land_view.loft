@@ -83,7 +83,10 @@ void main() {{
         float up = normalize(vNormal).z;
         float high = vPos.z + 26.0 * (patches(g * 0.045) - 0.5) + 8.0 * m;
         vec3 stone = mix(vec3(0.44, 0.42, 0.40), vec3(0.56, 0.55, 0.54), patches(g * 0.9));
-        base = mix(base, stone, max(1.0 - smoothstep(0.62, 0.80, up), 0.85 * smoothstep(170.0, 205.0, high)));
+        // Loose stone as soon as it is steep, dark rock where it stands upright.
+        vec3 loose = mix(vec3(0.60, 0.58, 0.54), vec3(0.70, 0.68, 0.64), patches(g * 3.1));
+        base = mix(base, loose, 1.0 - smoothstep(0.84, 0.90, up + 0.10 * m));
+        base = mix(base, stone, max(1.0 - smoothstep(0.55, 0.70, up), 0.85 * smoothstep(170.0, 205.0, high)));
         base = mix(base, vec3(0.93, 0.95, 0.98), smoothstep(222.0, 240.0, high) * smoothstep(0.50, 0.70, up));
     }}
     vec3 ground = base * (1.0 + 0.38 * m * exp(-d * 5.0));
@@ -139,7 +142,7 @@ fn far_done(f: const FarLand) -> boolean { f.rows == 2 * f.rings + 1 }
 fn far_row(f: FarLand, w: Land) {
     for fr_q in 0..2 * f.rings + 1 {
         fr_h = Hex { q: f.mid.q + (fr_q - f.rings) * FAR_STEP, r: f.mid.r + (f.rows - f.rings) * FAR_STEP };
-        fr_a = land_at(w, fr_h.q, fr_h.r);
+        fr_a = land_smooth(w, fr_h.q, fr_h.r);
         f.at   += [lat_to_world(fr_h, if fr_a.1 == 0 { -3.0 } else { fr_a.0 - FAR_SINK })];
         f.kind += [fr_a.1];
     }
@@ -243,6 +246,7 @@ fn land_colour(w: const Land, kind: integer) -> (float, float, float) {
     if kind == w.kinds[6] { return (0.40, 0.47, 0.26); }
     if kind == w.kinds[7] { return (0.78, 0.71, 0.52); }
     if kind == w.kinds[1] { return (0.33, 0.50, 0.24); }
+    if kind == w.kinds[3] { return (0.65, 0.63, 0.59); }
     ground_gl_colour(kind)
 }
 

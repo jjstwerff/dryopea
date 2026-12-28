@@ -18,6 +18,11 @@
 // what plan 25 refused a blend for: the size of a face is still the height
 // the rule will not climb.  Flat ground comes out exactly as before.
 //
+// ⚠ **Land nobody touched is the exception** (`@X387`): loose stone lies at
+// an angle no vehicle climbs, and a stair of steps is not what it looks like.
+// There a step up to `GLIDE_STEP` is a slope as well; that it is stone is
+// what says no.  Anything built, dug or piled up keeps the rule above.
+//
 // ⚠ `hex_ground::ground_corner_height` is the mean over ALL the cells of a
 // corner, so it would lean a wall into the grass beside it.  That is the
 // only reason the corner is worked out here.
@@ -83,6 +88,8 @@ pub struct HexShape {
     pub h:    float,
     pub n:    vector<float>,    // the six neighbours, by direction
     pub flat: boolean,          // nothing joined to it differs: a level top
+    wild:   boolean,            // land nobody touched, here
+    n_wild: vector<boolean>,    // and in the six neighbours
 }
 
 // Corner `i` lies between the neighbours in these two directions.
@@ -95,27 +102,44 @@ fn corner_third(i: integer, d: integer) -> integer {
     if ct.0 == d { ct.1 } else { ct.0 }
 }
 
-fn joined(a: float, b: float) -> boolean { abs(a - b) <= CLIMB_VEHICLE }
+// The highest step drawn as a slope between two hexes of untouched land.
+pub const GLIDE_STEP: float = 1.7;
+
+// `wild` when both are land nobody touched.
+fn joined(a: float, b: float, wild: boolean) -> boolean {
+    abs(a - b) <= if wild { GLIDE_STEP } else { CLIMB_VEHICLE }
+}
+
+// Land as the seed made it: nothing painted on it and nothing piled up.
+fn untouched(pw: const PaintedWorld, hl: const HeightLayer, q: integer, r: integer) -> boolean {
+    pw.reach > 0 && pw.painted[q, r] == null && height_rise(hl, q, r) == 0.0
+}
 
 pub fn hex_shape(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                  q: integer, r: integer) -> HexShape {
     hs_at = Hex { q: q, r: r };
-    hs = HexShape { h: hex_height(pal, pw, hl, q, r), n: [], flat: true };
+    hs = HexShape { h: hex_height(pal, pw, hl, q, r), n: [], flat: true,
+                    wild: untouched(pw, hl, q, r), n_wild: [] };
     for hs_d in 0..6 {
         hs_n = lat_neighbour(hs_at, hs_d);
         hs_z = hex_height(pal, pw, hl, hs_n.q, hs_n.r);
         hs.n += [hs_z];
-        if hs_z != hs.h && joined(hs_z, hs.h) { hs.flat = false; }
+        hs_w = untouched(pw, hl, hs_n.q, hs_n.r);
+        hs.n_wild += [hs_w];
+        if hs_z != hs.h && joined(hs_z, hs.h, hs.wild && hs_w) { hs.flat = false; }
     }
     hs
 }
 
 // The height of a corner on the side of the hex at `h`, whose other two hexes
-// stand at `a` and `b`.
-pub fn corner_height(h: float, a: float, b: float) -> float {
-    ch_ab = joined(a, b);
-    ch_a  = joined(h, a) || (joined(h, b) && ch_ab);
-    ch_b  = joined(h, b) || (joined(h, a) && ch_ab);
+// stand at `a` and `b`.  Each `_wild` says that one is land nobody touched.
+pub fn corner_height(h: float, a: float, b: float,
+                     h_wild: boolean = false, a_wild: boolean = false, b_wild: boolean = false) -> float {
+    ch_ab = joined(a, b, a_wild && b_wild);
+    ch_ha = joined(h, a, h_wild && a_wild);
+    ch_hb = joined(h, b, h_wild && b_wild);
+    ch_a  = ch_ha || (ch_hb && ch_ab);
+    ch_b  = ch_hb || (ch_ha && ch_ab);
     if ch_a && ch_b {
         // Summed low to high, so all three hexes get the same number.
         ch_lo = min(h, min(a, b));
@@ -130,7 +154,7 @@ pub fn corner_height(h: float, a: float, b: float) -> float {
 
 pub fn shape_corner(s: const HexShape, i: integer) -> float {
     sc = corner_dirs(i);
-    corner_height(s.h, s.n[sc.0]?, s.n[sc.1]?)
+    corner_height(s.h, s.n[sc.0]?, s.n[sc.1]?, s.wild, s.n_wild[sc.0]?, s.n_wild[sc.1]?)
 }
 
 // The way up from a slope of `gx`, `gy` metres a metre.
@@ -141,7 +165,7 @@ fn shape_up(s: const HexShape) -> Vec3 {
     su_x = 0.0; su_y = 0.0;
     for su_d in 0..6 {
         su_n = s.n[su_d]?;
-        if !joined(su_n, s.h) { continue; }
+        if !joined(su_n, s.h, s.wild && s.n_wild[su_d]?) { continue; }
         su_u = lat_direction_unit(su_d);
         su_x += (su_n - s.h) * su_u.0;
         su_y -= (su_n - s.h) * su_u.1;
@@ -155,10 +179,14 @@ fn corner_up(s: const HexShape, i: integer) -> Vec3 {
     cu_d = corner_dirs(i);
     cu_a = s.n[cu_d.0]?;
     cu_b = s.n[cu_d.1]?;
-    cu_z = corner_height(s.h, cu_a, cu_b);
-    cu_ab = joined(cu_a, cu_b);
-    cu_ja = joined(s.h, cu_a) || (joined(s.h, cu_b) && cu_ab);
-    cu_jb = joined(s.h, cu_b) || (joined(s.h, cu_a) && cu_ab);
+    cu_wa = s.n_wild[cu_d.0]?;
+    cu_wb = s.n_wild[cu_d.1]?;
+    cu_z = shape_corner(s, i);
+    cu_ab = joined(cu_a, cu_b, cu_wa && cu_wb);
+    cu_ha = joined(s.h, cu_a, s.wild && cu_wa);
+    cu_hb = joined(s.h, cu_b, s.wild && cu_wb);
+    cu_ja = cu_ha || (cu_hb && cu_ab);
+    cu_jb = cu_hb || (cu_ha && cu_ab);
     cu_o = lat_corner_offset(i);
     cu_ua = lat_direction_unit(cu_d.0);
     cu_ub = lat_direction_unit(cu_d.1);
@@ -302,15 +330,18 @@ fn side_faces(m: Mesh, s: const HexShape, q: integer, r: integer) {
     for gsf_d in 0..6 {
         gsf_n  = lat_neighbour(gsf_h, gsf_d);
         gsf_nh = s.n[gsf_d]?;
-        if s.h <= gsf_nh || joined(s.h, gsf_nh) { continue; }
+        if s.h <= gsf_nh || joined(s.h, gsf_nh, s.wild && s.n_wild[gsf_d]?) { continue; }
 
         gsf_e = lat_edge_corners(gsf_d);
         // Each end of the edge on this side and on the other.  They meet
         // where a slope round the third hex joins the two.
         gsf_ta = shape_corner(s, gsf_e.0);
         gsf_tb = shape_corner(s, gsf_e.1);
-        gsf_fa = corner_height(gsf_nh, s.h, s.n[corner_third(gsf_e.0, gsf_d)]?);
-        gsf_fb = corner_height(gsf_nh, s.h, s.n[corner_third(gsf_e.1, gsf_d)]?);
+        gsf_xa = corner_third(gsf_e.0, gsf_d);
+        gsf_xb = corner_third(gsf_e.1, gsf_d);
+        gsf_nw2 = s.n_wild[gsf_d]?;
+        gsf_fa = corner_height(gsf_nh, s.h, s.n[gsf_xa]?, gsf_nw2, s.wild, s.n_wild[gsf_xa]?);
+        gsf_fb = corner_height(gsf_nh, s.h, s.n[gsf_xb]?, gsf_nw2, s.wild, s.n_wild[gsf_xb]?);
         if gsf_ta <= gsf_fa && gsf_tb <= gsf_fb { continue; }
         gsf_a = lat_corner_metres(gsf_h, gsf_e.0);
         gsf_b = lat_corner_metres(gsf_h, gsf_e.1);

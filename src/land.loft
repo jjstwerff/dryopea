@@ -56,8 +56,11 @@ const LAND_LAKE:  integer = 1;
 const LAND_SWIRL: float = 900.0;    // metres a border may be carried off
 const LAND_LAKE_RISE: float = 20.0; // metres of shore a lake creeps up
 const LAND_RIVER: integer = 1;      // `river_land`'s place in biomes.json
+const LAND_STONE: integer = 3;      // `stone_rush`'s
+const LAND_BANK:  float = 25.0;     // metres from a river that no crag reaches
 
 const LAND_BIOMES_PATH: text = "triangles/biomes.json";
+const LAND_CLIFFS_PATH: text = "triangles/cliffs.json";
 const LAND_WORLD_PATH:  text = "examples/world.json";
 pub const LAND_ARG: text = "world=";
 
@@ -89,6 +92,22 @@ pub struct LandPlan {
     joins: vector<LandJoin>,
 }
 
+// `triangles/cliffs.json`: how steep land breaks up.  Its README says what
+// each means; the library's `TerrainCliffs` is the same ten numbers.
+struct LandCliffs {
+    steep: float, bare: float, patch: float, layer: float, uneven: float,
+    ledge: float, rest: float, dip: float, fold: float, chute: float,
+}
+
+// Land as the coarse world gives it, kept by hex: a hex is asked about again
+// by each of the twelve that look at it.
+struct RawLand {
+    ck:    i64,
+    h:     vector<float>,           // metres of land; RAW_NONE until asked
+    river: vector<float>,           // metres to the nearest one
+    water: vector<integer>,         // as `terrain_sample` answers it
+}
+
 pub struct Land {
     pub seed:   integer,
     pub plan:   LandPlan,
@@ -100,13 +119,15 @@ pub struct Land {
     near:   vector<hex_terrain::TerrainRiver>,     // those that reach the square last asked about
     near_c: integer,                // that square, a cell wide
     near_r: integer,
+    raw:    hash<RawLand[ck]>,
+    cliffs: hex_terrain::TerrainCliffs,
     pub biomes: vector<LandBiome>,
     pub kinds:  vector<integer>,    // each biome's ground, as a palette index
     pub wild:   vector<integer>,    // those of them that are dry
     tri:    vector<integer>,        // each triangle's biome, two per cell
     water_drop: float,              // how far a water hex stands below its level
     next:   LandTile,               // the tile being made
-    made:   integer,                // its rows made so far; -1 when none is
+    made:   integer,                // frames spent on it so far; -1 when there is none
 }
 
 // ─── Making one ─────────────────────────────────────────────────
@@ -144,6 +165,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     ln_c = if len(ln_plan.lands) == 0 { land_none() } else { land_coarse(ln_p, ln_y, ln_plan) };
     ln_w = Land { seed: seed, plan: ln_plan, whose: ln_c.tw_part, t: ln_c.tw_map, p: ln_p, types: ln_y,
                   rivers: hex_terrain::terrain_rivers(ln_c.tw_map, ln_y, ln_p), near: [], near_c: -1000000, near_r: 0,
+                  raw: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
                   biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
                   kinds: [], wild: [], tri: [], water_drop: 0.0, next: tile_new(0, 0), made: -1 };
     for ln_b in ln_w.biomes { ln_w.kinds += [palette_index_of(pal, ln_b.ground)]; }
@@ -155,6 +177,12 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     ln_w
 }
 
+fn land_cliffs(c: const LandCliffs) -> hex_terrain::TerrainCliffs {
+    hex_terrain::TerrainCliffs {
+        cl_steep: c.steep, cl_bare: c.bare, cl_patch: c.patch, cl_layer: c.layer, cl_uneven: c.uneven,
+        cl_ledge: c.ledge, cl_rest: c.rest, cl_dip: c.dip, cl_fold: c.fold, cl_chute: c.chute }
+}
+
 fn land_none() -> hex_terrain::TerrainWorld {
     hex_terrain::TerrainWorld { tw_map: hex_terrain::terrain_new(0, 0), tw_part: [], tw_lands: [] }
 }
@@ -163,6 +191,9 @@ fn land_none() -> hex_terrain::TerrainWorld {
 pub fn land_fault(w: const Land) -> text {
     if len(w.plan.lands) == 0 { return "{LAND_WORLD_PATH} names no land"; }
     if len(w.biomes) != 9 { return "{LAND_BIOMES_PATH} holds {len(w.biomes)} biomes, not 9"; }
+    if w.cliffs.cl_layer <= 0.0 || w.cliffs.cl_patch <= 0.0 || w.cliffs.cl_rest <= w.cliffs.cl_ledge {
+        return "{LAND_CLIFFS_PATH} is missing or says nothing of a layer, a patch or a rest";
+    }
     for lf_b in w.biomes {
         if (w.kinds[lf_b#index] ?? -1) < 0 { return "{lf_b.name}: ground '{lf_b.ground}' is not in the palette"; }
     }
@@ -177,26 +208,91 @@ fn land_point(q: integer, r: integer) -> (float, float) {
     ((lp.0 / LAND_SCALE)?, (lp.1 / LAND_SCALE)?)
 }
 
+const RAW_SHIFT: integer = 4;       // 16 x 16 hexes kept together
+const RAW_MOST:  integer = 256;     // of those, before all are let go
+const LIE_REACH: integer = 6;       // hexes off that a crag looks
+const RAW_NONE:  float = -1.0e9;
+
+// What the coarse world has at a hex: metres of land, water, metres to a river.
+fn land_sample(w: Land, q: integer, r: integer) -> (float, integer, float) {
+    ls_p = land_point(q, r);
+    land_rivers_near(w, ls_p.0, ls_p.1);
+    ls_s = hex_terrain::terrain_sample(w.t, w.types, w.p, w.near, ls_p.0, ls_p.1);
+    (ls_s.ts_h, ls_s.ts_water, ls_s.ts_rdist)
+}
+
+// The same, kept.
+fn land_raw(w: Land, q: integer, r: integer) -> (float, integer, float) {
+    lr_c = gridmesh::chunk_of(q, r, RAW_SHIFT);
+    if w.raw[lr_c.ck] == null {
+        if len(w.raw) >= RAW_MOST { w.raw = []; }
+        w.raw += [RawLand { ck: lr_c.ck, h: [for _ in 0..256 { RAW_NONE }], river: [for _ in 0..256 { 0.0 }],
+                            water: [for _ in 0..256 { 0 }] }];
+    }
+    lr_b = &w.raw[lr_c.ck]!;
+    lr_i = (r - (lr_c.cy << RAW_SHIFT)) * 16 + q - (lr_c.cx << RAW_SHIFT);
+    if (lr_b.h[lr_i]?) == RAW_NONE {
+        (lr_h, lr_w, lr_d) = land_sample(w, q, r);
+        lr_b.h[lr_i] = lr_h;
+        lr_b.water[lr_i] = lr_w;
+        lr_b.river[lr_i] = lr_d;
+    }
+    (lr_b.h[lr_i]?, lr_b.water[lr_i]?, lr_b.river[lr_i]?)
+}
+
+// How the land lies about a hex: from the heights two and six hexes off, six
+// ways round.  Even numbers, so that both kinds of row have them.
+fn land_lie(w: Land, q: integer, r: integer, h: float) -> hex_terrain::TerrainLie {
+    ll_ring: vector<float> = [];
+    ll_wide: vector<float> = [];
+    for ll_o in [(2, 0), (1, 2), (-1, 2), (-2, 0), (-1, -2), (1, -2)] {
+        ll_ring += [land_raw(w, q + ll_o.0, r + ll_o.1).0];
+        ll_wide += [land_raw(w, q + 3 * ll_o.0, r + 3 * ll_o.1).0];
+    }
+    hex_terrain::terrain_lie(h, ll_ring, 2.0 * LAND_METRES_PER_HEX, ll_wide, 6.0 * LAND_METRES_PER_HEX)
+}
+
 // How high the land lies at a hex (game metres, sea at 0) and what ground
 // it is, as a palette index: 0 for the sea.
+//
+// Steep land is crags, with loose stone under and between them
+// (`hex_terrain::terrain_crag_at`).
 //
 // ⚠ Read from the seed and the place alone, never from the patch, so the
 // same hex is the same land whichever way the player came.
 pub fn land_at(w: Land, q: integer, r: integer) -> (float, integer) {
     la = land_point(q, r);
-    land_rivers_near(w, la.0, la.1);
-    la_s = hex_terrain::terrain_sample(w.t, w.types, w.p, w.near, la.0, la.1);
-    if la_s.ts_water == 2 || la_s.ts_h <= 0.0 { return (0.0, 0); }
-    if la_s.ts_water == 1 { return land_water(w, la_s.ts_h); }
-    if la_s.ts_water == 3 {
-        la_l = land_lake_level(w, la.0, la.1);
-        if la_l > 0.0 && la_s.ts_h <= la_l + LAND_LAKE_RISE { return land_water(w, la_l); }
+    la_r = land_raw(w, q, r);
+    (la_w, la_b) = land_cover(w, la.0, la.1, la_r);
+    if la_b < 0 { return la_w; }
+    // At a river's edge the land stays as the river cut it, or its bank could
+    // drop below the water.
+    la_m = if w.biomes[la_b]!.faces { min(1.0, max(0.0, ((la_r.2 - LAND_BANK) / (3.0 * LAND_BANK))?))
+                                      * min(1.0, (la_r.0 / w.cliffs.cl_layer)?) } else { 0.0 };
+    if la_m <= 0.0 { return la_w; }
+    la_c = hex_terrain::terrain_crag_at(w.cliffs, w.seed, la_r.0, land_lie(w, q, r, la_r.0), la.0, la.1, la_m);
+    (la_c.cr_h * LAND_SCALE, if la_c.cr_stone { w.kinds[LAND_STONE] ?? 0 } else { la_w.1 })
+}
+
+// The same without its crags: the lie of the land, for looking far.  Its
+// hexes lie far apart, so none is kept.
+pub fn land_smooth(w: Land, q: integer, r: integer) -> (float, integer) {
+    lm_p = land_point(q, r);
+    land_cover(w, lm_p.0, lm_p.1, land_sample(w, q, r)).0
+}
+
+// What covers a place whose raw land is known, and its biome: -1 for water.
+fn land_cover(w: Land, x: float, y: float, raw: (float, integer, float)) -> ((float, integer), integer) {
+    if raw.1 == 2 || raw.0 <= 0.0 { return ((0.0, 0), -1); }
+    if raw.1 == 1 { return (land_water(w, raw.0), -1); }
+    if raw.1 == 3 {
+        lc_l = land_lake_level(w, x, y);
+        if lc_l > 0.0 && raw.0 <= lc_l + LAND_LAKE_RISE { return (land_water(w, lc_l), -1); }
     }
-    la_b = land_contest(w, la.0, la.1, la_s.ts_rdist);
-    la_k = w.kinds[la_b] ?? 0;
+    lc_b = land_contest(w, x, y, raw.2);
     // Dry ground that a triangle calls ocean or lake is its shore.
-    if la_b == 0 || la_b == 5 { la_k = w.kinds[7] ?? 0; }
-    (la_s.ts_h * LAND_SCALE, la_k)
+    lc_k = if lc_b == 0 || lc_b == 5 { w.kinds[7] ?? 0 } else { w.kinds[lc_b] ?? 0 };
+    ((raw.0 * LAND_SCALE, lc_k), lc_b)
 }
 
 // Have the rivers that can reach (x, y) at hand.  A world has hundreds, and
@@ -313,9 +409,15 @@ pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex) -> integer {
         for ll_o in pw.tiles { if tile_gap(at, ll_o.cx, ll_o.cy) > LAND_KEEP { ll_gone += [ll_o.ck]; } }
         for ll_g in ll_gone { pw.tiles[ll_g] = null; }
     }
-    tile_row(w, w.next.ground, w.next.ground.gr_r0 + w.made);
+    // A crag looks `LIE_REACH` hexes round, so the first rows only gather what
+    // the tile's own will ask: every frame then does about the same.
+    ll_new = &w.next.ground;
+    ll_row = ll_new.gr_r0 + w.made - 2 * LIE_REACH;
+    if ll_row < ll_new.gr_r0 {
+        for ll_q in ll_new.gr_q0 - LIE_REACH..ll_new.gr_q0 + ll_new.gr_w + LIE_REACH { _ = land_raw(w, ll_q, ll_row + LIE_REACH); }
+    } else { tile_row(w, ll_new, ll_row); }
     w.made += 1;
-    if w.made == w.next.ground.gr_h {
+    if w.made == w.next.ground.gr_h + 2 * LIE_REACH {
         if pw.tiles[w.next.ck] == null { pw.tiles += [w.next]; }
         w.made = -1;
     }
@@ -345,10 +447,10 @@ fn land_site(w: Land, q: integer, r: integer) -> float {
     ls_n  = 0;
     for ls_d in 0..6 {
         ls_h = Hex { q: q, r: r };
-        ls_was = land_at(w, q, r);
+        ls_was = land_smooth(w, q, r);
         for _ in 0..LAND_LOOK {
             ls_h = lat_neighbour(ls_h, ls_d);
-            ls_is = land_at(w, ls_h.q, ls_h.r);
+            ls_is = land_smooth(w, ls_h.q, ls_h.r);
             if ls_is.1 == 0 || ls_is.1 == w.kinds[5] { return 0.0; }
             ls_n += 1;
             if abs(ls_is.0 - ls_was.0) <= VEHICLE_CLIMB_METRES { ls_ok += 1; }
@@ -363,9 +465,9 @@ fn land_site(w: Land, q: integer, r: integer) -> float {
 fn land_view_of(w: Land, q: integer, r: integer) -> float {
     lv_top = 0.0;
     for lv_r in -3..=3 { for lv_q in -3..=3 {
-        lv_top = max(lv_top, land_at(w, q + lv_q * 50, r + lv_r * 50).0);
+        lv_top = max(lv_top, land_smooth(w, q + lv_q * 50, r + lv_r * 50).0);
     } }
-    min(1.0, (lv_top - land_at(w, q, r).0) / 60.0)
+    min(1.0, (lv_top - land_smooth(w, q, r).0) / 60.0)
 }
 
 // Where a new player comes down: ground they can drive, with mountains

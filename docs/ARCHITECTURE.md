@@ -2351,7 +2351,9 @@ src/
   land.loft        A SEEDED WORLD (plans/35 W2, W5, A2): `terrain_world`
                    over the continents of examples/world.json;
                    land_new(seed, pal), land_name,
-                   land_at -> (height, palette index, 0 = sea),
+                   land_at -> (height, palette index, 0 = sea), with its
+                   crags and loose stone (triangles/cliffs.json);
+                   land_smooth, the same without them,
                    land_open, land_follow (the tiles of land round the
                    vehicle, `hex_ground`'s, a row a frame ahead of it),
                    land_start, land_arg (`world=<seed>`)
