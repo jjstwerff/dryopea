@@ -12,7 +12,7 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 **OPEN — W0 and W0b done 2026-12-27 (`@M099`, `@M100`), and the first triangle
 set is in [`triangles/`](../../triangles/README.md).  W1 is done too: a hex of land has a
 height of its own, and so are W2 and W5: `make play WORLD=1`
-is a seeded world to ride through.  W4 draws its ground as slopes.  Next is
+is a seeded world to ride through.  Since 2026-12-28 `terrain_world` makes it (A2, `@X386`).  W4 draws its ground as slopes.  Next is
 § The land on the libraries (L1-L4), then W3, the triangles with their cliffs.**  The vehicle is
 still the box quadcopter of `cat_hover_unit`.
 
@@ -330,17 +330,31 @@ continent of its own, and Europe is quite different from Africa.  So a border ha
 
 A world of four continents takes one to two seconds to make, compiled (`@M114`, `@M115`).
 
+#### In the game  `@X386`
+
+The owner, 2026-12-28: the goal for now is a working world to drive around in, made with these
+algorithms.  `make play WORLD=<seed>` is that: 100 x 70 cells, 150 by 91 km of land and 13 by 8 km to drive, four
+continents of `examples/world.json` (an example, `@X385`), about two seconds to make.
+
+- **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
+  Only the riding view does this; the rules and the editor's colours are as they were.
+- **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
+- ⚠ Not yet: cliffs are a stair of hexes (W3), no trees (W3t), the vehicle is a box (V1), and lakes
+  are few (A4).
+
+![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
+
 **Which continents dryopea ships, which of them touch and what each asks of a player is decided
 right before shipping, not now** (`@X385`).  Until then every continent here is an example that
 shows the routine works.  The orbit screen is A5.
 
 | Phase | Gate |
 |---|---|
-| **A1** — the detail put right (`@D010`): `terrain_world_params`, `terrain_world_types` | on seeds 1 to 6, 99 in 100 points of mountain within 330 m of what the cells say.  No fixed ceiling: a world may hold a 4800 m peak |
-| **A2** — dryopea's world made by `terrain_world`; waits for #89 and #90 | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea; over 40 seeds the ranges in 7 are met, and every world has a range of over 500 km² above 1500 m |
+| **A1** — the detail put right (`@D010`) | **Done** with A2: the library's own numbers for detail and rise |
+| **A2** — dryopea's world made by `terrain_world` | **Done** 2026-12-28 (`@X386`, `@M116`): six seeds driven eight ways, and seen in the window |
 | **A3** — terrain by height and place | each band's shares within 10 points of the real map's |
 | **A4** — troughs, notches, hanging valleys, lakes | the cross-section table above, measured on our land |
-| **A5** — continents from a file, and choosing one from orbit | a `.keys` scenario that chooses the ice and lands on ice; joins are in the same file |
+| **A5** — choosing a continent from orbit; they come from `examples/world.json` already | a `.keys` scenario that chooses the ice and lands on ice; joins are in the same file |
 
 ⚠ Not shown: under half
 of the real map's cells have a named terrain, and few are high valleys (56 in the table above).

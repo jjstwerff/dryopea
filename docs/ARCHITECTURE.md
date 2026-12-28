@@ -2348,7 +2348,9 @@ src/
                    with a TOWER behind it that inverts: 335 ticks and
                    NINE of thirteen dead (@M060), because a besieger
                    has to stand at a fixed distance and dig
-  land.loft        A SEEDED WORLD (plans/35 W2, W5): land_new(seed, pal),
+  land.loft        A SEEDED WORLD (plans/35 W2, W5, A2): `terrain_world`
+                   over the continents of examples/world.json;
+                   land_new(seed, pal), land_name,
                    land_at -> (height, palette index, 0 = sea),
                    land_open, land_follow (the tiles of land round the
                    vehicle, `hex_ground`'s, a row a frame ahead of it),
@@ -2359,7 +2361,8 @@ src/
                    can_hover refuses,
                    and the vehicle's hex is always the rider's
   land_view.loft   THE SEEDED WORLD, DRAWN: its own shader with sun and
-                   haze, the far land (far_bake) and the sea.  The GL
+                   haze, rock and snow by slope and height, the far land
+                   (far_row a frame, far_bake at once) and the sea.  The GL
                    gate does not come through here
   landing.loft     WHERE THE BASE GOES — a pick, a map and a seed
                    become a landed base (plans/32, ROADMAP item 6).

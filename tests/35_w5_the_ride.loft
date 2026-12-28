@@ -18,6 +18,7 @@ use passable::*;
 use play::*;
 use render_camera::*;
 use ride::*;
+use scramble::*;
 use vehicle::*;
 use mesh3d::*;
 
@@ -55,9 +56,9 @@ fn ride(s: EditorState, ps: PlayState, frames: integer, gas: boolean, left: bool
 #test
 fn test_a_seed_is_one_world_and_two_seeds_are_two() {
     ts_pal = load_palette(PALETTE);
-    ts_a = land_new(1, ts_pal, CELLS);
-    ts_b = land_new(1, ts_pal, CELLS);
-    ts_c = land_new(2, ts_pal, CELLS);
+    ts_a = land_new(1, ts_pal, CELLS, CELLS);
+    ts_b = land_new(1, ts_pal, CELLS, CELLS);
+    ts_c = land_new(2, ts_pal, CELLS, CELLS);
     assert(land_fault(ts_a) == "", "it can be played on: {land_fault(ts_a)}");
     ts_same = 0; ts_other = 0; ts_n = 0; ts_sea = 0; ts_high = 0.0;
     for ts_r in 0..16 { for ts_q in 0..16 {
@@ -72,7 +73,8 @@ fn test_a_seed_is_one_world_and_two_seeds_are_two() {
     } }
     assert(ts_same == ts_n, "the same seed is the same land: {ts_same} of {ts_n}");
     assert(ts_other > ts_n / 2, "another seed is another: {ts_other} of {ts_n}");
-    assert(ts_sea > ts_n / 10 && ts_sea < ts_n * 6 / 10, "it has an ocean and land: {ts_sea} of {ts_n} sea");
+    // How much is `examples/world.json`'s to say; that there is both is the test.
+    assert(ts_sea > ts_n / 20 && ts_sea < ts_n * 6 / 10, "it has an ocean and land: {ts_sea} of {ts_n} sea");
     assert(ts_high > 100.0, "and mountains: {ts_high:4.1} m");
 }
 
@@ -80,7 +82,7 @@ fn test_a_seed_is_one_world_and_two_seeds_are_two() {
 fn test_opening_a_world_lands_on_dry_ground_ready_to_ride() {
     to_pal = load_palette(PALETTE);
     for to_seed in [4] {
-        to_w = land_new(to_seed, to_pal, CELLS);
+        to_w = land_new(to_seed, to_pal, CELLS, CELLS);
         to_s = editor_state_new(PALETTE);
         to_p = play_state_new();
         assert(land_open(to_w, to_s, to_p) == "", "world {to_seed} opens");
@@ -88,6 +90,8 @@ fn test_opening_a_world_lands_on_dry_ground_ready_to_ride() {
         assert(play_mode(to_p) && to_p.rider.on && vehicle_present(to_v), "playing, in the seat");
         to_k = lookup_painted(to_s.pw, to_v.q, to_v.r) as integer;
         assert(to_k > 1, "on dry ground: kind {to_k}");
+        ride(to_s, to_p, 900, false, false);
+        assert(!scramble_gone(to_p.wave.scramble), "looking round for 15 s does not leave the planet");
         to_x = to_p.rider.x; to_y = to_p.rider.y;
         ride(to_s, to_p, 180, true, false);
         to_d = sqrt((to_p.rider.x - to_x) * (to_p.rider.x - to_x) + (to_p.rider.y - to_y) * (to_p.rider.y - to_y))?;
@@ -100,7 +104,7 @@ fn test_opening_a_world_lands_on_dry_ground_ready_to_ride() {
 #test
 fn test_the_patch_is_the_same_land_whichever_way_you_came() {
     tp_pal = load_palette(PALETTE);
-    tp_w = land_new(3, tp_pal, CELLS);
+    tp_w = land_new(3, tp_pal, CELLS, CELLS);
     tp_s = editor_state_new(PALETTE);
     tp_p = play_state_new();
     assert(land_open(tp_w, tp_s, tp_p) == "", "opens");
@@ -187,7 +191,7 @@ fn test_the_drawn_vehicle_faces_where_it_goes() {
 #test
 fn test_the_far_land_faces_up() {
     tf_pal = load_palette(PALETTE);
-    tf_w = land_new(1, tf_pal, CELLS);
+    tf_w = land_new(1, tf_pal, CELLS, CELLS);
     tf_v = far_bake(tf_w, land_start(tf_w), len(tf_pal), 12);
     tf_up = 0; tf_down = 0; tf_kinds = 0;
     for tf_k in tf_v {

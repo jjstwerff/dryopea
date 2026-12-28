@@ -32,8 +32,9 @@ Four maps ship in [`../maps/`](../maps/README.md); `SCRIPT=` opens any
 `.keys` file in `tests/scripts/` or `tests/gl/` as a starting position.
 **Escape** closes the window.
 
-**`WORLD=<any whole number>`** makes a land of hills, mountains, rivers and sea
-and puts you in the seat.  **W/S** drive forward and back, **A/D** turn, **Shift**
+**`WORLD=<any whole number>`** makes a world of continents with mountains, valleys,
+rivers and sea, and puts you in the seat; the terminal says which continent you landed on.
+Their places, sizes and heights are in [`../examples/world.json`](../examples/world.json).  **W/S** drive forward and back, **A/D** turn, **Shift**
 boosts over a step too high to drive.  ⚠ The first start after a code change
 compiles for a minute or two with nothing on screen.  ⚠ What you build stays
 while the game runs, however far you ride; it is not there when you open the world

@@ -309,6 +309,7 @@ fn main() {
         world_made = land_new(seed, palette);
         world_no   = land_open(world_made, s, srun.play);
         if world_no != "" { println("dryopea: {world_no}"); return; }
+        println("dryopea: landed in {land_name(world_made, srun.play.wave.player.q, srun.play.wave.player.r)}");
         world = world_made;
         map_label = "world {seed}";
     }
@@ -438,6 +439,7 @@ fn main() {
         pre_cursor  = s.history.cursor;
         pre_dirty   = s.dirty;
         pre_ticks   = ps.ticks;
+        pre_gone    = scramble_gone(ps.wave.scramble);
         // ⚠ The mode is read ONCE, at the top of the frame, and the same
         // answer decides both halves: what WASD means (pan or drive) and
         // whether the frame's seconds reach the game.  Reading it twice
@@ -504,7 +506,7 @@ fn main() {
             // ⚠⚠ **THE ENDING IS THE LAUNCH, and it is the only one**
             // (`@X293`, `plans/28`): *the base never ends itself; it is
             // always the player's decision to stop.*
-            if scramble_gone(ps.wave.scramble) {
+            if scramble_gone(ps.wave.scramble) && !pre_gone {
                 println("dryopea: launched at t{ps.ticks} — carrying "
                         + "{wallet_left(ps.wave.wallet):8.1} points");
             }
@@ -514,7 +516,7 @@ fn main() {
             // the core.  ⚠⚠ It said *the base has fallen* until
             // 2026-08-28 — the stepstone's framing asserted as fact,
             // which `@X292` is about.
-            else if wallet_broke(ps.wave.wallet) {
+            else if wallet_broke(ps.wave.wallet) && !scramble_gone(ps.wave.scramble) {
                 println("dryopea: the wallet is empty at t{ps.ticks} — "
                         + "nothing left to spend; drive into the core to leave");
             }
@@ -525,7 +527,7 @@ fn main() {
         if world != null && play_mode(ps) {
             land_follow(world, s, ps);
             land_view_sync(win, lv, world, watch, gg, eg, ps, s, palette);
-            land_view_draw(win, lv, gg, eg, ps, VIEW_W, VIEW_H);
+            land_view_draw(win, lv, world, gg, eg, ps, VIEW_W, VIEW_H);
             win.swap();
             cur_tex = null;
             s.render_needed = true;

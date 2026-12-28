@@ -59,6 +59,7 @@ uniform vec3 uEye;
 uniform vec3 uSky;
 uniform vec3 uHole;
 uniform float uHaze;
+uniform float uWild;
 out vec4 FragColor;
 float spot(vec2 p) {{ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }}
 float patches(vec2 p) {{
@@ -75,23 +76,44 @@ void main() {{
     // with distance, where it would only shimmer.
     vec2 g = mod(vPos.xy, 4096.0);
     float m = 0.6 * patches(g * 0.45) + 0.4 * patches(g * 2.1) - 0.5;
-    vec3 ground = uColor * (1.0 + 0.38 * m * exp(-d * 5.0));
+    // Land nobody built: rock where it is steep, bare stone and then snow
+    // where it is high.  The lines wander, or they would run level.
+    vec3 base = uColor;
+    if (uWild > 0.5) {{
+        float up = normalize(vNormal).z;
+        float high = vPos.z + 26.0 * (patches(g * 0.045) - 0.5) + 8.0 * m;
+        vec3 stone = mix(vec3(0.44, 0.42, 0.40), vec3(0.56, 0.55, 0.54), patches(g * 0.9));
+        base = mix(base, stone, max(1.0 - smoothstep(0.62, 0.80, up), 0.85 * smoothstep(170.0, 205.0, high)));
+        base = mix(base, vec3(0.93, 0.95, 0.98), smoothstep(222.0, 240.0, high) * smoothstep(0.50, 0.70, up));
+    }}
+    vec3 ground = base * (1.0 + 0.38 * m * exp(-d * 5.0));
     FragColor = vec4(mix(ground * (0.5 + 0.55 * sun), uSky, 1.0 - exp(-d * d)), 1.0);
 }}
 `;
+
+// The far land round a hex, as far as it has been sampled.  Its rows are read
+// from the seed one at a time: all of them at once is most of a second.
+pub struct FarLand {
+    mid:   Hex,
+    rings: integer,
+    rows:  integer,                 // sampled so far
+    at:    vector<Vec3>,
+    kind:  vector<integer>,
+}
 
 pub struct LandView {
     program: Shader?,
     sets:  vector<GroupMeshes>,     // the far land, one set per palette kind
     mid:   Hex,                     // where the far land was built round
     built: boolean,
+    next:  FarLand,                 // the far land being sampled, a row a frame
     baked: Vec3,                    // where the vehicle's mesh stands
     near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
 }
 
 pub fn land_view_new(win: Window, kinds: integer) -> LandView {
     lvn = LandView { program: win.shader(LAND_VERT, LAND_FRAG), sets: [], mid: Hex { q: 0, r: 0 },
-                     built: false, baked: vec3(0.0, 0.0, 0.0), near: [] };
+                     built: false, next: far_new(Hex { q: 0, r: 0 }, 0), baked: vec3(0.0, 0.0, 0.0), near: [] };
     for _ in 0..kinds { lvn.sets += [group_meshes(GROUND_GL_STRIDE, GL_MODE_TRIANGLES)]; }
     lvn
 }
@@ -106,22 +128,37 @@ fn far_tri(out: vector<single>, a: const Vec3, b: const Vec3, c: const Vec3) {
     }
 }
 
-// The far land round `mid`, as triangles per palette kind.  Rows are FAR_STEP
-// apart and FAR_STEP is even, so the samples lie on a square grid.
+fn far_new(mid: const Hex, rings: integer) -> FarLand {
+    FarLand { mid: Hex { q: mid.q, r: mid.r }, rings: rings, rows: 0, at: [], kind: [] }
+}
+
+fn far_done(f: const FarLand) -> boolean { f.rows == 2 * f.rings + 1 }
+
+// Sample its next row.  Rows are FAR_STEP apart and FAR_STEP is even, so the
+// samples lie on a square grid.
+fn far_row(f: FarLand, w: Land) {
+    for fr_q in 0..2 * f.rings + 1 {
+        fr_h = Hex { q: f.mid.q + (fr_q - f.rings) * FAR_STEP, r: f.mid.r + (f.rows - f.rings) * FAR_STEP };
+        fr_a = land_at(w, fr_h.q, fr_h.r);
+        f.at   += [lat_to_world(fr_h, if fr_a.1 == 0 { -3.0 } else { fr_a.0 - FAR_SINK })];
+        f.kind += [fr_a.1];
+    }
+    f.rows += 1;
+}
+
+// The far land round `mid`, as triangles per palette kind.
 pub fn far_bake(w: Land, mid: const Hex, kinds: integer, rings: integer = FAR_RINGS) -> vector<vector<single>> {
+    fb_f = far_new(mid, rings);
+    for _ in 0..2 * rings + 1 { far_row(fb_f, w); }
+    far_mesh(fb_f, kinds)
+}
+
+fn far_mesh(f: const FarLand, kinds: integer) -> vector<vector<single>> {
     fb_out: vector<vector<single>> = [];
     for _ in 0..kinds { fb_out += [[] as vector<single>]; }
-    fb_side = 2 * rings + 1;
-    fb_p: vector<Vec3> = [];
-    fb_k: vector<integer> = [];
-    for fb_r in 0..fb_side {
-        for fb_q in 0..fb_side {
-            fb_h = Hex { q: mid.q + (fb_q - rings) * FAR_STEP, r: mid.r + (fb_r - rings) * FAR_STEP };
-            fb_a = land_at(w, fb_h.q, fb_h.r);
-            fb_p += [lat_to_world(fb_h, if fb_a.1 == 0 { -3.0 } else { fb_a.0 - FAR_SINK })];
-            fb_k += [fb_a.1];
-        }
-    }
+    fb_side = 2 * f.rings + 1;
+    fb_p = &f.at;
+    fb_k = &f.kind;
     for fb_r2 in 0..fb_side - 1 {
         for fb_q2 in 0..fb_side - 1 {
             fb_i = fb_r2 * fb_side + fb_q2;
@@ -182,32 +219,50 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
     for lvs_x in lvs_gone { ground_gl_clear_chunk(win, gg, lvs_x); lv.near[lvs_x] = null; }
 
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
-    if lv.built && lat_distance(lvs_at, lv.mid) < FAR_MOVE { return; }
-    lvs_b = far_bake(w, lvs_at, len(lv.sets));
+    if lv.next.rings == 0 {
+        if lv.built && lat_distance(lvs_at, lv.mid) < FAR_MOVE { return; }
+        lv.next = far_new(lvs_at, FAR_RINGS);
+    }
+    // The first time there is nothing to look at meanwhile, so all of it.
+    for _ in 0..if lv.built { 1 } else { 2 * FAR_RINGS + 1 } { far_row(lv.next, w); }
+    if !far_done(lv.next) { return; }
+    lvs_b = far_mesh(lv.next, len(lv.sets));
     for lvs_s in 0..len(lv.sets) {
         lvs_g = &lv.sets[lvs_s];
         if lvs_g == null { continue; }
         lvs_g.upsert(win, 0, lvs_b[lvs_s]?, 0.0f, 0.0f, 0.0f, 0.0f);
     }
-    lv.mid = lvs_at;
+    lv.mid = Hex { q: lv.next.mid.q, r: lv.next.mid.r };
+    lv.next = far_new(lvs_at, 0);
     lv.built = true;
 }
 
+// What wild ground looks like from the seat.  The palette's colours tell the
+// kinds apart on the editor's flat map: its hill is brown, its grass a signal.
+fn land_colour(w: const Land, kind: integer) -> (float, float, float) {
+    if kind == w.kinds[6] { return (0.40, 0.47, 0.26); }
+    if kind == w.kinds[7] { return (0.78, 0.71, 0.52); }
+    if kind == w.kinds[1] { return (0.33, 0.50, 0.24); }
+    ground_gl_colour(kind)
+}
+
 fn land_view_sheet(lv: LandView, win: Window, sets: vector<GroupMeshes>, shader: Shader,
-                   hx: float, hy: float, hole: float) {
+                   w: const Land, hx: float, hy: float, hole: float) {
     for lvh_i in 0..len(sets) {
         lvh_s = &sets[lvh_i];
         if lvh_s == null { continue; }
         if lvh_s.count() == 0 { continue; }
-        lvh_c = ground_gl_colour(lvh_i);
+        lvh_w = w.wild.contains(lvh_i);
+        lvh_c = if lvh_w { land_colour(w, lvh_i) } else { ground_gl_colour(lvh_i) };
         shader.set_vec3("uColor", lvh_c.0, lvh_c.1, lvh_c.2);
+        shader.set_float("uWild", if lvh_w { 1.0 } else { 0.0 });
         // The sea is not cut away: the patch paints none of it.
         shader.set_vec3("uHole", hx, hy, if lvh_i == 0 { 0.0 } else { hole });
         lvh_s.draw_all(win, shader);
     }
 }
 
-pub fn land_view_draw(win: Window, lv: LandView, gg: GroundGl, eg: EntityGl, ps: const PlayState,
+pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg: EntityGl, ps: const PlayState,
                       width: integer, height: integer) {
     win.clear(LAND_SKY);
     if lv.program == null { return; }
@@ -221,10 +276,10 @@ pub fn land_view_draw(win: Window, lv: LandView, gg: GroundGl, eg: EntityGl, ps:
     lvd_sh.set_vec3("uEye", lvd_eye.x, lvd_eye.y, lvd_eye.z);
     lvd_sh.set_vec3("uSky", (((LAND_SKY >> 16) & 255) as float / 255.0)?, (((LAND_SKY >> 8) & 255) as float / 255.0)?, ((LAND_SKY & 255) as float / 255.0)?);
     lvd_sh.set_float("uHaze", LAND_HAZE);
-    land_view_sheet(lv, win, gg.sets, lvd_sh, 0.0, 0.0, 0.0);
+    land_view_sheet(lv, win, gg.sets, lvd_sh, w, 0.0, 0.0, 0.0);
     // The patch reaches its full radius only along the lattice's axes; this
     // is what it reaches everywhere.
-    land_view_sheet(lv, win, lv.sets, lvd_sh, ps.rider.x, ps.rider.y,
+    land_view_sheet(lv, win, lv.sets, lvd_sh, w, ps.rider.x, ps.rider.y,
                     (LAND_REACH as float) * HEX_FLAT_TO_FLAT * 0.866 - 2.0);
     entity_gl_draw(win, eg, lvd_vp, mat4_mul(lvd_vp, ride_matrix(ps.rider, lv.baked)));
 }

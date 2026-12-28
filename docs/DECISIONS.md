@@ -470,6 +470,7 @@ block in [`DESIGN_HISTORY.md`](DESIGN_HISTORY.md) §§ 4-5.
 | `@X383` | **A world has continents, each with a configuration of its own, and players choose from orbit where to land.**  Owner, 2026-12-28.  A library routine makes them; the program configures it by call-backs.  An Antarctica and a Greenland are kinds of continent | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents, and the choice from orbit |
 | `@X384` | **Continents are not always apart: two may join by land.**  Owner, 2026-12-28 (India is another continent than Asia; Europe is quite different from Africa).  A border has settings of its own: how much of it is land, how hard the two pushed, over what width one becomes the other.  Without a join there is sea | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
 | `@X385` | **What dryopea ships is decided right before it ships, not now.**  Owner, 2026-12-28, asked which continents the game should have.  Build the means; the continents in plans and probes are examples | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
+| `@X386` | **The goal for now is a working world to drive around in, made with the latest algorithms.**  Owner, 2026-12-28.  What stands between a player and driving comes before anything else in the plan | [`plans/35`](../plans/35-the-alpine-world/README.md) § In the game |
 
 ---
 
@@ -598,6 +599,7 @@ number, and re-measure before optimising.**
 | `@M113` | **Forty worlds: sea 16 to 55 percent, highest peak 2603 to 4654 m, and the smallest largest range over 1500 m is 567 km².**  Water runs down from every land cell | `probe/w0/unequal.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@M114` | **A world of four continents, 220 by 150 cells, takes about a second to make, compiled.**  Finding where water runs on 80 by 80 cells went from 10.4 s to 0.27 s interpreted, with the same answers | `hex_terrain` 0.1.11, [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents, and the choice from orbit |
 | `@M115` | **A border between two joined continents is no cliff.**  Four worlds of Europe, Asia, Africa and India: neighbouring high cells differ 314 to 338 m on average over a border and 311 to 362 m inside a continent.  Without blending the wear of streams, a border beside slowly worn land was twice as steep as the land | `hex_terrain` 0.1.11, [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
+| `@M116` | **The new world can be driven.**  Six seeds, a minute in each of eight directions: stopped in 3 to 7 of 100 frames, against 11 in the old world of seed 1.  A river is stored from spring to sea, so a tile of land took 1.9 s to make on the large map; with only the stretch near it, 15 ms | [`plans/35`](../plans/35-the-alpine-world/README.md) § In the game |
 
 ---
 

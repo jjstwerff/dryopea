@@ -120,7 +120,10 @@ hex_body = ">=0.3"
 
 # Plan 35 W2 — the seeded land: hydrology, relief, rivers and the height of
 # any point.  crawler's terrain, extracted; dryopea adds which biome wins.
-hex_terrain = ">=0.1.9"
+#
+# ⚠ From `lib/` until 0.1.11 is in the registry: loft-libs-world#90, copied
+# unchanged.  Then `rm -r lib/hex_terrain` and make this line `">=0.1.11"`.
+hex_terrain = { path = "lib/hex_terrain", version = ">=0.1.11" }  # loft develop: was ">=0.1.9"
 hex_ground = "^0.1.8"
 
 # Plan 35 L4 — riding: a body among walls, sliding, stepping up and easing

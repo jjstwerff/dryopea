@@ -591,5 +591,7 @@ The ground is drawn as slopes where the vehicle can drive.  Steeper land is a st
 of hexes, not cliffs yet.  The land is held as `hex_ground` tiles made ahead of the
 vehicle, so riding does not hitch and what is built stays; `hex_walk` moves the
 vehicle, which has a width.  A world is not read back when it is opened again.
+Since 2026-12-28 `hex_terrain::terrain_world` makes the world: joined continents from
+`examples/world.json`, mountains cut by streams, green, rock and snow (`@X386`).
 
 Gates **1882 green / 157 files**, **79 scripts / 1395 measurements**.

@@ -27,7 +27,7 @@ fn u(n: integer) -> u8 { n as u8? ?? 0 }
 #test
 fn test_the_tiles_are_the_land_and_what_was_built_stays() {
     tl_pal = load_palette(PALETTE);
-    tl_w  = land_new(3, tl_pal, CELLS);
+    tl_w  = land_new(3, tl_pal, CELLS, CELLS);
     tl_pw = painted_empty();
     tl_at = land_start(tl_w);
     assert(land_lay(tl_w, tl_pw, tl_at) >= 4, "what the game is played on is made at once");

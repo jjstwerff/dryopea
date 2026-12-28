@@ -44,6 +44,8 @@ Severity tiers:
 
 ## Open
 
+## Fixed
+
 ### @D010 — the mountains are twice as high as the Ortler: ridge detail swamps the coarse heights
 
 **Found** 2026-12-28, plan 35 W0h, sampling the land under the great trees.
@@ -57,13 +59,9 @@ Two thirds of the excess is the fifth it adds for each steep neighbour (in the m
 six are steep); the rest is a rise made for some 100 m of relief a cell.  A flat quarter of the
 detail, proposed first, still leaves three times too much.
 
-**Fix, not applied:** in `land_new`, `tp_nb_boost` 0; in `land_types`, `tt_rise` 8 for hills and
-44 for mountains.  Highest on four seeds: 3979 m; nine in ten slopes along the trees under 28°,
-from 75°.  It changes every seeded world, and leaves domes until valleys are cut: `plans/35`
-§ The land is made by water and ice.  `tests/35_w5_the_ride.loft` asks only that a mountain
-passes 100 m, which is why nothing saw it.
-
-## Fixed
+**FIXED** 2026-12-28, `plans/35` A2: `terrain_world` makes the world, with that library's own
+numbers (no share for steep neighbours, a rise of 8 for hills and 44 for mountains).
+`tests/35_w5_the_ride.loft` asks only that a mountain passes 100 m, which is why nothing saw it.
 
 ### @D009 — a mob's NEGATIVE `slip` round-trips as zero: the authoring door clamps the one duration that may be signed
 
