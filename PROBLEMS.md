@@ -53,16 +53,15 @@ The coarse cells are right (highest 3897 m on seed 1; the Ortler is 3905).  `lan
 `hex_terrain`'s ridge detail, scaled by a cell's drop to its neighbours, up to 1.8 times.  Cells
 1500 m apart drop far more than that library's defaults expect.
 
-| Share of the detail | Highest, seeds 1-4 | Slope along the trees: median, nine in ten under |
-|---|---|---|
-| 1 (today) | 8488 m | 15°, 75° |
-| 0.5 | 5374 m | 10°, 62° |
-| **0.25** | **3817 m** | **8°, 46°** |
-| 0.12 | 3129 m | 7°, 33° |
+Two thirds of the excess is the fifth it adds for each steep neighbour (in the mountains 4.6 of
+six are steep); the rest is a rise made for some 100 m of relief a cell.  A flat quarter of the
+detail, proposed first, still leaves three times too much.
 
-**Fix, not applied:** in `land_new`, `tp_nb_base` and `tp_nb_boost` times 0.25.  It changes every
-seeded world.  `tests/35_w5_the_ride.loft` asks only that a mountain passes 100 m, which is why
-nothing saw it; the fix should assert the highest point against the Ortler's.
+**Fix, not applied:** in `land_new`, `tp_nb_boost` 0; in `land_types`, `tt_rise` 8 for hills and
+44 for mountains.  Highest on four seeds: 3979 m; nine in ten slopes along the trees under 28°,
+from 75°.  It changes every seeded world, and leaves domes until valleys are cut: `plans/35`
+§ The land is made by water and ice.  `tests/35_w5_the_ride.loft` asks only that a mountain
+passes 100 m, which is why nothing saw it.
 
 ## Fixed
 

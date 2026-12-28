@@ -162,6 +162,105 @@ gully, a ledge or a ramp — and "is there one" is a flood fill, not an opinion.
 centre and blended across the triangle, like the height, so the two sides of a
 border compute the same faces (`@X320`).
 
+## The land is made by water and ice, not by noise  `@X379`
+
+The owner, 2026-12-28: the mountains are too high because too many mountain tiles add up;
+compare with the original Ortler map.  Streams must make valleys that have terrain of their
+own.  And the real Alps are mostly not random: ice-age glaciers made the big valleys.
+Compared with crawler's 80 x 80 cells of the real map (`@M110`):
+
+**1. Too high: detail that adds up.**  The number of high cells and their heights are right.
+The ridge detail laid over them is not.  It takes a cell's steepest drop, adds a fifth for
+each steep neighbour, and only ever adds height:
+
+| Height over what the cells say (m), in mountains | half under | nine in ten under | 99 in 100 under | Highest point, four seeds |
+|---|---|---|---|---|
+| The real map | 0 | 174 | 330 | 3932 |
+| The game | 559 to 763 | 2156 to 2729 | 3381 to 4607 | 5968 to 8458 |
+| Neighbours no longer add | 211 to 294 | 781 to 957 | 1226 to 1588 | 3480 to 4764 |
+| And a fifth of the rise: **proposed** | 45 to 61 | 155 to 193 | 247 to 321 | 3004 to 3979 |
+
+crawler met the same fault on this map (its `gap-analysis.md`, F3) and switched the detail off.
+
+![30 km each.  Left: the real map.  Middle: the game.  Right: the detail put right, which leaves a dome](../../probe/w0/ortler.png)
+
+**2. That leaves domes, because the valleys are missing.**  Of the cells over 1500 m:
+
+| | Valleys | Ridges | Drop to the steepest neighbour: median, 99 in 100 under |
+|---|---|---|---|
+| The real map | 21 % | 28 % | 572, 1038 m |
+| The game | 2 % | 9 % | 477, 1238 m |
+| Streams cut the land, world as large as now | 10 % | 29 % | 630, 1354 m |
+| The same, 120 km wide | 13 % | 26 % | 517, 1151 m |
+
+Land is lifted where the seed says, water runs off it, and streams wear it down by how much
+they carry (`streams.py`).  Valleys then branch and join.  A second noise gave ridges, but
+steps too steep.
+
+**3. The world is too small.**  It is 60 km wide, as the real map is; but that is mountain all
+over, and ours also holds a sea, a lowland and the whole height range.  **120 km is proposed.**
+
+**4. Ice made the great valleys, and its mark is inside the cell.**  Height over the valley
+floor, going sideways from its line, on the real map's finer mesh:
+
+| | 0-700 m | to 1400 | to 2100 | to 2800 | to 4200 |
+|---|---|---|---|---|---|
+| Great valleys (over 100 cells drain through) | 51 | 207 | 539 | 734 | 1102 |
+| Small valleys (4 to 20 cells) | 132 | 289 | 505 | 539 | 515 |
+
+A great valley is a trough: a floor some 2 km wide and nearly level, then a wall.  A small one
+is a notch.  Also ice's: a side valley drops 336 m at its mouth, against 225 m where only streams
+cut.  Ice added to the coarse map (`ice.py`) brought 267 m and valleys 2.1 cells wide (real:
+1.8), but laid their floors at sea level, so over all marks it was no better: 0.19 off against
+0.20.  So the coarse map takes streams, and only **counts** the ice that passed.  That number
+shapes the valley between the cells: flat floor and steep wall where much passed, a notch where
+none did, a step with a waterfall where a side valley hangs, a lake where the floor was dug deep.
+
+![80 x 80 cells each.  Left: the real map.  Middle: streams.  Right: streams, then ice.  Colours are dealt from the real map's own table](../../probe/w0/ice.png)
+
+**5. The land once stood higher than its mountains do now**  (`@X380`).  The owner, 2026-12-28:
+tectonics raised whole landscapes, and water and ice cut into them; we work back from what is
+left, so the highest point there ever was is above today's peaks.  Two measurements, `uplift.py`
+(`@M111`):
+
+- **The real map, filled again.**  A surface laid over crests 3 to 6 km apart averages 2630 to
+  2860 m, against 1995 m today: 24 to 30 % is gone.  This is a floor: the crests wore down too.
+- **Forwards.**  Lift a whole landscape evenly but for a broad swell, let streams cut, and give it
+  no heights.  With the lift set so that the average is right, 27 % wears away, the land was raised
+  to 3919 m where 3179 m is now the highest, and the very highest peak lost 563 m.
+
+So today's peaks must not be the ceiling of the lift.  ⚠ But forwards alone does not give the
+Ortler yet: at the right average its peaks are 750 m too low and its valleys 300 m too high.
+Rock that wears unevenly, and crests that rise as the valleys beside them are emptied, are the
+likely causes; neither was tried.  Until then **lift and wear decide the shape, and the Ortler's
+curve deals the heights last, by rank**.  That keeps every slope's direction, so water still runs down.
+
+**6. Terrain goes by place, not by height alone.**  The real map, at one height:
+
+| 2500 to 2970 m | ice | stone | meadow | | under 1000 m | water | fields | wood |
+|---|---|---|---|---|---|---|---|---|
+| valley | 16 % | 59 % | 20 % | | valley | 21 % | 11 % | 59 % |
+| slope | 7 % | 83 % | 10 % | | slope | 7 % | 32 % | 56 % |
+| ridge | 3 % | 90 % | 6 % | | ridge | 8 % | 17 % | 58 % |
+
+The game goes by height, and differs most in two bands: from 2150 to 2500 m it has 13 to 19 %
+stone where the real map has 41 %, and over 2970 m three quarters ice where it is half.
+
+**So the seed only says where land lifts and how rough it is; the rest follows**: lift, streams,
+how much ice passed, heights dealt by rank, valley shapes, terrain by height and place, then trees, places and roads.
+Water and ice go into `hex_terrain`; the Ortler's curve and the table of terrain stay dryopea's.
+
+| Phase | Gate |
+|---|---|
+| **A1** — the detail put right (`@D010`) | on seeds 1 to 6 nothing over 4100 m, and 99 in 100 points of mountain within 330 m of what the cells say |
+| **A2** — streams cut the coarse map, 120 km | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea |
+| **A3** — terrain by height and place | each band's shares within 10 points of the real map's |
+| **A4** — troughs, notches, hanging valleys, lakes | the cross-section table above, measured on our land |
+
+⚠ Not shown: a 120 km world takes four times as many cells to make at the start.  Under half
+of the real map's cells have a named terrain, and few are high valleys (56 in the table above).
+Coast and lowland have no real map here; Wales is crawler's candidate.
+
 ## The great trees  `@X366`
 
 The land is the Alps; the trees are what makes it not Earth.  The design exists:
@@ -197,9 +296,9 @@ has gone unsupported, the harder it is pulled down; where it meets the land it i
 climbs again.  The old middle climbs less than the ends.  Two numbers set it: how long an arch
 is on level land, and how high.  Humps up to 3 m the stem lies sunk in.
 
-Over 4223 trees on four worlds, arches 8 trunk widths long (`@M109`): 83 % of the ends are
-off the ground, and 41 % of the stem has 4 m or more under it, enough for a road.  Roads laid
-with no eye for trees meet one 143 times.  38 pass under as they lie; the others find an
+Over 4223 trees on four worlds, arches 8 trunk widths long (`@M109`): 84 % of the ends are
+off the ground, and 37 % of the stem has 4 m or more under it, enough for a road.  Roads laid
+with no eye for trees meet one 143 times.  30 pass under as they lie; the others find an
 opening, or the tree's end, 16 m along it as a rule, 40 m in nine of ten and 184 m at most.
 
 - **So the order is land, trees, roads.**  A road moves to the nearest opening or goes round
@@ -213,8 +312,8 @@ opening, or the tree's end, 16 m along it as a rule, 40 m in nine of ten and 184
   The flood fill of W3t still decides.
 
 ⚠ Assumed: an arch 8 widths long and about half a width high.  Lengths of 5 and 12 change
-little: 46 and 36 % of the stem.  ⚠ These counts are for mountains with a quarter of today's
-ridge detail; the game's own land is far too steep (`@D010` in [`PROBLEMS.md`](../../PROBLEMS.md)).
+little: 44 and 32 % of the stem.  ⚠ These counts are for mountains with the ridge detail put
+right; the game's own land is far too steep (`@D010` in [`PROBLEMS.md`](../../PROBLEMS.md)).
 On it 45 % stands clear and 47 of 143 roads pass.
 
 Insects, sap, hearts, acid pools and the coast's floating trees are not in this plan.

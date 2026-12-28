@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
 // Probe W0h (plans/35): how high the land lies at each point asked for, in metres of map.
-// usage: loft heights.loft <seed> <file of "x y" lines> <out> [share of the ridge detail, 1 = the game's]
+// usage: loft heights.loft <seed> <file of "x y" lines> <out> [what a steep neighbour adds] [the rise, a share]  (the game's: 1 1)
 #cwd
 use hex_terrain;
 use coarse::*;
@@ -10,17 +10,16 @@ use coarse::*;
 fn main(args: vector<text>) {
   seed = args[0] as integer ?? 1;
   p = hex_terrain::terrain_params(seed, TILE);
-  share = args[3] as float ?? 1.0;
-  p.tp_nb_base *= share;
-  p.tp_nb_boost *= share;
+  p.tp_nb_boost *= args[3] as float ?? 1.0;
+  rise = args[4] as float ?? 1.0;
   t = make(p, seed);
   hex_terrain::terrain_hydrology(t, p, LAKE);
   types = [
     hex_terrain::TerrainType { tt_key: "sea", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
     hex_terrain::TerrainType { tt_key: "lake", tt_rise: 0.0, tt_steep: 1.0, tt_wet: true },
     hex_terrain::TerrainType { tt_key: "plain", tt_rise: 6.0, tt_steep: 2.5, tt_wet: false },
-    hex_terrain::TerrainType { tt_key: "hill", tt_rise: 40.0, tt_steep: 14.0, tt_wet: false },
-    hex_terrain::TerrainType { tt_key: "mountain", tt_rise: 220.0, tt_steep: 60.0, tt_wet: false }
+    hex_terrain::TerrainType { tt_key: "hill", tt_rise: 40.0 * rise, tt_steep: 14.0, tt_wet: false },
+    hex_terrain::TerrainType { tt_key: "mountain", tt_rise: 220.0 * rise, tt_steep: 60.0, tt_wet: false }
   ];
   hex_terrain::terrain_relief_pass(t, types, p);
   rivers = hex_terrain::terrain_rivers(t, types, p);
