@@ -468,6 +468,7 @@ block in [`DESIGN_HISTORY.md`](DESIGN_HISTORY.md) §§ 4-5.
 | `@X381` | **High peaks are rare and far apart, and the Ortler is not the ceiling.**  Owner, 2026-12-28.  Each world draws its own top (`@X382`), and the lift swells over some 60 km, so a world has one high group, sometimes two | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@X382` | **No two worlds alike, and every one has mountains.**  Owner, 2026-12-28.  Each seed draws its share of sea, its share of mountain, its top (2600 to 4800 m) and the breadth of its ranges | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@X383` | **A world has continents, each with a configuration of its own, and players choose from orbit where to land.**  Owner, 2026-12-28.  A library routine makes them; the program configures it by call-backs.  An Antarctica and a Greenland are kinds of continent | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents, and the choice from orbit |
+| `@X384` | **Continents are not always apart: two may join by land.**  Owner, 2026-12-28 (India is another continent than Asia; Europe is quite different from Africa).  A border has settings of its own: how much of it is land, how hard the two pushed, over what width one becomes the other.  Without a join there is sea | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
 
 ---
 
@@ -595,6 +596,7 @@ number, and re-measure before optimising.**
 | `@M112` | **The highest summits of eleven groups of the Alps run from 2864 to 4806 m, and the nearest higher one is 47 to 177 km away.**  A lift that swells by 30 percent gives block tops of 2581 to 3777 m; the Ortler map has 2503 to 3932 | `probe/w0/peaks.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@M113` | **Forty worlds: sea 16 to 55 percent, highest peak 2603 to 4654 m, and the smallest largest range over 1500 m is 567 km².**  Water runs down from every land cell | `probe/w0/unequal.py`, [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@M114` | **A world of four continents, 220 by 150 cells, takes about a second to make, compiled.**  Finding where water runs on 80 by 80 cells went from 10.4 s to 0.27 s interpreted, with the same answers | `hex_terrain` 0.1.11, [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents, and the choice from orbit |
+| `@M115` | **A border between two joined continents is no cliff.**  Four worlds of Europe, Asia, Africa and India: neighbouring high cells differ 314 to 338 m on average over a border and 311 to 362 m inside a continent.  Without blending the wear of streams, a border beside slowly worn land was twice as steep as the land | `hex_terrain` 0.1.11, [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
 
 ---
 
