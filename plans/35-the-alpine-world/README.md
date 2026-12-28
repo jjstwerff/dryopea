@@ -328,8 +328,11 @@ continent of its own, and Europe is quite different from Africa.  So a border ha
 
 ![Four seeds of one plan: Europe top left, Asia right, India below it, Africa in sand](../../probe/w0/joined.png)
 
-A world of four continents takes one to two seconds to make, compiled (`@M114`, `@M115`).  ⚠ Open: which kinds of continent
-dryopea has, what each asks of a player, and the orbit screen itself (A5).
+A world of four continents takes one to two seconds to make, compiled (`@M114`, `@M115`).
+
+**Which continents dryopea ships, which of them touch and what each asks of a player is decided
+right before shipping, not now** (`@X385`).  Until then every continent here is an example that
+shows the routine works.  The orbit screen is A5.
 
 | Phase | Gate |
 |---|---|

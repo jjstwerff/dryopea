@@ -469,6 +469,7 @@ block in [`DESIGN_HISTORY.md`](DESIGN_HISTORY.md) §§ 4-5.
 | `@X382` | **No two worlds alike, and every one has mountains.**  Owner, 2026-12-28.  Each seed draws its share of sea, its share of mountain, its top (2600 to 4800 m) and the breadth of its ranges | [`plans/35`](../plans/35-the-alpine-world/README.md) § The land is made by water and ice |
 | `@X383` | **A world has continents, each with a configuration of its own, and players choose from orbit where to land.**  Owner, 2026-12-28.  A library routine makes them; the program configures it by call-backs.  An Antarctica and a Greenland are kinds of continent | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents, and the choice from orbit |
 | `@X384` | **Continents are not always apart: two may join by land.**  Owner, 2026-12-28 (India is another continent than Asia; Europe is quite different from Africa).  A border has settings of its own: how much of it is land, how hard the two pushed, over what width one becomes the other.  Without a join there is sea | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
+| `@X385` | **What dryopea ships is decided right before it ships, not now.**  Owner, 2026-12-28, asked which continents the game should have.  Build the means; the continents in plans and probes are examples | [`plans/35`](../plans/35-the-alpine-world/README.md) § Continents that are not apart |
 
 ---
 
