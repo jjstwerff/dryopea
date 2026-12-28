@@ -31,7 +31,7 @@ for s in 1 2 3 4; do loft --native-c heights.loft $s "$tmp/t$s.p" "$tmp/t$s.q" 0
 python3 spans.py read "$tmp"/t[1-4] spans.png
 real=../../../crawler/plans/1-ortler-worldgen-fixture/data     # the real map; without crawler beside this checkout its part is skipped
 if [ -d "$real" ]; then
-  SIDE=80 python3 peaks.py $real & SIDE=80 python3 uplift.py $real & SIDE=80 python3 ice.py $real ice.png & python3 streams.py $real "$tmp"/t[1-4].h & python3 ridges.py $real "$tmp"/t[1-4].h & wait
+  SIDE=80 python3 unequal.py 1 40 & SIDE=80 python3 peaks.py $real & SIDE=80 python3 uplift.py $real & SIDE=80 python3 ice.py $real ice.png & python3 streams.py $real "$tmp"/t[1-4].h & python3 ridges.py $real "$tmp"/t[1-4].h & wait
 fi
 python3 draw.py worlds.png "$tmp/w1" "$tmp/w3"
 python3 draw_borders.py borders.png "$tmp/a" "$tmp/b"

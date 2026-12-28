@@ -250,16 +250,33 @@ summit of eleven groups (`peaks.py`, `@M112`):
 So a 120 km world has room for **one high group, sometimes two**, and lower mountains round it.
 Within the Ortler map itself the tops of 30 km blocks run from 2503 to 3932 m.  Two changes:
 
-- **Each world draws its own top**, from 3300 to 4800 m, and the curve is stretched to it.
+- **Each world draws its own top**, and the curve is stretched to it (range in 7).
 - **The lift swells over some 60 km**, to 30 % less at its lowest.  Block tops then run from 2581
   to 3777 m, and the highest peak of eight worlds from 2910 to 4331 m.  At 45 % the low blocks
   fall to 2312 m, below the real ones.
 
-⚠ The trial applied the swell after the streams, which can tip a level valley floor the wrong
-way; in the game it belongs in the lift, before they run, and that is not measured.  ⚠ Ours has 5
+⚠ That trial applied the swell after the streams, which can tip a level valley floor the wrong
+way; it belongs in the lift, before they run, as in 7.  ⚠ Ours has 5
 summits over 3000 m in a world where the all-mountain Ortler map has 36.
 
-**7. Terrain goes by place, not by height alone.**  The real map, at one height:
+**7. No two worlds alike, and every one has mountains**  (`@X382`).  The owner, 2026-12-28.  Until
+now each seed got exactly 35 % sea, 30 % lowland and 35 % mountain.  Now each draws its share of sea,
+its share of mountain, its top (2600 to 4800 m) and how broad its ranges are (`unequal.py`, 40
+worlds of 120 km, the swell in the lift; `@M113`):
+
+| | Least | Middle | Most |
+|---|---|---|---|
+| Sea | 16 % | 40 % | 55 % |
+| Land over 700 m | 12 % | 28 % | 51 % |
+| Highest peak | 2603 m | 3781 m | 4654 m |
+| Largest range over 1500 m | 567 km² | 1840 km² | 4074 km² |
+
+Mountains are certain because the share and the top are dealt, not hoped for.  From every land
+cell in all 40 water can run down to the sea or off the map; on heights thrown at random 21 % cannot.
+The comparison with the Ortler holds for the high worlds only: those over 3800 m have 14 %
+valleys, those under 3000 m 5 %, as gentler mountains should.
+
+**8. Terrain goes by place, not by height alone.**  The real map, at one height:
 
 | 2500 to 2970 m | ice | stone | meadow | | under 1000 m | water | fields | wood |
 |---|---|---|---|---|---|---|---|---|
@@ -277,7 +294,7 @@ Water and ice go into `hex_terrain`; the Ortler's curve and the table of terrain
 | Phase | Gate |
 |---|---|
 | **A1** — the detail put right (`@D010`) | on seeds 1 to 6, 99 in 100 points of mountain within 330 m of what the cells say.  No fixed ceiling: a world may hold a 4800 m peak |
-| **A2** — streams cut the coarse map, 120 km | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea; over 20 seeds the highest peaks run from under 3100 to over 4500 m |
+| **A2** — streams cut the coarse map, 120 km | valleys over 10 % and ridges 20 to 35 % of the high cells; every stream runs down to the sea; over 40 seeds the ranges in 7 are met, and every world has a range of over 500 km² above 1500 m |
 | **A3** — terrain by height and place | each band's shares within 10 points of the real map's |
 | **A4** — troughs, notches, hanging valleys, lakes | the cross-section table above, measured on our land |
 
