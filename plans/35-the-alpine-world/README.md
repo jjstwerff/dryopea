@@ -487,14 +487,31 @@ are moros' (`lib/hex_editor`, `road_lay`).  You hand it a road height, and the l
 rock left above is a half tunnel or a tunnel, water below is a bridge.
 
 **So a route must not follow the surface.**  With a height of its own (`crossings.py`,
-`@M107`), mines set anywhere steep are joined 55 times in 56, against 9 on open line.  Of
-the triangles 29 to 44 % are then tunnel, at the middle price tried.  Tunnels are
-one or two triangles as a rule, 46 at most, so length needs a limit too.  This replaces
-"mines only where a line can come"; the climbing piece stays, for a line that must climb in
-one place.
+`@M107`), mines set anywhere steep are joined 55 times in 56.  On open line it is 9, or 25
+when the line may climb in loops.  So more than half of these mines cannot do without a tunnel.
 
-**A side then records a height for each line**, beside its place and direction: 22 to 33
-triangles a world hold one line above another.  The 47 types count what crosses, not how
+**But a tunnel is much harder to make, and a detour costs work too**  `@X377`.  The owner,
+2026-12-28: a road without tunnels is favoured where one exists that is not much longer.  So
+a tunnel has a price, in lengths of open road: at 7, a tunnel is dug only when it saves more
+than seven times its own length.  Four worlds, 56 mines (`@M108`):
+
+| Price | Tunnel, triangles | Longest tunnel | Climbed in loops | All line | Farthest mine |
+|---|---|---|---|---|---|
+| 2 | 245 | 39 | 139 | 868 km | 46 km |
+| 5 | 194 | 31 | 181 | 975 km | 48 km |
+| **7** | **175** | **16** | **194** | **1026 km** | **48 km** |
+| 8 | 163 | 12 | 209 | 1073 km | 102 km |
+| 20 | 149 | 12 | 212 | 1130 km | 108 km |
+| 1000 | 148 | 12 | 216 | 1142 km | 108 km |
+
+**7 is the proposal**: against 2 it digs 29 % less for 18 % more line.  At 8 one mine's road
+goes from 44 to 102 km, the much greater distance that is not wanted.  Past 20 nothing changes:
+the tunnels left are the ones with no way round.  The price is the game's to set, for roads
+and railways apart.  ⚠ Assumed: a high bridge costs 6, a river crossing 1, a line already
+there 0.15.  A half tunnel is too fine for this map to see, and is not priced.
+
+**A side then records a height for each line**, beside its place and direction,
+because one line can pass above another.  The 47 types count what crosses, not how
 high, so they stand; height is a number on the piece and not another piece.
 
 #### Bringing them into the libraries
@@ -507,7 +524,7 @@ moros' own 39 tests of them pass there, on both backends.
 |---|---|---|
 | `hex_voxel` (new) | moros' store: several levels to a hex | ready to move; the name was settled in loft-libs-world#13 |
 | `hex_road` (new) | laying, cutting, roofing, spanning; and the water it crosses | to lift, with the four changes below |
-| `hex_terrain` | the coarse route, now with heights and a price for tunnel and bridge | P2r, P2m |
+| `hex_terrain` | the coarse route, now with heights, and the caller's prices for tunnel, bridge and loops | P2r, P2m |
 | moros, lavition | nothing: they use the packages and drop their copies | after release |
 
 Not into `hex_terrain`: laying writes hexes with several levels, and that package holds one
