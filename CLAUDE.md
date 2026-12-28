@@ -607,7 +607,8 @@ docs/           ⚠ **listed once, in § Documentation index below** — a
                 second copy of this listing is the one that drifts, and this
                 one had grown three EXPLORATION.md rows saying three things.
 
-PROBLEMS.md             — dryopea-internal bugs (@D-prefixed; ⚠ NOTHING is open —
+PROBLEMS.md             — dryopea-internal bugs (@D-prefixed; ⚠ `@D010` is open,
+                          the mountains twice too high; before it nothing was —
                           @D002 and @D006 were the last two and BACKLOG C7 and C10
                           closed both on 2026-08-28, and @D007 was found and fixed
                           the same day — a dropped BEACON round-tripped as a WRECK,

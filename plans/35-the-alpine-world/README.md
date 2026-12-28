@@ -184,11 +184,40 @@ how a trunk is laid on the triangles.
 - **A trunk's top is ground**: driven on, and a cramped base site.  It needs a
   `bark` row in the palette.
 
-⚠ **One height per hex is all the simulation has.**  A trunk is therefore solid:
-nothing passes underneath it, and where it bridges a river the water runs under it
-in the drawing only.  Trunks in several layers, walked at each, need the
-multi-level pathing `DESIGN.md` leaves open.  Insects, sap, hearts, acid pools and
-the coast's floating trees are not in this plan.
+### A tree has a height of its own, and it is older than the road  `@X378`
+
+The owner, 2026-12-28: the trees are mostly older than the roads.  They do not follow the
+hills neatly: they grow above ground where a point close enough holds them, so they span steep
+valleys.  Their ends usually grow up, until gravity pulls them down for want of support.
+
+![Six trees from the side, at true scale: tips that climb, arches, stems that rest on a ridge and hang over the valley](../../probe/w0/spans.png)
+
+**The rule, from the middle to both ends** (`probe/w0/spans.py`): a tip climbs; the longer it
+has gone unsupported, the harder it is pulled down; where it meets the land it is held, and
+climbs again.  The old middle climbs less than the ends.  Two numbers set it: how long an arch
+is on level land, and how high.  Humps up to 3 m the stem lies sunk in.
+
+Over 4223 trees on four worlds, arches 8 trunk widths long (`@M109`): 83 % of the ends are
+off the ground, and 41 % of the stem has 4 m or more under it, enough for a road.  Roads laid
+with no eye for trees meet one 143 times.  38 pass under as they lie; the others find an
+opening, or the tree's end, 16 m along it as a rule, 40 m in nine of ten and 184 m at most.
+
+- **So the order is land, trees, roads.**  A road moves to the nearest opening or goes round
+  the end.  It cuts a tree only where both cost more, at a price like a tunnel's.
+- **A tree is grown whole, once, when the world is made**, as rivers are.  How high it stands
+  at a side depends on where it was last held, which may be two triangles back.  The side then
+  records the height with the place, and tiles stay independent.
+- **It lies in a level of its own** (`hex_voxel`, § Bringing them into the libraries), with the
+  land and whatever drives there underneath.  Until then a trunk is solid in the simulation.
+- **A trunk closes less land than was feared**: with openings under it a ring is seldom shut.
+  The flood fill of W3t still decides.
+
+⚠ Assumed: an arch 8 widths long and about half a width high.  Lengths of 5 and 12 change
+little: 46 and 36 % of the stem.  ⚠ These counts are for mountains with a quarter of today's
+ridge detail; the game's own land is far too steep (`@D010` in [`PROBLEMS.md`](../../PROBLEMS.md)).
+On it 45 % stands clear and 47 of 143 roads pass.
+
+Insects, sap, hearts, acid pools and the coast's floating trees are not in this plan.
 
 ## Invariant gate
 
@@ -222,7 +251,7 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 | **W1** — a ground height per hex, read by `passable` and nowhere else | M | all 78 scenarios and 3 GL fixtures unmoved, plus one new scenario on a hill (`a-hill-and-a-cliff`, `tests/35_w1_the_land.loft`) | **Done** |
 | **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | **In the game**; `tests/35_w5_the_ride.loft` compares two builds of a seed.  The bands and the lake count are not checked |
 | **W3** — the triangle set in the game: `triangles/` read, turned, contested, given height and faces | H | shared sides equal; `D` conserved; flood fill from river to meadow with a 0.4 m climb | Open |
-| **W3t** — the great trees: wooded forms, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
+| **W3t** — the great trees: wooded forms, grown with a height of their own, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
 | **W4** — the ground drawn smooth: shared corner heights, and faces where it is too steep | H | `tests/35_w4_the_smooth_ground.loft`: no cracks, and mesh and simulation agree on height.  No GL fixture: the sun breaks the gate's exact colours | **Done**; stone rushes move to W3 |
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
 | **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | **Done on stepped ground**, ahead of W4: the window is followed in `tests/35_w5_the_ride.loft`, not in a `.keys` file |
@@ -439,10 +468,11 @@ crossings joined, none ending at a line, 14 forks, 2.2° the sharpest bend at a 
 to 20° of turning a triangle (59° when they ran through the middles).
 
 **Rules meet, so they need an order.**  229 of 6670 parts of trees lie over a road, 25 of
-those at a side.  Rank decides: the road is laid first, and a tree that touches it ends
-before it, gives way, or is allowed to lie across as a bridge or a barrier.  Which of the
-three is a field of the rule, and a choice for the owner.  ⚠ The probe prices land by its
+those at a side.  Rank decides which is laid first, and the later one gives way.  ⚠ The probe prices land by its
 biome alone; the game's roads must also keep under the grade the vehicle can drive.
+
+**Settled for trees and roads (`@X378`)**: the trees were there first, so the road passes under
+one, or round its end.
 
 ### What the robots built: mines, factories, roads, railways  `@X375`
 

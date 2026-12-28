@@ -44,11 +44,25 @@ Severity tiers:
 
 ## Open
 
-⚠ **Nothing is open today.**  `@D002` was closed by BACKLOG C7 and
-`@D006` by BACKLOG C10, both on 2026-08-28; `@D009` was found and fixed
-on 2026-08-29 by the first `.keys` scenario with a POI in it; `@D007`
-and `@D008` were
-found and fixed the same day they were found.
+### @D010 — the mountains are twice as high as the Ortler: ridge detail swamps the coarse heights
+
+**Found** 2026-12-28, plan 35 W0h, sampling the land under the great trees.
+**Severity:** medium — the land is playable, but not the Alps it is meant to be.
+
+The coarse cells are right (highest 3897 m on seed 1; the Ortler is 3905).  `land_at` then adds
+`hex_terrain`'s ridge detail, scaled by a cell's drop to its neighbours, up to 1.8 times.  Cells
+1500 m apart drop far more than that library's defaults expect.
+
+| Share of the detail | Highest, seeds 1-4 | Slope along the trees: median, nine in ten under |
+|---|---|---|
+| 1 (today) | 8488 m | 15°, 75° |
+| 0.5 | 5374 m | 10°, 62° |
+| **0.25** | **3817 m** | **8°, 46°** |
+| 0.12 | 3129 m | 7°, 33° |
+
+**Fix, not applied:** in `land_new`, `tp_nb_base` and `tp_nb_boost` times 0.25.  It changes every
+seeded world.  `tests/35_w5_the_ride.loft` asks only that a mountain passes 100 m, which is why
+nothing saw it; the fix should assert the highest point against the Ortler's.
 
 ## Fixed
 
