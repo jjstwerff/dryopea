@@ -111,7 +111,7 @@ fn ride_edges(out: vector<hex_walk::Stretch>, pal: vector<GroundType>, pw: Paint
         re_b = lat_corner_metres(h, re_e.1);
         out += [hex_walk::Stretch {
             sr_ax: re_a.0, sr_ay: -re_a.1, sr_bx: re_b.0, sr_by: -re_b.1, sr_z0: -RIDE_WALL,
-            sr_z1: if under { RIDE_WALL } else { hex_height(pal, pw, hl, re_n.q, re_n.r) },
+            sr_z1: if under || land_stem(pw, re_n.q, re_n.r) { RIDE_WALL } else { hex_height(pal, pw, hl, re_n.q, re_n.r) },
         }];
     }
 }

@@ -1,0 +1,131 @@
+#cwd
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// plans/35 W3t: the great trees, and what they are to whoever drives there (@X397).
+use hex_terrain;
+use land::*;
+use trees::*;
+use trees_view::*;
+use places::*;
+use painted::*;
+use palette::*;
+use height::*;
+use lattice::*;
+use passable::*;
+
+fn stroke(n: integer, x0: float, y0: float, dx: float, dy: float, h: float) -> hex_terrain::TerrainStroke {
+    hex_terrain::TerrainStroke { so_x: [for i in 0..n { x0 + dx * (i as float) }], so_y: [for i2 in 0..n { y0 + dy * (i2 as float) }],
+                                 so_h: [for _ in 0..n { h }], so_stem: -1, so_root: -1, so_a: -1, so_b: -1 }
+}
+
+fn free(n: integer) -> vector<float> { [for _ in 0..n { TREE_NONE }] }
+
+// @X397: on level land a tree is held in places and hangs free between them, its ends climb, its limb
+// starts in its heart, and it rises over a way it crosses.  One that a way would lift off the land is none.
+#test
+fn test_a_tree_has_a_height_of_its_own() {
+    lie = [stroke(60, 0.0, 0.0, TREE_STEP, 0.0, 10.0), stroke(14, 100.0, 0.0, 3.5, 3.5, 10.0)];
+    lie[1]!.so_stem = 0;
+    lie[1]!.so_root = 20;
+    plain = trees_grow(lie, [free(60), free(14)], 1.0);
+    assert(len(plain) == 2, "{len(plain)} strokes of two");
+    s = plain[0]?;
+    held = 0; clear = 0;
+    for i in 0..60 {
+        low = s.z[i]? - s.r[i]?;
+        assert(low > 10.0 - 3.0, "it lies {10.0 - low} m deep at {i}");
+        if low < 10.3 { held += 1; }
+        if low > 12.0 { clear += 1; }
+    }
+    println("held at {held}, clear at {clear} of 60; ends at {s.z[0]? - s.r[0]?:.1} and {s.z[-1]? - s.r[-1]?:.1}");
+    assert(held > 2 && clear > 10, "held at {held} points and clear at {clear}");
+    assert(s.z[0]? - s.r[0]? > 10.5 && s.z[-1]? - s.r[-1]? > 10.5, "an end lies on the ground");
+    assert(abs(plain[1]?.z[0]? - s.z[20]?) < 0.001, "the limb starts off its stem's heart");
+    assert(s.r[30]? > plain[1]?.r[5]? && s.r[30]? > s.r[59]?, "a limb or a tip as thick as the stem");
+
+    must = free(60);
+    for k in 28..33 { must[k] = 16.0; }
+    over = trees_grow(lie, [must, free(14)], 1.0);
+    for k2 in 28..33 { assert(over[0]?.z[k2]? - over[0]?.r[k2]? > 15.0, "over the way at {k2} it hangs at {over[0]?.z[k2]? - over[0]?.r[k2]?}"); }
+    // A short one with a way under its middle touches nothing.
+    none = trees_grow([stroke(8, 0.0, 0.0, TREE_STEP, 0.0, 10.0)], [[for _ in 0..8 { 16.0 }]], 1.0);
+    assert(len(none) == 0, "a tree that hangs in the air");
+}
+
+// @X397: on a world, trees stand clear of water, yards and ways, a hex with a trunk on it is shut to
+// everybody, and one with a trunk high over it is not.
+#test
+fn test_a_trunk_is_in_the_way_and_an_arch_is_not() {
+    pal = load_palette("examples/palette.json");
+    w = land_new(1, pal, 50, 36);
+    land_ways(w);
+    land_trees(w);
+    limbs = 0;
+    for t in w.trees { if t.limb { limbs += 1; } }
+    println("{len(w.trees)} strokes, {limbs} of them limbs");
+    assert(len(w.trees) > 100 && limbs > 30, "{len(w.trees)} strokes and {limbs} limbs");
+
+    // Over a road there is room to ride.
+    crossed = 0;
+    for l in w.ways.roads { for i in 0..len(l.tl_x) {
+        if i % 4 != 0 || (l.tl_on[i]?) == 1 { continue; }
+        low = trees_over(w.trees, l.tl_x[i]? * LAND_SCALE, l.tl_y[i]? * LAND_SCALE);
+        if low == null { continue; }
+        crossed += 1;
+        assert(low > l.tl_z[i]? * LAND_SCALE + 3.0, "a tree hangs {low - l.tl_z[i]? * LAND_SCALE} m over a road");
+    } }
+    assert(crossed > 0, "no road goes under a tree");
+
+    // Round the thickest place of some of them: what the land says and what may pass agree.
+    pw = painted_empty();
+    hl = height_layer_empty();
+    shut = 0; open = 0;
+    for t2 in w.trees {
+        if shut > 200 && open > 50 { break; }
+        if t2#index % 40 != 3 { continue; }
+        n = (len(t2.x) / 2)?;
+        at = lat_from_metres(t2.x[n]?, t2.y[n]?);
+        land_lay(w, pw, at, 6);
+        for r in at.r - 5..=at.r + 5 { for q in at.q - 5..=at.q + 5 {
+            m = lat_to_metres(Hex { q: q, r: r });
+            over = trees_over(w.trees, m.0, m.1);
+            if over == null { assert(!land_stem(pw, q, r), "{q},{r} is shut by no tree"); continue; }
+            if over < level_at(pw, q, r) + 2.0 {
+                assert(land_stem(pw, q, r) && !hex_hoverable(pal, pw, hl, q, r) && !hex_walkable(pal, pw, hl, q, r), "{q},{r} is open through a trunk");
+                shut += 1;
+            } else if over > level_at(pw, q, r) + 3.5 {
+                assert(!land_stem(pw, q, r), "{q},{r} is shut by a tree {over - level_at(pw, q, r)} m over it");
+                open += 1;
+            }
+        } }
+    }
+    println("{crossed} spots of road under a tree; {shut} hexes shut, {open} open under one");
+    assert(shut > 50 && open > 20, "{shut} shut and {open} open");
+}
+
+// @X397: every triangle of the bark is seen from outside, and two strokes that join end in the same ring.
+#test
+fn test_bark_faces_outward_and_joins_without_a_seam() {
+    lie = [stroke(12, 0.0, 0.0, TREE_STEP, 0.0, 10.0), stroke(12, 55.0, 0.0, 4.0, 3.0, 10.0)];
+    lie[0]!.so_b = 1;
+    lie[1]!.so_a = 0;
+    t = trees_grow(lie, [free(12), free(12)], 1.0);
+    a = tree_bake(t[0]!, 10);
+    b = tree_bake(t[1]!, 10);
+    assert(len(a) % 30 == 0 && len(a) > 0, "{len(a)} numbers");
+    wrong = 0;
+    for k in 0..(len(a) / 30)? {
+        o = 30 * k;
+        ux = a[o + 10]? - a[o]?; uy = a[o + 11]? - a[o + 1]?; uz = a[o + 12]? - a[o + 2]?;
+        vx = a[o + 20]? - a[o]?; vy = a[o + 21]? - a[o + 1]?; vz = a[o + 22]? - a[o + 2]?;
+        if (uy * vz - uz * vy) * a[o + 3]? + (uz * vx - ux * vz) * a[o + 4]? + (ux * vy - uy * vx) * a[o + 5]? < 0.0f { wrong += 1; }
+    }
+    assert(wrong == 0, "{wrong} of {len(a) / 30} triangles face inward");
+    // Every corner of the first ring of the second is a corner of the first stroke.
+    for c in 0..10 {
+        best = 1.0e9;
+        for d in 0..(len(a) / 10)? { best = min(best, abs(a[10 * d]? - b[60 * c]?) as float + abs(a[10 * d + 1]? - b[60 * c + 1]?) as float + abs(a[10 * d + 2]? - b[60 * c + 2]?) as float); }
+        assert(best < 0.01, "a slit of {best} m at corner {c}");
+    }
+}

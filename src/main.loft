@@ -312,6 +312,8 @@ fn main() {
         world_made = land_new(seed, palette);
         println("dryopea: laying its roads and railways ...");
         land_ways(world_made);
+        println("dryopea: growing its trees ...");
+        land_trees(world_made);
         world_no   = land_open(world_made, s, srun.play);
         if world_no != "" { println("dryopea: {world_no}"); return; }
         println("dryopea: landed in {land_name(world_made, srun.play.wave.player.q, srun.play.wave.player.r)}");

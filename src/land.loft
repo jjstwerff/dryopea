@@ -46,6 +46,7 @@ use height::*;
 use cliff::*;
 use ground_mesh::*;
 use places::*;
+use trees::*;
 
 pub const LAND_CELL_METRES: float = 1500.0;     // of land, centre to centre
 pub const LAND_METRES_PER_HEX: float = 15.0;
@@ -133,6 +134,8 @@ struct NearWays {
     yards: vector<Place>,
 }
 
+struct NearTrunks { ck: i64, trunks: vector<Trunk> }
+
 pub struct Land {
     pub seed:   integer,
     pub plan:   LandPlan,
@@ -145,6 +148,8 @@ pub struct Land {
     raw:    hash<RawLand[ck]>,
     pub ways: Ways,                 // empty until `land_ways`
     beds:   hash<NearWays[ck]>,     // those that reach 16 x 16 hexes
+    pub trees: vector<Trunk>,       // empty until `land_trees`
+    stems:  hash<NearTrunks[ck]>,   // those that reach a tile
     cliffs: hex_terrain::TerrainCliffs,
     pub biomes: vector<LandBiome>,
     pub kinds:  vector<integer>,    // each biome's ground, as a palette index
@@ -191,7 +196,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     ln_c = if len(ln_plan.lands) == 0 { land_none() } else { land_coarse(ln_p, ln_y, ln_plan) };
     ln_w = Land { seed: seed, plan: ln_plan, whose: ln_c.tw_part, t: ln_c.tw_map, p: ln_p, types: ln_y,
                   rivers: hex_terrain::terrain_rivers(ln_c.tw_map, ln_y, ln_p), near: [],
-                  raw: [], ways: ways_none(), beds: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
+                  raw: [], ways: ways_none(), beds: [], trees: [], stems: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
                   biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
                   kinds: [], wild: [], tri: [], water_drop: 0.0, next: tile_new(0, 0), made: -1 };
     for ln_b in ln_w.biomes { ln_w.kinds += [palette_index_of(pal, ln_b.ground)]; }
@@ -328,6 +333,100 @@ fn land_natural(w: Land, q: integer, r: integer) -> (float, integer) {
 pub fn land_ways(w: Land) {
     w.ways = ways_lay(w.t, w.types, w.p, w.rivers, file(LAND_ECONOMY_PATH).content()? as Economy);
     w.beds = [];
+}
+
+// ─── The great trees ────────────────────────────────────────────
+
+const TREE_TOP:   float = 1500.0;   // metres of land: none grows higher
+const TREE_WOOD:  float = 0.02;     // higher: fewer woods
+const TREE_WOODS: float = 16500.0;  // metres across a wood and the open land beside it
+const TREE_YARD:  float = 120.0;    // metres of land kept clear about a place
+const TREE_ALONG: integer = 9;      // points of one stroke over a way: more, and it lies along it
+const TREE_UNDER: float = 5.5;      // metres as drawn a way needs under a tree
+const TREE_CLEAR: float = 2.6;      // and what anything else needs to go under one
+
+// Grow the great trees of `triangles/trees.json`.  After `land_ways`: a tree
+// lies in no yard and along no road, and rises over those it crosses.
+pub fn land_trees(w: Land) {
+    lt_k: vector<boolean> = [];
+    for lt_r in 0..w.t.tr_ny { for lt_c in 0..w.t.tr_nx { for lt_u in 0..2 { lt_k += [land_wooded(w, lt_c, lt_r, lt_u)]; } } }
+    lt_pieces = tree_pieces(file(TREES_PATH).content()? as vector<TreePiece>);
+    lt_no = hex_terrain::terrain_pieces_fault(lt_pieces);
+    if lt_no != "" { println("{TREES_PATH}: {lt_no}"); return; }
+    lt_half = (TREE_HALF / LAND_SCALE)?;
+    lt_land = fn(x: float, y: float) -> float? {
+        (ld_h, ld_w, _) = land_sample_at(w, x, y);
+        if ld_w == 2 || ld_w == 3 || ld_h <= 1.0 { return null; }
+        for ld_p in w.ways.places {
+            if (ld_p.x - x) * (ld_p.x - x) + (ld_p.y - y) * (ld_p.y - y) < (yard_of(ld_p) + TREE_YARD + lt_half) * (yard_of(ld_p) + TREE_YARD + lt_half) { return null; }
+        }
+        ld_h
+    };
+    lt_lie = hex_terrain::terrain_pieces_lay(w.t, w.p, lt_pieces, lt_k, w.seed, lt_half, (TREE_STEP / LAND_SCALE)?, lt_land);
+    lt_must: vector<vector<float>> = [];
+    for lt_i in 0..len(lt_lie) {
+        lt_m = land_tree_must(w, lt_lie[lt_i]!, lt_half);
+        lt_run = 0;
+        lt_most = 0;
+        for lt_v in lt_m { lt_run = if lt_v > TREE_NONE { lt_run + 1 } else { 0 }; lt_most = max(lt_most, lt_run); }
+        lt_must += [lt_m];
+        if lt_most > TREE_ALONG { hex_terrain::terrain_stroke_drop(lt_lie, lt_i); }
+    }
+    w.trees = trees_grow(lt_lie, lt_must, LAND_SCALE);
+    w.stems = [];
+}
+
+// How high each point of a stroke has to stand to clear a way under it.
+fn land_tree_must(w: Land, s: const hex_terrain::TerrainStroke, half: float) -> vector<float> {
+    lu_out: vector<float> = [];
+    for lu_i in 0..len(s.so_x) {
+        lu_x = s.so_x[lu_i]?;
+        lu_y = s.so_y[lu_i]?;
+        lu_h = lat_from_metres(lu_x * LAND_SCALE, lu_y * LAND_SCALE);
+        lu_n = &w.beds[land_beds(w, lu_h.q, lu_h.r)]!;
+        lu_top = TREE_NONE;
+        for lu_a in [(hex_terrain::terrain_line_at(lu_n.rails, lu_x, lu_y), WAY_RAIL), (hex_terrain::terrain_line_at(lu_n.roads, lu_x, lu_y), WAY_ROAD)] {
+            if lu_a.0.la_off < half + lu_a.1 && lu_a.0.la_on != 1 { lu_top = max(lu_top, lu_a.0.la_z * LAND_SCALE + TREE_UNDER); }
+        }
+        lu_out += [lu_top];
+    }
+    lu_out
+}
+
+// Whether a triangle's land grows great trees: some of it lies in a wood, some is open.
+fn land_wooded(w: Land, c: integer, r: integer, k: integer) -> boolean {
+    if !(w.biomes[w.tri[hex_terrain::terrain_idx(w.t, c, r) * 2 + k] ?? 0]!.trunks) { return false; }
+    lo_c = land_corners(c, r, k);
+    lo_h = 0.0;
+    for lo_j in 0..3 { lo_h += land_cell(w.t, lo_c[2 * lo_j]?, lo_c[2 * lo_j + 1]?) / 3.0; }
+    if lo_h > TREE_TOP { return false; }
+    (lo_x, lo_y) = hex_terrain::terrain_center(w.p, c, r);
+    hex_terrain::terrain_fbm(w.seed, lo_x, lo_y, TREE_WOODS, 3, 71) > TREE_WOOD
+}
+
+// The trees that reach a tile, by its key in `stems`.
+fn land_trunks(w: Land, t: const LandTile) {
+    if w.stems[t.ck] != null { return; }
+    if len(w.stems) >= NEAR_MOST { w.stems = []; }
+    lk_a = lat_to_metres(Hex { q: t.ground.gr_q0, r: t.ground.gr_r0 });
+    lk_b = lat_to_metres(Hex { q: t.ground.gr_q0 + t.ground.gr_w, r: t.ground.gr_r0 + t.ground.gr_h });
+    lk_x0 = lk_a.0 - 2.0; lk_x1 = lk_b.0 + 2.0;
+    lk_y0 = min(lk_a.1, lk_b.1) - 2.0; lk_y1 = max(lk_a.1, lk_b.1) + 2.0;
+    w.stems += [NearTrunks { ck: t.ck, trunks: w.trees.filter(|u| { u.x1 > lk_x0 && u.x0 < lk_x1 && u.y1 > lk_y0 && u.y0 < lk_y1 }) }];
+}
+
+// The hexes `from` to `to` of row `r` that a tree lies on, or hangs too low over.
+fn stem_row(w: Land, t: LandTile, r: integer, from: integer, to: integer) {
+    if len(w.trees) == 0 { return; }
+    land_trunks(w, t);
+    sm_n = &w.stems[t.ck]!;
+    if len(sm_n.trunks) == 0 { return; }
+    for sm_q in t.ground.gr_q0 + from..t.ground.gr_q0 + to {
+        sm_p = lat_to_metres(Hex { q: sm_q, r: r });
+        sm_low = trees_over(sm_n.trunks, sm_p.0, sm_p.1);
+        if sm_low == null { continue; }
+        if sm_low < hex_field::height_get(t.ground.gr_heights, sm_q, r) + TREE_CLEAR { t.stems += [StemHex { q: sm_q, r: r }]; }
+    }
 }
 
 pub const LAND_ECONOMY_PATH: text = "examples/economy.json";
@@ -582,7 +681,10 @@ pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex, now: integer = LAND_RE
         ll_t = tile_new(ll_near.q, ll_near.r);
         for ll_r in ll_t.ground.gr_r0..ll_t.ground.gr_r0 + ll_t.ground.gr_h { tile_row(w, ll_t.ground, ll_r, 0, ll_t.ground.gr_w); }
         cliffs_lay(ll_t, GLIDE_STEP);
-        for ll_s in 1..ll_t.ground.gr_h - 1 { shore_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1); }
+        for ll_s in 1..ll_t.ground.gr_h - 1 {
+            shore_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1);
+            stem_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1);
+        }
         pw.tiles += [ll_t];
         ll_n += 1;
     }
@@ -626,7 +728,10 @@ fn land_part(w: Land, pw: PaintedWorld) {
     else {
         // The ground is whole: now the water's edges, but for the hexes of the next tiles.
         lp_s = lp_r - lp_g.gr_h;
-        if lp_s > lp_g.gr_r0 && lp_s < lp_g.gr_r0 + lp_g.gr_h - 1 { shore_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1)); }
+        if lp_s > lp_g.gr_r0 && lp_s < lp_g.gr_r0 + lp_g.gr_h - 1 {
+            shore_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1));
+            stem_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1));
+        }
     }
     w.made += 1;
     lp_rows = lp_g.gr_h + 2 * LIE_REACH;
@@ -664,13 +769,19 @@ fn land_site(w: Land, q: integer, r: integer) -> float {
         for _ in 0..LAND_LOOK {
             ls_h = lat_neighbour(ls_h, ls_d);
             ls_is = land_smooth(w, ls_h.q, ls_h.r);
-            if ls_is.1 == 0 || ls_is.1 == w.kinds[5] { return 0.0; }
+            if ls_is.1 == 0 || ls_is.1 == w.kinds[5] || land_under(w, ls_h.q, ls_h.r) { return 0.0; }
             ls_n += 1;
             if abs(ls_is.0 - ls_was.0) <= VEHICLE_CLIMB_METRES { ls_ok += 1; }
             ls_was = ls_is;
         }
     }
     ((ls_ok as float) / (ls_n as float))?
+}
+
+// Whether a great tree is over a hex.
+fn land_under(w: const Land, q: integer, r: integer) -> boolean {
+    lu_p = lat_to_metres(Hex { q: q, r: r });
+    trees_over(w.trees, lu_p.0, lu_p.1) != null
 }
 
 // How much there is to see from a hex, 0 .. 1: the highest land within a

@@ -458,7 +458,6 @@ continents of `examples/world.json` (an example, `@X385`), about two seconds to 
 - **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
   Only the riding view does this; the rules and the editor's colours are as they were.
 - **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
-- ⚠ Not yet: no trees (W3t).
 
 ![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
 
@@ -568,7 +567,7 @@ the biomes as colour, and W3 then replaces the plain slopes with triangles.
 | **W2** — the seeded coarse world in `src/` | M | checksum per seed; bands against crawler's `tuned-defaults.md`; lakes counted (seed 1 made 59, and `@X313` warns of too many) | **In the game**; `tests/35_w5_the_ride.loft` compares two builds of a seed.  The bands and the lake count are not checked |
 | **W3a** — steep land as crags with stone glides | M | the library's test of `terrain_crag_at`, `tests/35_w3_the_cliffs.loft`, `tests/35_w4_the_smooth_ground.loft`; the drive | **Done** 2026-12-28 (`@X387`, `@M117`) |
 | **W3** — the rest of the triangle set in the game: `faces.json` read and turned, for the great walls | H | shared sides equal; `D` conserved | Open |
-| **W3t** — the great trees: wooded forms, grown with a height of their own, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | Blocked on W3 |
+| **W3t** — the great trees: wooded forms, grown with a height of their own, trunks across sides, the `bark` kind | MH | crossings equal from both triangles; the flood fill again, with trunks as ways up and as obstacles | **In the game** as obstacles and arches (§ The great trees in the game); to do: their tops as ground, the flood fill |
 | **W4** — the ground drawn smooth: shared corner heights, and faces where it is too steep | H | `tests/35_w4_the_smooth_ground.loft`: no cracks, and mesh and simulation agree on height.  No GL fixture: the sun breaks the gate's exact colours | **Done**; stone rushes move to W3 |
 | **W6** — edit triangles in the game's editor: drag a way's points, see it turned six ways, save the file | MH | an edited file loads back equal; a faulty edit is refused with its reason | Blocked on W3 |
 | **W5** — `make play WORLD=<seed>`: land and drive, the window of land following the vehicle | M | a `.keys` scenario that drives further than one window; the frame time while driving | **Done on stepped ground**, ahead of W4: the window is followed in `tests/35_w5_the_ride.loft`, not in a `.keys` file |
@@ -784,8 +783,9 @@ the world holds more interesting forms than single lines.  The picture above has
 - **Sixteen pieces, seven of them new**: a limb across, a split in two, two crowns, a pair of
   which one has a limb, one that lies inside and splits, and three that lean together.
 
-The table above is from before this.  Now four times as many parts touch another tree (201 to 257 a
-world), and three trees close a ring; both have to go before trees are solid in the game.
+The table above is from before this.  In the trial four times as many parts touch another tree and three
+trees close a ring.  The library does neither: a stroke ends before one it does not belong to, and a
+side does not join two that already hang together.
 
 ### Roads use the same mechanism  `@X374`
 
@@ -888,7 +888,26 @@ robots in others, and the big ones in yards like shipyards.
 Open: a way over water is a dam, not a bridge; a tunnel is a mouth you cannot enter; climbing
 loops; the places themselves are bare yards.
 
-**Next: the great trees as bodies**, from the pieces of § Trees that split.
+**After that came the great trees as bodies**: the next section.
+
+### The great trees in the game  `@X397`, `@M124`
+
+![A tree that forks and goes on, a crown over stony land, a road under trees, and part of world 1](../../probe/w0/great_trees.png)
+
+- **The pieces are `triangles/trees.json`**, drawn by hand as before.  `hex_terrain::terrain_pieces_lay`
+  turns them onto the map and joins them at the sides; it knows no tree and takes any piece.
+- **They stand in woods**, below 1500 m, on every biome whose `trunks` is true.  None lies in a lake or
+  the sea, and moors have none; rivers they cross.
+- **`src/trees.loft` grows them** as § A tree has a height of its own says, over joints and forks.
+- **Ways go first, for now.**  A tree rises over a way it crosses, so there is always 3 m to ride under.
+  One that lies along a way or in a yard is left out, and so is one that would touch the ground nowhere.
+  The rule stays `@X378`: the trees were there first, and the road should look for its opening.
+- **A trunk is in the way.**  A hex it lies on, or hangs less than 2.6 m over, is shut to the vehicle, the
+  crew and the robots alike; under an arch they all pass.
+
+⚠ Not yet: a trunk's top is not ground, so nobody drives on it (`bark`, and a level of its own); a
+stem does not hide what is behind it from a tower; the camera can end up inside one; and the flood
+fill has not been run with trees in it.
 
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 

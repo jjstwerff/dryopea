@@ -18,7 +18,8 @@ bash probe/w0/run.sh        # refuses a faulty set and says why; draws probe/w0/
 | `biomes.json` | a biome: who it wins from, how far it creeps, what ground it lays |
 | `cliffs.json` | how steep land breaks up into cliffs and loose stone: **the game reads this one** |
 | `faces.json` | one way cliffs run through a triangle; only the probe reads it so far |
-| `trunks.json` | one way great trees lie in a triangle |
+| `trees.json` | what great trees one triangle holds: **the game reads this one** |
+| `trunks.json` | the first form of that, which only the probe still reads |
 
 A triangle on the map is one row of each, laid over each other.
 
@@ -41,9 +42,24 @@ picks one; `weight` makes it more common.  The least the set can hold is four cl
 rows and three trunk rows; it has eight and five.
 
 **Where a side is crossed is not in the file.**  The side decides, so the triangles
-on both sides of it meet.  ⚠ Trees will change this (`@X373`): a piece may hold several and
-says where each would cross, and the side pairs them.  `probe/w0/trees.json` has pieces
-in that form.
+on both sides of it meet.  Trees are different (`@X373`): below.
+
+## Drawing trees
+
+A row of `trees.json` is a piece: all the trees of one triangle.  Its `ways` are stems and limbs.
+
+| Number | What it does |
+|---|---|
+| `weight` | how often this piece is taken; `none` holds nothing |
+| `from`, `at` | the side a stem comes from, and how far along it, from the first letter (0 to 1) |
+| `to`, `end` | likewise where it goes; `""` ends inside |
+| `via` | the points between, each two numbers: towards B and towards C |
+| `off`, `t` | makes it a limb: which way of this piece it leaves (0 is the first), and how far along |
+
+- **A limb's first point lies ahead of where it leaves**, or it turns back sharply.
+- **Draw it as if the triangle were alone.**  The sides pair what comes from both, move the two to one
+  spot, and end what is left over short of the line or past it.  So any piece fits beside any other.
+- **How high a tree stands is not drawn.**  It is grown, from the land it lies on.
 
 ## Cliffs and loose stone
 

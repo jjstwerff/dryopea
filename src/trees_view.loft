@@ -1,0 +1,173 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// THE GREAT TREES, DRAWN (plans/35 W3t, @X397).
+//
+// `trees.loft` has the line of each stem and limb and how thick it is.  Here
+// that becomes bark: a tube with ridges along it and bulges, closed at a
+// tip.  A limb starts in the heart of its stem, so its fork needs no seam,
+// and where two strokes are one tree their rings are the same ring.
+//
+// Each is baked once when it comes near, a few rings a frame, and again
+// with more sides when it is close.
+
+use land::*;
+use trees::*;
+use lattice::*;
+use hex_terrain;
+use ground_gl::*;
+use mesh3d::*;
+use graphics::*;
+
+const TREES_FAR:   float = 500.0;   // metres: as far as land is drawn all round
+const TREES_CLOSE: float = 110.0;
+const TREES_SIDES: integer = 20;    // of a stem close by; far off half of it
+const TREES_STEP:  integer = 6;     // hexes ridden before looking for others
+const TREES_CAP:   integer = 3;     // rings that close a tip
+const TREES_PART:  integer = 6;     // lengths between rings that are baked at once
+const TREES_PARTS: integer = 64;    // more of those than any stroke has
+
+struct TreeKey { tk: i64, close: boolean, done: integer }      // `done`: parts of it uploaded
+
+pub struct TreesView {
+    set:  GroupMeshes,
+    near: hash<TreeKey[tk]>,
+    at:   Hex,
+    busy: boolean,
+    cold: boolean,                  // nothing was ever uploaded
+}
+
+pub fn trees_view_new() -> TreesView {
+    TreesView { set: group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES), near: [], at: Hex { q: 0, r: 0 }, busy: true, cold: true }
+}
+
+pub fn trees_view_set(tv: const TreesView) -> const &GroupMeshes { tv.set }
+
+// A stroke as triangles, in the camera's frame, y to the north.  The four
+// numbers after a normal say where on the bark a corner is: metres along,
+// and round it as a cosine and a sine.  With `part` only those lengths of it;
+// empty past the last.
+//
+// Example: @X397
+pub fn tree_bake(u: const Trunk, sides: integer, part: integer = -1) -> vector<single> {
+    // The rings: middle, thickness, and how far along.
+    tb_c: vector<Vec3> = [];
+    tb_r: vector<float> = [];
+    tb_n = len(u.x);
+    for tb_i in 0..tb_n { tb_c += [vec3(u.x[tb_i]?, 0.0 - u.y[tb_i]?, u.z[tb_i]?)]; tb_r += [u.r[tb_i]?]; }
+    if !u.on { tree_cap(tb_c, tb_r); }
+    if !u.was && !u.limb {
+        tb_c = tree_back(tb_c);
+        tb_r = [for tb_b in rev(0..len(tb_r)) { tb_r[tb_b]? }];
+        tree_cap(tb_c, tb_r);
+        tb_c = tree_back(tb_c);
+        tb_r = [for tb_b2 in rev(0..len(tb_r)) { tb_r[tb_b2]? }];
+    }
+    tb_m = len(tb_c);
+    tb_from = if part < 0 { 0 } else { min(tb_m - 1, part * TREES_PART) };
+    tb_to = if part < 0 { tb_m - 1 } else { min(tb_m - 1, (part + 1) * TREES_PART) };
+    tb_p: vector<Vec3> = [];
+    tb_o: vector<Vec3> = [];
+    tb_l: vector<float> = [];
+    tb_far = 0.0;
+    for tb_j in 0..tb_m {
+        tb_a = if tb_j == 0 && u.was { vec3(u.behind[0]?, 0.0 - u.behind[1]?, u.behind[2]?) } else { tb_c[max(0, tb_j - 1)]? };
+        tb_b3 = if tb_j == tb_m - 1 && u.on { vec3(u.ahead[0]?, 0.0 - u.ahead[1]?, u.ahead[2]?) } else { tb_c[min(tb_m - 1, tb_j + 1)]? };
+        tb_d = normalize3(sub3(tb_b3, tb_a));
+        tb_s = normalize3(vec3(0.0 - tb_d.y, tb_d.x, 0.0));         // level, to the left
+        tb_u = cross(tb_d, tb_s);
+        tb_q = tb_c[tb_j]?;
+        if tb_j > 0 { tb_e = sub3(tb_q, tb_c[tb_j - 1]?); tb_far += sqrt(tb_e.x * tb_e.x + tb_e.y * tb_e.y + tb_e.z * tb_e.z)?; }
+        tb_l += [tb_far];
+        if tb_j < tb_from || tb_j > tb_to { continue; }
+        for tb_k in 0..sides {
+            tb_t = 2.0 * PI * (tb_k as float) / (sides as float) ?? 0.0;
+            tb_v = vec3(cos(tb_t) * tb_s.x + sin(tb_t) * tb_u.x, cos(tb_t) * tb_s.y + sin(tb_t) * tb_u.y, sin(tb_t) * tb_u.z);
+            // Bulges, of the place alone, so that two strokes that join have the same.
+            tb_w = tb_r[tb_j]? * (1.0 + 0.22 * hex_terrain::terrain_fbm(5, tb_q.x + 9.0 * tb_v.x, tb_q.y + 9.0 * tb_v.y + 5.0 * tb_v.z, 11.0, 2, 61));
+            tb_p += [vec3(tb_q.x + tb_w * tb_v.x, tb_q.y + tb_w * tb_v.y, tb_q.z + tb_w * tb_v.z)];
+            tb_o += [tb_v];
+        }
+    }
+    tb_out: vector<single> = [];
+    for tb_g in tb_from..tb_to { for tb_h in 0..sides {
+        tb_x = (tb_h + 1) % sides ?? 0;
+        // Counter-clockwise from outside.
+        for tb_y in [(tb_g, tb_h), (tb_g, tb_x), (tb_g + 1, tb_x), (tb_g, tb_h), (tb_g + 1, tb_x), (tb_g + 1, tb_h)] {
+            tb_z = (tb_y.0 - tb_from) * sides + tb_y.1;
+            tb_f = tb_p[tb_z]?;
+            tb_nn = tb_o[tb_z]?;
+            tb_tt = 2.0 * PI * (tb_y.1 as float) / (sides as float) ?? 0.0;
+            tb_out += [tb_f.x as single, tb_f.y as single, tb_f.z as single, tb_nn.x as single, tb_nn.y as single, tb_nn.z as single,
+                       tb_l[tb_y.0]? as single, cos(tb_tt) as single, sin(tb_tt) as single, 0.0f];
+        }
+    } }
+    tb_out
+}
+
+fn tree_back(c: const vector<Vec3>) -> vector<Vec3> { [for tk_i in rev(0..len(c)) { c[tk_i]? }] }
+
+// Rings that round off the end of a line.
+fn tree_cap(c: vector<Vec3>, r: vector<float>) {
+    tc_n = len(c);
+    tc_e = c[tc_n - 1]?;
+    tc_d = normalize3(sub3(tc_e, c[tc_n - 2]?));
+    tc_r = r[tc_n - 1]?;
+    for tc_i in 1..=TREES_CAP {
+        tc_a = 0.5 * PI * (tc_i as float) / (TREES_CAP as float) ?? 0.0;
+        tc_f = 1.6 * tc_r * sin(tc_a);
+        c += [vec3(tc_e.x + tc_f * tc_d.x, tc_e.y + tc_f * tc_d.y, tc_e.z + tc_f * tc_d.z)];
+        r += [max(0.02, tc_r * cos(tc_a))];
+    }
+}
+
+// Bring what is uploaded up to date with where the vehicle is.  Call once a frame.
+pub fn trees_view_sync(win: Window, tv: TreesView, trees: const vector<Trunk>, at: const Hex) {
+    if !tv.busy && lat_distance(at, tv.at) < TREES_STEP { return; }
+    // The first time there is nothing to look at meanwhile, so all of them.
+    ts_left = if tv.cold { 100000 } else { 1 };
+    tv.cold = false;
+    tv.at = Hex { q: at.q, r: at.r };
+    tv.busy = false;
+    ts_m = lat_to_metres(at);
+    for ts_t in trees {
+        ts_x = max(0.0, max(ts_t.x0 - ts_m.0, ts_m.0 - ts_t.x1));
+        ts_y = max(0.0, max(ts_t.y0 - ts_m.1, ts_m.1 - ts_t.y1));
+        if ts_x > 1.2 * TREES_FAR && tv.near[ts_t#index] == null { continue; }
+        ts_d = sqrt(ts_x * ts_x + ts_y * ts_y)?;
+        ts_is = tv.near[ts_t#index] != null;
+        // Kept a little longer than wanted, or riding along the edge would bake it over and over.
+        ts_want = ts_d < TREES_FAR * if ts_is { 1.15 } else { 1.0 };
+        if !ts_want && !ts_is { continue; }
+        ts_was = ts_is && tv.near[ts_t#index]!.close;
+        ts_close = ts_d < TREES_CLOSE * if ts_was { 1.3 } else { 1.0 };
+        if ts_want && ts_is && ts_was == ts_close && (tv.near[ts_t#index]!.done) == trees_parts(ts_t) { continue; }
+        if ts_left <= 0 { tv.busy = true; break; }
+        if !ts_want {
+            for ts_p in 0..trees_parts(ts_t) { tree_put(win, tv, ts_t#index, ts_p, []); }
+            tv.near[ts_t#index] = null;
+            ts_left -= 1;
+            continue;
+        }
+        ts_done = if ts_is && ts_was == ts_close { tv.near[ts_t#index]!.done } else { 0 };
+        for ts_q in ts_done..trees_parts(ts_t) {
+            if ts_left <= 0 { tv.busy = true; break; }
+            ts_left -= 1;
+            tree_put(win, tv, ts_t#index, ts_q, tree_bake(ts_t, if ts_close { TREES_SIDES } else { (TREES_SIDES / 2)? }, ts_q));
+            ts_done += 1;
+        }
+        tv.near[ts_t#index] = null;
+        tv.near += [TreeKey { tk: ts_t#index, close: ts_close, done: ts_done }];
+    }
+}
+
+fn trees_parts(u: const Trunk) -> integer {
+    tr_n = len(u.x) - 1 + if u.on { 0 } else { TREES_CAP } + if u.was || u.limb { 0 } else { TREES_CAP };
+    ((tr_n + TREES_PART - 1) / TREES_PART)?
+}
+
+fn tree_put(win: Window, tv: TreesView, i: integer, part: integer, v: const vector<single>) {
+    tp_g = &tv.set;
+    tp_k = i * TREES_PARTS + part;
+    if len(v) > 0 || tp_g.has(tp_k) { tp_g.upsert(win, tp_k, v, 0.0f, 0.0f, 0.0f, 0.0f); }
+}

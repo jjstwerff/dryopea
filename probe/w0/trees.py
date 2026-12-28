@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Jurjen Stellingwerff
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Probe W0c (plans/35): several great trees in a triangle, and what happens at a side when the two
-triangles do not send equally many.  A way may leave another (`off`, at `t` of its length): a limb.  Each triangle draws its piece (trees.json) as if alone.  A SIDE
+triangles do not send equally many.  A way may leave another (`off`, at `t` of its length): a limb.  Each triangle draws its piece (triangles/trees.json) as if alone.  A SIDE
 then pairs the trees that reach it from both: a pair meets on one spot, and both grow towards it; a
 tree left over ends, short of the side or past it, never on it.
 Roads (@X374) go through the same side code: a triangle sends the sides its route crosses.
@@ -14,7 +14,7 @@ ROOM = 0.13           # the least between two spots on a side, and from a spot t
 STEPS = 40
 LEAST = 0.30          # a shorter tree is not laid
 TREES = {1, 4, 6, 7, 8}
-PIECES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trees.json')))
+PIECES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../triangles/trees.json')))
 NAMES = {'AB': (0, 1), 'AC': (0, 2), 'BC': (1, 2)}
 TURN = [(0,1,2),(1,2,0),(2,0,1),(0,2,1),(2,1,0),(1,0,2)]
 

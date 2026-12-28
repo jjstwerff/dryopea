@@ -1,0 +1,226 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// THE GREAT TREES (plans/35 W3t, @X366, @X378, @X397).
+//
+// A tree lies along the land, ten hexes thick, for hundreds of metres.  How
+// they lie is drawn by hand, in `triangles/trees.json`: a piece is what one
+// triangle holds, with several trees or one that splits.  `hex_terrain`
+// turns the pieces onto the map and joins them (`terrain_pieces_lay`).
+//
+// What is here is what makes them trees.  Each has a height of its own: from
+// where it lies it grows upward, the longer it has gone unheld the harder it
+// is pulled down, and where it meets the land it is held and climbs again.
+// So it spans hollows and hangs over valleys, and its tips stand clear.
+//
+// They are grown whole, once, when a world is opened.  A road runs under a
+// tree where it stands high; one lying along a road or in a yard is not there.
+
+use hex_terrain;
+
+pub const TREES_PATH: text = "triangles/trees.json";
+pub const TREE_HALF: float = 6.5;       // metres as drawn from the heart of a stem to its bark
+pub const TREE_STEP:  float = 5.0;          // between two points of one
+const TREE_ARCH:  float = 104.0;        // how long an arch over level land is: eight times as long as thick
+const TREE_TALL:  float = 13.0;         // and how high at a young end
+const TREE_SINK:  float = 2.5;          // how deep it may lie in a hump
+const TREE_STEEP: float = 0.75;         // radians it climbs at most
+const TREE_RAMP:  float = 0.35;         // how steeply it rises to clear a way
+pub const TREE_NONE:  float = -1.0e9;
+
+// One row of `triangles/trees.json`; its README says what each number means.
+struct TreeWay {
+    from: text, at: float, to: text, end: float = 0.0,
+    off: integer = -1, t: float = 0.0,
+    via: vector<vector<float>>,
+}
+pub struct TreePiece { name: text, weight: float, ways: vector<TreeWay> }
+
+// A stem or a limb: its heart's line and how thick it is, in metres as
+// drawn, y to the south as `lat_to_metres` has it.
+pub struct Trunk {
+    pub x: vector<float>,
+    pub y: vector<float>,
+    pub z: vector<float>,
+    pub r: vector<float>,
+    pub limb: boolean,                  // it starts inside another
+    pub on:   boolean,                  // it goes on into another after its end
+    pub was:  boolean,                  // or before its start
+    pub ahead: vector<float>,           // and there that one's next point, so both bend alike: x, y, z
+    pub behind: vector<float>,
+    pub x0: float, pub y0: float, pub x1: float, pub y1: float,     // the box round its bark
+}
+
+pub fn tree_pieces(rows: const vector<TreePiece>) -> vector<hex_terrain::TerrainPiece> {
+    tp_out: vector<hex_terrain::TerrainPiece> = [];
+    for tp_p in rows {
+        tp_c = hex_terrain::TerrainPiece { pc_name: tp_p.name, pc_weight: tp_p.weight, pc_ways: [] };
+        for tp_w in tp_p.ways {
+            tp_v: vector<float> = [];
+            for tp_b in tp_w.via { tp_v += tp_b; }
+            tp_c.pc_ways += [hex_terrain::TerrainPieceWay { pw_from: tp_w.from, pw_at: tp_w.at, pw_to: tp_w.to, pw_end: tp_w.end,
+                                                            pw_via: tp_v, pw_off: tp_w.off, pw_t: tp_w.t }];
+        }
+        tp_out += [tp_c];
+    }
+    tp_out
+}
+
+// Where a stroke goes on from, while a tree is grown.
+struct TreeBud { of: integer, at: integer, z: float }
+
+// The trees whose lie is known, grown.  `must` holds for every point of
+// every stroke how high it has to stand to clear a way, in metres as drawn,
+// or something far down; `scale` is metres as drawn to a metre of land.
+//
+// Example: @X397
+pub fn trees_grow(lie: const vector<hex_terrain::TerrainStroke>, must: vector<vector<float>>, scale: float) -> vector<Trunk> {
+    tg_thick: vector<vector<float>> = [];
+    for tg_s in lie { tg_thick += [[for tg_j in 0..len(tg_s.so_x) { TREE_HALF * hex_terrain::terrain_stroke_thick(lie, tg_s#index, tg_j) }]]; }
+    tg_limbs: vector<vector<integer>> = [];
+    for _ in lie { tg_limbs += [[] as vector<integer>]; }
+    for tg_l in lie { if tg_l.so_stem >= 0 { tg_m = &tg_limbs[tg_l.so_stem]!; tg_m += [tg_l#index]; } }
+    trees_ramp(lie, must);
+
+    tg_stand = [for _ in 0..len(lie) { true }];         // whether the tree it is of rests on the land
+    // The heart's height at every point.
+    tg_z: vector<vector<float>> = [];
+    for tg_e in lie { tg_z += [[for _ in tg_e.so_x { TREE_NONE }]]; }
+    for tg_i in 0..len(lie) {
+        if len(tg_z[tg_i]?) == 0 || tg_z[tg_i]?[0]? != TREE_NONE { continue; }
+        // From the middle of one stroke to the ends of all that hang together with it.
+        tg_h = (len(tg_z[tg_i]?) / 2)?;
+        tg_buds = [TreeBud { of: tg_i, at: tg_h, z: tg_thick[tg_i]?[tg_h]? + max(must[tg_i]?[tg_h]?, lie[tg_i]?.so_h[tg_h]? * scale - 1.0) }];
+        tg_n = 0;
+        tg_held = false;
+        #ends "every stroke is grown once"
+        while tg_n < len(tg_buds) {
+            tg_b = tg_buds[tg_n]?;
+            tg_n += 1;
+            tg_o = tg_b.of;
+            if tg_z[tg_o]?[0]? != TREE_NONE { continue; }
+            tg_z[tg_o] = tree_line(lie[tg_o]!, must[tg_o]!, tg_thick[tg_o]!, tg_b.at, tg_b.z, scale);
+            tg_g = &lie[tg_o]!;
+            for tg_f in 0..len(tg_g.so_x) { if tg_z[tg_o]?[tg_f]? - tg_thick[tg_o]?[tg_f]? < tg_g.so_h[tg_f]? * scale + 0.5 { tg_held = true; } }
+            for tg_c in tg_limbs[tg_o]! { tg_buds += [TreeBud { of: tg_c, at: 0, z: tg_z[tg_o]?[lie[tg_c]?.so_root]? }]; }
+            if tg_g.so_stem >= 0 { tg_buds += [TreeBud { of: tg_g.so_stem, at: tg_g.so_root, z: tg_z[tg_o]?[0]? }]; }
+            for tg_x in [(tg_g.so_a, 0), (tg_g.so_b, len(tg_g.so_x) - 1)] {
+                if tg_x.0 < 0 { continue; }
+                tg_buds += [TreeBud { of: tg_x.0, at: if (lie[tg_x.0]?.so_a) == tg_o { 0 } else { len(lie[tg_x.0]?.so_x) - 1 }, z: tg_z[tg_o]?[tg_x.1]? }];
+            }
+        }
+        // One that a way lifted off the land altogether was never there.
+        if !tg_held { for tg_u in tg_buds { tg_stand[tg_u.of] = false; } }
+    }
+    tg_out: vector<Trunk> = [];
+    for tg_w in lie {
+        if len(tg_w.so_x) < 2 || !(tg_stand[tg_w#index]?) { continue; }
+        tg_t = Trunk { x: [for tg_a in tg_w.so_x { tg_a * scale }], y: [for tg_d in tg_w.so_y { tg_d * scale }], z: tg_z[tg_w#index]?, r: tg_thick[tg_w#index]?,
+                       limb: tg_w.so_stem >= 0, on: tg_w.so_b >= 0, was: tg_w.so_a >= 0,
+                       ahead: tree_next(lie, tg_z, tg_w#index, tg_w.so_b, scale), behind: tree_next(lie, tg_z, tg_w#index, tg_w.so_a, scale), x0: 1.0e18, y0: 1.0e18, x1: -1.0e18, y1: -1.0e18 };
+        for tg_k in tg_t.x { tg_t.x0 = min(tg_t.x0, tg_k - TREE_HALF); tg_t.x1 = max(tg_t.x1, tg_k + TREE_HALF); }
+        for tg_q in tg_t.y { tg_t.y0 = min(tg_t.y0, tg_q - TREE_HALF); tg_t.y1 = max(tg_t.y1, tg_q + TREE_HALF); }
+        tg_out += [tg_t];
+    }
+    tg_out
+}
+
+// The point of stroke `to` next to its joint with stroke `i`; empty when there is none.
+fn tree_next(lie: const vector<hex_terrain::TerrainStroke>, z: const vector<vector<float>>, i: integer, to: integer, scale: float) -> vector<float> {
+    if to < 0 { return []; }
+    tn_n = len(lie[to]?.so_x);
+    tn_j = if (lie[to]?.so_a) == i { 1 } else { tn_n - 2 };
+    [lie[to]?.so_x[tn_j]? * scale, lie[to]?.so_y[tn_j]? * scale, z[to]?[tn_j]?]
+}
+
+// A tree rises to a way it has to clear and comes down behind it, over the
+// joints and the forks too.
+fn trees_ramp(lie: const vector<hex_terrain::TerrainStroke>, must: vector<vector<float>>) {
+    for _ in 0..4 { for tr_s in lie {
+        tr_i = tr_s#index;
+        tr_n = len(tr_s.so_x);
+        if tr_n == 0 { continue; }
+        for tr_e in [(tr_s.so_a, 0), (tr_s.so_b, tr_n - 1)] {
+            if tr_e.0 < 0 { continue; }
+            tr_j = if (lie[tr_e.0]?.so_a) == tr_i { 0 } else { len(lie[tr_e.0]?.so_x) - 1 };
+            tree_same(must, tr_i, tr_e.1, tr_e.0, tr_j);
+        }
+        if tr_s.so_stem >= 0 { tree_same(must, tr_i, 0, tr_s.so_stem, tr_s.so_root); }
+        tr_m = &must[tr_i]!;
+        for tr_k in 1..tr_n { tr_m[tr_k] = max(tr_m[tr_k]?, tr_m[tr_k - 1]? - TREE_RAMP * TREE_STEP); }
+        for tr_l in rev(0..tr_n - 1) { tr_m[tr_l] = max(tr_m[tr_l]?, tr_m[tr_l + 1]? - TREE_RAMP * TREE_STEP); }
+    } }
+}
+
+fn tree_same(must: vector<vector<float>>, i: integer, a: integer, j: integer, b: integer) {
+    ts_h = max(must[i]?[a]?, must[j]?[b]?);
+    ts_i = &must[i]!;
+    ts_i[a] = ts_h;
+    ts_j = &must[j]!;
+    ts_j[b] = ts_h;
+}
+
+// One stroke from its point `at`, whose heart lies at `z`, to both its ends.
+fn tree_line(s: const hex_terrain::TerrainStroke, must: const vector<float>, thick: const vector<float>, at: integer, z: float, scale: float) -> vector<float> {
+    tl_n = len(s.so_x);
+    tl_out = [for _ in 0..tl_n { z }];
+    tl_free0 = TREE_ARCH / 3.0;                         // so far along it is pulled as hard as it climbs
+    tl_rise = TREE_TALL * 27.0 * tl_free0 / (TREE_ARCH * TREE_ARCH * TREE_ARCH) ?? 0.0;     // radians a metre
+    for tl_way in [1, -1] {
+        tl_tip = if tl_way == 1 { s.so_b < 0 } else { s.so_a < 0 };
+        tl_i = at;
+        tl_angle = 0.0;
+        tl_free = 0.0;
+        #ends "a step nearer an end each round"
+        while tl_i + tl_way >= 0 && tl_i + tl_way < tl_n {
+            tl_was = tl_i;
+            tl_i += tl_way;
+            tl_left = if tl_tip { (if tl_way == 1 { tl_n - 1 - tl_i } else { tl_i }) as float * TREE_STEP } else { 2.0 * TREE_ARCH };
+            tl_young = max(0.3, 1.0 - tl_left / (2.0 * TREE_ARCH));
+            tl_angle = max(-1.2, min(TREE_STEEP, tl_angle + (tl_rise * tl_young - tl_rise * tl_free / tl_free0 ?? 0.0) * TREE_STEP));
+            tl_free += TREE_STEP;
+            tl_z = tl_out[tl_was]? + tan(tl_angle) * TREE_STEP;
+            tl_low = tl_z - thick[tl_i]?;
+            tl_ground = s.so_h[tl_i]? * scale;
+            tl_over = must[tl_i]?;
+            if tl_low <= max(tl_ground, tl_over) {
+                tl_low = max(max(tl_low, tl_ground - TREE_SINK), tl_over);
+                tl_z = tl_low + thick[tl_i]?;
+                tl_lean = max(-1.2, min(TREE_STEEP, atan2(tl_z - tl_out[tl_was]?, TREE_STEP)));
+                tl_free = 0.0;
+                tl_angle = if tl_lean > tl_angle { tl_lean } else { 0.3 * tl_angle };
+            }
+            tl_out[tl_i] = tl_z;
+        }
+    }
+    // Wood does not kink.  Its ends and where it was taken up stay as they are.
+    for _ in 0..3 {
+        tl_old = tl_out;
+        for tl_j in 1..tl_n - 1 { if tl_j != at { tl_out[tl_j] = 0.25 * tl_old[tl_j - 1]? + 0.5 * tl_old[tl_j]? + 0.25 * tl_old[tl_j + 1]?; } }
+    }
+    tl_out
+}
+
+// How low the nearest of these trees hangs over a place, in metres as
+// drawn; null when none is over it.
+//
+// Example: @X397
+pub fn trees_over(trunks: const vector<Trunk>, x: float, y: float) -> float? {
+    to_low = 1.0e9;
+    for to_t in trunks {
+        if x < to_t.x0 || x > to_t.x1 || y < to_t.y0 || y > to_t.y1 { continue; }
+        for to_i in 0..len(to_t.x) - 1 {
+            to_ex = to_t.x[to_i + 1]? - to_t.x[to_i]?;
+            to_ey = to_t.y[to_i + 1]? - to_t.y[to_i]?;
+            to_f = max(0.0, min(1.0, (((x - to_t.x[to_i]?) * to_ex + (y - to_t.y[to_i]?) * to_ey) / max(1.0e-9, to_ex * to_ex + to_ey * to_ey))?));
+            to_dx = to_t.x[to_i]? + to_f * to_ex - x;
+            to_dy = to_t.y[to_i]? + to_f * to_ey - y;
+            to_r = to_t.r[to_i]? * (1.0 - to_f) + to_t.r[to_i + 1]? * to_f;
+            to_c = to_r * to_r - to_dx * to_dx - to_dy * to_dy;
+            if to_c <= 0.0 { continue; }
+            to_z = to_t.z[to_i]? * (1.0 - to_f) + to_t.z[to_i + 1]? * to_f;
+            to_low = min(to_low, to_z - sqrt(to_c)?);
+        }
+    }
+    if to_low > 1.0e8 { null } else { to_low }
+}

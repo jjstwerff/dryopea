@@ -36,6 +36,7 @@ use entity_gl::*;
 use model_gl::*;
 use model_view::*;
 use ways_view::*;
+use trees_view::*;
 use mesh3d::*;
 use graphics::*;
 
@@ -77,6 +78,7 @@ uniform vec3 uSky;
 uniform vec3 uHole;
 uniform float uHaze;
 uniform float uWild;
+uniform float uBark;
 out vec4 FragColor;
 float spot(vec2 p) {{ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }}
 float patches(vec2 p) {{
@@ -114,6 +116,15 @@ void main() {{
         base = mix(base, loose, 1.0 - smoothstep(0.84, 0.90, up + 0.10 * m));
         base = mix(base, stone, max(1.0 - smoothstep(0.55, 0.70, up), 0.85 * smoothstep(170.0, 205.0, high)));
         base = mix(base, vec3(0.93, 0.95, 0.98), smoothstep(222.0, 240.0, high) * smoothstep(0.50, 0.70, up));
+    }}
+    // Bark: ridges that run along the stem and wander, darker between them, and moss on top.
+    if (uBark > 0.5) {{
+        float turn = atan(vMix.z, vMix.y) * 5.0;
+        float ridge = patches(vec2(turn * 2.4 + 1.6 * patches(vec2(vMix.x * 0.35, turn)), vMix.x * 0.22 + 40.0));
+        float fine = patches(vec2(turn * 9.0, vMix.x * 1.3 + 90.0));
+        base = mix(vec3(0.17, 0.11, 0.08), vec3(0.46, 0.33, 0.23), 0.72 * smoothstep(0.25, 0.75, ridge) + 0.28 * fine);
+        float moss = smoothstep(0.55, 0.95, vNormal.z + 0.5 * (patches(g * 0.35) - 0.5));
+        base = mix(base, mix(vec3(0.20, 0.29, 0.13), vec3(0.34, 0.44, 0.20), patches(g * 1.7)), 0.85 * moss);
     }}
     vec3 ground = base * (1.0 + 0.38 * m * exp(-d * 5.0));
     FragColor = vec4(mix(ground * (0.5 + 0.55 * sun), uSky, 1.0 - exp(-d * d)), 1.0);
@@ -153,6 +164,7 @@ pub struct LandView {
     far:    LandRing,
     near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
     ways:  WaysView,
+    trees: TreesView,
 }
 
 fn ring_new(step: integer, rings: integer, crags: boolean, moved: integer, cells: integer, sink: float) -> LandRing {
@@ -167,7 +179,7 @@ pub fn ring_middle() -> LandRing { ring_new(2, 80, true, 32, MID_CELLS, 0.3) }
 pub fn ring_far(rings: integer = FAR_RINGS) -> LandRing { ring_new(8, rings, false, 96, FAR_CELLS, 0.6) }
 
 pub fn land_view_new(win: Window) -> LandView {
-    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [], ways: ways_view_new() }
+    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [], ways: ways_view_new(), trees: trees_view_new() }
 }
 
 pub fn land_view_ready(lv: const LandView) -> boolean { lv.program != null }
@@ -317,6 +329,7 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
 
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
     ways_view_sync(win, lv.ways, w.ways, lvs_at);
+    trees_view_sync(win, lv.trees, w.trees, lvs_at);
     // One ring a frame, the nearer first.
     lvs_first = lv.far.shown < 0;
     if ring_sync(win, lv.middle, w, lvs_at) && !lvs_first { return; }
@@ -384,6 +397,9 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     lvd_sh.set_float("uLift", WAYS_LIFT);
     for lvd_w in 0..WAYS_SETS { land_view_sheet(win, ways_view_set(lv.ways, lvd_w), lvd_sh, false, ways_view_colour(lvd_w), 0.0, 0.0, 0.0); }
     lvd_sh.set_float("uLift", 0.0);
+    lvd_sh.set_float("uBark", 1.0);
+    land_view_sheet(win, trees_view_set(lv.trees), lvd_sh, false, (0.0, 0.0, 0.0), 0.0, 0.0, 0.0);
+    lvd_sh.set_float("uBark", 0.0);
     entity_gl_draw(win, eg, lvd_vp, true);
     model_gl_draw(win, bike, lvd_vp, hover_units(ps, pal, pw, bike.model));
 }

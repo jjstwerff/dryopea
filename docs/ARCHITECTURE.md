@@ -2365,6 +2365,12 @@ src/
                    Economy is examples/economy.json, economy_fault checks it.
                    `land.loft` levels the ground for them: land_ways,
                    land_built
+  trees.loft       THE GREAT TREES (@X397): trees_grow gives each stem and
+                   limb its height (it climbs, sags and is held), trees_over
+                   answers how low one hangs over a place.  land_trees lays
+                   them; LandTile.stems holds the hexes they shut
+  trees_view.loft  THE GREAT TREES, DRAWN: tree_bake (one stroke as bark),
+                   trees_view_sync (a few rings a frame)
   ways_view.loft   ROADS AND RAILWAYS, DRAWN: way_bake (one stretch as
                    triangles), ways_view_sync (a few stretches a frame)
   ride.loft        THE RIDER (plans/35 W5): a smooth place and heading

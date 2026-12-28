@@ -67,6 +67,7 @@ pub struct LandTile {
     pub ground: hex_ground::Ground,
     pub cliffs: hash<CliffCorner[k, m]> = [],   // the corners `cliff.loft` or the water's edge moved
     pub shores: boolean = false,                // whether any of them is a water's edge
+    pub stems:  hash<StemHex[q, r]> = [],       // hexes a great tree lies on or hangs too low over
 }
 
 // How far a corner on a cliff is drawn from where the grid has it, in metres
@@ -76,6 +77,19 @@ pub struct CliffCorner {
     pub m: integer,
     pub dx: float,
     pub dy: float,
+}
+
+pub struct StemHex { pub q: integer, pub r: integer }
+
+// Whether a great tree is in the way at a hex.  Its bark is too hard to chew
+// and its side too steep to climb, so nothing goes there.
+//
+// Example: @X397
+pub fn land_stem(w: const PaintedWorld, q: integer, r: integer) -> boolean {
+    if len(w.tiles) == 0 { return false; }
+    ls_k = gridmesh::chunk_of(q, r, LAND_TILE_SHIFT).ck;
+    if w.tiles[ls_k] == null { return false; }
+    w.tiles[ls_k]!.stems[q, r] != null
 }
 
 // One name for corner `i` of a hex, whichever of its three hexes asks.

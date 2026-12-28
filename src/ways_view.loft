@@ -45,10 +45,11 @@ pub struct WaysView {
     near: hash<WayKey[ck]>,         // the stretches uploaded
     at:   Hex,                      // where it last looked round
     busy: boolean,                  // whether some were left for the next frame
+    cold: boolean,                  // nothing was ever uploaded
 }
 
 pub fn ways_view_new() -> WaysView {
-    vn = WaysView { sets: [], near: [], at: Hex { q: 0, r: 0 }, busy: true };
+    vn = WaysView { sets: [], near: [], at: Hex { q: 0, r: 0 }, busy: true, cold: true };
     for _ in 0..WAYS_SETS { vn.sets += [group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES)]; }
     vn
 }
@@ -150,7 +151,8 @@ fn way_far(l: const hex_terrain::TerrainLine, x: float, y: float) -> float {
 pub fn ways_view_sync(win: Window, wv: WaysView, ways: const Ways, at: const Hex) {
     if !wv.busy && lat_distance(at, wv.at) < WAYS_STEP { return; }
     // The first time there is nothing to look at meanwhile, so all of them.
-    vs_left = if len(wv.near) == 0 { 100000 } else { WAYS_BAKES };
+    vs_left = if wv.cold { 100000 } else { WAYS_BAKES };
+    wv.cold = false;
     wv.at = Hex { q: at.q, r: at.r };
     wv.busy = false;
     vs_m = lat_to_metres(at);

@@ -541,7 +541,7 @@ pub fn sight_first_block(pal: vector<GroundType>, pw: PaintedWorld, hl: const He
 // Example: @DRY-129
 pub fn hex_walkable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                     q: integer, r: integer) -> boolean {
-    hex_ground(pal, pw, hl, q, r).walk_ground
+    !land_stem(pw, q, r) && hex_ground(pal, pw, hl, q, r).walk_ground
 }
 
 // Is this hex's SURFACE one a hovering mover can be over?
@@ -563,7 +563,7 @@ pub fn hex_walkable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightL
 // Example: @DRY-137
 pub fn hex_hoverable(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
                      q: integer, r: integer) -> boolean {
-    hex_ground(pal, pw, hl, q, r).walk_vehicle
+    !land_stem(pw, q, r) && hex_ground(pal, pw, hl, q, r).walk_vehicle
 }
 
 // Which column decides what a surface is for this mover.

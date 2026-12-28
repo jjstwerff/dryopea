@@ -41,7 +41,8 @@ behind you.  [`../triangles/cliffs.json`](../triangles/README.md)
 holds the numbers cliffs are made with.  You land beside a road: roads and railways lead to
 mines, factories and yards, which are bare ground so far
 ([`../examples/economy.json`](../examples/economy.json) says what needs what).  A tunnel mouth
-cannot be entered yet.  Laying them takes some ten seconds before the window opens.  ⚠ The first start after a code change
+cannot be entered yet.  A great tree is ten hexes thick: ride under it where it arches, or round
+its end; you cannot ride over it ([`../triangles/trees.json`](../triangles/README.md) says how they lie).  Laying them takes some ten seconds before the window opens.  ⚠ The first start after a code change
 compiles for a minute or two with nothing on screen.  ⚠ What you build stays
 while the game runs, however far you ride; it is not there when you open the world
 again (`plans/35` B1).
