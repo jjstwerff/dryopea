@@ -109,9 +109,9 @@ deps = ["gpu"]
 
 [[package]]
 name = "hex_terrain"
-version = "0.1.9"
-url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_terrain-v0.1.9/hex_terrain-0.1.9.tar.gz"
-sha256 = "3d29d55273226dbc4954339f8513ceb1f9db4756877730ad112e875f6e14668c"
+version = "0.1.11"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_terrain-v0.1.11/hex_terrain-0.1.11.tar.gz"
+sha256 = "0fac0e4673d2b57f183c97cf4dd8b0cafef34106e77ca372e055787475484330"
 source = "registry"
 deps = ["hex_grid"]
 

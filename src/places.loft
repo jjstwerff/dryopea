@@ -301,12 +301,12 @@ pub fn ways_lay(t: hex_terrain::Terrain, types: vector<hex_terrain::TerrainType>
 fn ways_follow(lines: vector<hex_terrain::TerrainLine>, g: Ground, grade: float, tunnels: boolean) {
     wo_all: vector<WayWater> = [];
     // A crossing may go on into the next line: they meet at the height the higher one needs.
-    wo_ends: vector<(float, float, float, float)> = [];
+    wo_ends: vector<(float, float, float, float, float)> = [];
     for wo_l in lines {
         wo_w = way_water(wo_l, g);
         for wo_e in [0, len(wo_l.tl_x) - 1] {
             // Dry ones too: they say how far down such an end may come.
-            wo_ends += [(wo_l.tl_x[wo_e]?, wo_l.tl_y[wo_e]?, wo_w.deck[wo_e]?, way_lowest(wo_l, wo_e, grade))];
+            wo_ends += [(wo_l.tl_x[wo_e]?, wo_l.tl_y[wo_e]?, wo_w.deck[wo_e]?, way_lowest(wo_l, wo_e, grade), way_needed(wo_l, wo_w, wo_e, grade, tunnels))];
         }
         wo_all += [wo_w];
     }
@@ -314,13 +314,16 @@ fn ways_follow(lines: vector<hex_terrain::TerrainLine>, g: Ground, grade: float,
         wo_d = &wo_all[wo_m#index]!;
         for wo_f in [0, len(wo_m.tl_x) - 1] {
             wo_low = 0.0 - WAY_HELD;
+            wo_need = 0.0 - WAY_HELD;
             for wo_o in wo_ends {
                 if abs(wo_o.0 - wo_m.tl_x[wo_f]?) + abs(wo_o.1 - wo_m.tl_y[wo_f]?) >= 0.5 { continue; }
                 wo_d.deck[wo_f] = max(wo_d.deck[wo_f]?, wo_o.2);
                 wo_low = max(wo_low, wo_o.3);
+                wo_need = max(wo_need, wo_o.4);
             }
             // An end over water comes to the bridge's height, as near as the lines that meet there can.
             if (wo_d.deck[wo_f]?) > 0.0 - WAY_HELD { wo_m.tl_z[wo_f] = max(wo_d.deck[wo_f]?, min(wo_m.tl_z[wo_f]?, wo_low)); }
+            wo_m.tl_z[wo_f] = max(wo_m.tl_z[wo_f]?, wo_need);
         }
         way_follow(wo_m, wo_d, g, grade, tunnels);
     }
@@ -340,6 +343,23 @@ fn way_lowest(l: const hex_terrain::TerrainLine, e: integer, grade: float) -> fl
         if wl_k == wl_n - 1 || (l.tl_on[wl_i]?) == 1 { wl_low = max(wl_low, l.tl_z[wl_i]? - grade * wl_far); }
     }
     wl_low
+}
+
+// How high the end `e` of a line must lie, for the grade to clear the water further along it.
+fn way_needed(l: const hex_terrain::TerrainLine, wet: const WayWater, e: integer, grade: float, tunnels: boolean) -> float {
+    wn_n = len(l.tl_x);
+    wn_far = 0.0;
+    wn_need = 0.0 - WAY_HELD;
+    wn_end = l.tl_z[if e == 0 { 0 } else { wn_n - 1 }]?;
+    for wn_k in 1..wn_n - 1 {
+        wn_i = if e == 0 { wn_k } else { wn_n - 1 - wn_k };
+        wn_j = if e == 0 { wn_i - 1 } else { wn_i + 1 };
+        // What lies beyond a tunnel, that tunnel answers for; and an end far below water goes under it.
+        if (l.tl_on[wn_i]?) == 1 || (tunnels && wn_end < wet.water[wn_i]? - WAY_BENEATH) { break; }
+        wn_far += hypot(l.tl_x[wn_i]? - l.tl_x[wn_j]?, l.tl_y[wn_i]? - l.tl_y[wn_j]?);
+        wn_need = max(wn_need, wet.water[wn_i]? + 0.6 * WAY_CLEAR - grade * wn_far);
+    }
+    wn_need
 }
 
 // The least height a way may have at each point of a line for the water there, and the water itself;
@@ -424,20 +444,25 @@ fn way_follow(l: hex_terrain::TerrainLine, wet: const WayWater, g: Ground, grade
     // And no further from what is held than the grade brings it.
     wf_top: vector<float> = [];
     wf_bot: vector<float> = [];
+    wf_held: vector<boolean> = [];
     for wf_a in 0..wf_n {
         wf_h = wf_a == 0 || wf_a == wf_n - 1 || (l.tl_on[wf_a]?) == 1 || (l.tl_on[wf_a - 1]?) == 1 || (l.tl_on[wf_a + 1]?) == 1;
+        wf_held += [wf_h];
         wf_top += [if wf_h { l.tl_z[wf_a]? } else { WAY_HELD }];
         wf_bot += [if wf_h { l.tl_z[wf_a]? } else { 0.0 - WAY_HELD }];
     }
     for wf_way2 in [1, -1] { for wf_k2 in 1..wf_n {
         wf_j2 = if wf_way2 == 1 { wf_k2 } else { wf_n - 1 - wf_k2 };
         wf_f2 = wf_j2 - wf_way2;
+        // A held place answers for itself: what lies beyond it says nothing on this side.
+        if wf_held[wf_j2]? { continue; }
         wf_d2 = grade * hypot(l.tl_x[wf_j2]? - l.tl_x[wf_f2]?, l.tl_y[wf_j2]? - l.tl_y[wf_f2]?);
         wf_top[wf_j2] = min(wf_top[wf_j2]?, wf_top[wf_f2]? + wf_d2);
         wf_bot[wf_j2] = max(wf_bot[wf_j2]?, wf_bot[wf_f2]? - wf_d2);
     } }
+    wf_most = max(WAY_STEEPEST * grade, way_between(l, grade));
     for wf_b in 0..wf_n {
-        // Between two held places too far apart in height for the grade it stays as it was.
+        // Between two held places too far apart in height for the grade it has the slope from `way_between`.
         if (wf_top[wf_b]?) >= wf_bot[wf_b]? + 0.01 && (wf_high[wf_b]?) <= 0.5 * WAY_HELD && (wf_low[wf_b]?) >= 0.0 - 0.5 * WAY_HELD {
             l.tl_z[wf_b] = min(wf_top[wf_b]?, max(wf_bot[wf_b]?, max(wf_over[wf_b]?, 0.5 * (wf_high[wf_b]? + wf_low[wf_b]?))));
         }
@@ -448,6 +473,44 @@ fn way_follow(l: hex_terrain::TerrainLine, wet: const WayWater, g: Ground, grade
         l.tl_z[wf_b] = max(l.tl_z[wf_b]?, wet.water[wf_b]? + 0.6 * WAY_CLEAR);
         l.tl_on[wf_b] = if (wet.water[wf_b]?) > 0.0 - WAY_HELD { 2 } else { 0 };
     }
+    way_raise(l, wf_most);
+}
+
+// Where water pushed one point up, those beside it come up too, until no step inside the line is
+// steeper than `most`: never down, into water.  Its ends stay.
+pub fn way_raise(l: hex_terrain::TerrainLine, most: float) {
+    wr_n = len(l.tl_x);
+    for wr_way3 in [1, -1] { for wr_k3 in 1..wr_n - 1 {
+        wr_j3 = if wr_way3 == 1 { wr_k3 } else { wr_n - 1 - wr_k3 };
+        wr_f3 = wr_j3 - wr_way3;
+        wr_d3 = most * hypot(l.tl_x[wr_j3]? - l.tl_x[wr_f3]?, l.tl_y[wr_j3]? - l.tl_y[wr_f3]?);
+        l.tl_z[wr_j3] = max(l.tl_z[wr_j3]?, l.tl_z[wr_f3]? - wr_d3);
+    } }
+}
+
+const WAY_STEEPEST: float = 1.5;    // times its grade, where water leaves a way no other choice
+
+// Between two held places too far apart in height for the grade: one slope from the one to the other,
+// which is the least steep there is.  Answers the steepest it had to make.
+pub fn way_between(l: hex_terrain::TerrainLine, grade: float) -> float {
+    wb_most = 0.0;
+    wb_n = len(l.tl_x);
+    wb_from = 0;
+    wb_far = 0.0;
+    wb_at = [0.0];
+    for wb_i in 1..wb_n {
+        wb_far += hypot(l.tl_x[wb_i]? - l.tl_x[wb_i - 1]?, l.tl_y[wb_i]? - l.tl_y[wb_i - 1]?);
+        wb_at += [wb_far];
+        if wb_i < wb_n - 1 && (l.tl_on[wb_i]?) != 1 && (l.tl_on[wb_i - 1]?) != 1 && (l.tl_on[wb_i + 1]?) != 1 { continue; }
+        wb_long = wb_far - wb_at[wb_from]?;
+        wb_up = l.tl_z[wb_i]? - l.tl_z[wb_from]?;
+        if abs(wb_up) > grade * wb_long && wb_long > 0.0 {
+            wb_most = max(wb_most, (abs(wb_up) / wb_long)?);
+            for wb_k in wb_from + 1..wb_i { l.tl_z[wb_k] = l.tl_z[wb_from]? + (wb_up * (wb_at[wb_k]? - wb_at[wb_from]?) / wb_long)?; }
+        }
+        wb_from = wb_i;
+    }
+    wb_most
 }
 
 const WAY_HELD: float = 1.0e6;      // metres: no limit

@@ -457,7 +457,7 @@ continents of `examples/world.json` (an example, `@X385`), about two seconds to 
 
 - **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
   Only the riding view does this; the rules and the editor's colours are as they were.
-- **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
+- **`hex_terrain` 0.1.11 comes from the registry** since 2026-12-29; the copy in `lib/` is gone.
 
 ![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
 
@@ -995,9 +995,8 @@ list of copies; ways now have a point every 4 to 7 m.
 
 ⚠ Open: where a road crosses a ridge it may lie in a cutting of 80 to 210 m, for a road has no tunnels
 (this is older than the bridges).  A railway line that is held at both ends can be steeper than its 10 %:
-0.36 at the worst in world 1 and 0.88 in world 2, at one short stretch between a bridge and a junction.
-It was 2.31 there until an end over water could come no lower than its other lines can climb from
-(`way_lowest`).
+it then climbs evenly from the one end to the other (`way_between`), at the worst by 32, 31 and 18 % in worlds
+1, 3 and 4.  In world 2 one line comes off a bridge over a lake and must be in a tunnel some 17 m on: 55 %.
 Laying all ways of a world took 8.6 s in the `--ship` build on a busy machine (3.3 s before the lines
 got their finer points, on a quieter one): it is waited for once, at the start.
 
