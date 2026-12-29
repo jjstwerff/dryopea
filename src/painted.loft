@@ -59,6 +59,7 @@ pub struct PaintedWorld {
     pub mid:     Hex,               // where the player is, in a seeded world
     pub reach:   integer,           // hexes round `mid` the game is played on
     pub bores:   vector<Bore> = [], // what runs under a seeded world
+    pub spans:   vector<Span> = [], // and the bridges over it
 }
 
 // One tile of land: `ck`, `cx` and `cy` are `gridmesh::chunk_of`'s.

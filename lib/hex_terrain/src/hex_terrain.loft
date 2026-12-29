@@ -3079,9 +3079,10 @@ struct ThMeet { me_x: float, me_y: float, me_up: float, me_wide: float }
 // lies level for `reach` about it, and eases off from there no steeper than `grade` more than the
 // line had; it goes by the distance to the crossing, so lines that join each other stay joined.
 // For the lines of a second rule, once the first's are known.
+// More than `clear` apart in height they do not meet: one passes over the other.  0 is no such limit.
 //
 // Example: @HXT-023
-pub fn terrain_lines_meet(lines: vector<TerrainLine>, others: const vector<TerrainLine>, reach: float, grade: float) {
+pub fn terrain_lines_meet(lines: vector<TerrainLine>, others: const vector<TerrainLine>, reach: float, grade: float, clear: float = 0.0) {
   meets: vector<ThMeet> = [];
   for l in lines {
     for o in others {
@@ -3099,6 +3100,7 @@ pub fn terrain_lines_meet(lines: vector<TerrainLine>, others: const vector<Terra
           g = ((px * uy - py * ux) / turn)?;
           if f < 0.0 || f > 1.0 || g < 0.0 || g > 1.0 { continue; }
           up = o.tl_z[k]? + g * (o.tl_z[k + 1]? - o.tl_z[k]?) - l.tl_z[i]? - f * (l.tl_z[i + 1]? - l.tl_z[i]?);
+          if clear > 0.0 && abs(up) > clear { continue; }
           // The steepest of the easing is one and a half times its mean.
           meets += [ThMeet { me_x: ax + f * ux, me_y: ay + f * uy, me_up: up, me_wide: reach + (1.5 * abs(up) / grade)? }];
         }

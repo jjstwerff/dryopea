@@ -746,6 +746,89 @@ fn room_quads(q: hex_edge::Quads, b: const Bore) {
 
 fn bore_lined(b: const Bore) -> integer { if b.lining == BORE_ROUND { M_LINING } else { M_ROCK } }
 
+// ─── A bridge ───────────────────────────────────────────────────
+
+const SPAN_EDGE:  float = 0.35;     // how thick its parapet is
+const SPAN_WALL:  float = 0.95;     // and how high
+const SPAN_CUTS:  integer = 3;      // pieces its arch is drawn in, for each step of the deck
+const SPAN_PIER:  float = 1.0;      // half a pier's width along the deck
+const SPAN_HEAD:  float = 14.0;     // metres an abutment goes down: the bank hides what is not seen
+
+// The faces of part `part` of a bridge: `BORE_PART` of its steps, and the piers there.  The way over
+// it is `ways_view.loft`'s, as it is on land.
+//
+// Example: @X401
+pub fn span_quads(s: const Span, part: integer) -> hex_edge::Quads {
+    sq = hex_edge::quads_new();
+    sq_b = s.line;
+    sq_n = len(sq_b.x) - 1;
+    sq_o = sq_b.half + SPAN_EDGE;
+    sq_long = bore_long(sq_b);
+    for sq_i in part * BORE_PART..min(sq_n, (part + 1) * BORE_PART) {
+        sq_way = bore_way(sq_b, sq_i);
+        sq_l = (0.0 - sq_way.1, sq_way.0, 0.0);
+        hex_edge::quad_add(sq, bore_spot(sq_b, sq_i, 0.0 - sq_o, 0.02), bore_spot(sq_b, sq_i + 1, 0.0 - sq_o, 0.02), bore_spot(sq_b, sq_i + 1, sq_o, 0.02), bore_spot(sq_b, sq_i, sq_o, 0.02),
+                           (0.0, 0.0, 1.0), M_PLINTH, PART);
+        for sq_c in 0..SPAN_CUTS {
+            sq_f = (sq_c as float) / (SPAN_CUTS as float);
+            sq_g = ((sq_c + 1) as float) / (SPAN_CUTS as float);
+            sq_d = 0.0 - span_deep(s, sq_b.far[sq_i]? + sq_f * (sq_b.far[sq_i + 1]? - sq_b.far[sq_i]?));
+            sq_e = 0.0 - span_deep(s, sq_b.far[sq_i]? + sq_g * (sq_b.far[sq_i + 1]? - sq_b.far[sq_i]?));
+            hex_edge::quad_add(sq, span_spot(sq_b, sq_i, sq_f, 0.0 - sq_o, sq_d), span_spot(sq_b, sq_i, sq_g, 0.0 - sq_o, sq_e), span_spot(sq_b, sq_i, sq_g, sq_o, sq_e), span_spot(sq_b, sq_i, sq_f, sq_o, sq_d),
+                               (0.0, 0.0, -1.0), M_WALL, PART);
+            for sq_s in [-1.0, 1.0] {
+                hex_edge::quad_add(sq, span_spot(sq_b, sq_i, sq_f, sq_s * sq_o, sq_d), span_spot(sq_b, sq_i, sq_g, sq_s * sq_o, sq_e), span_spot(sq_b, sq_i, sq_g, sq_s * sq_o, 0.02), span_spot(sq_b, sq_i, sq_f, sq_s * sq_o, 0.02),
+                                   (sq_s * sq_l.0, sq_s * sq_l.1, 0.0), M_WALL, PART);
+            }
+        }
+        for sq_t in [-1.0, 1.0] {
+            if span_gap(s, sq_i, sq_t) { continue; }
+            if s.rail {
+                // A railway has a railing: two bars on posts.
+                for sq_u in [0.5, 1.0] { strut_add(sq, bore_spot(sq_b, sq_i, sq_t * (sq_b.half + 0.15), sq_u), bore_spot(sq_b, sq_i + 1, sq_t * (sq_b.half + 0.15), sq_u), 0.09, M_METAL); }
+                for sq_h in [0.0, 0.5] { strut_add(sq, span_spot(sq_b, sq_i, sq_h, sq_t * (sq_b.half + 0.15), 0.0), span_spot(sq_b, sq_i, sq_h, sq_t * (sq_b.half + 0.15), 1.0), 0.1, M_METAL); }
+                continue;
+            }
+            sq_v = sq_t * sq_b.half;
+            sq_w = sq_t * sq_o;
+            hex_edge::quad_add(sq, bore_spot(sq_b, sq_i, sq_v, 0.0), bore_spot(sq_b, sq_i + 1, sq_v, 0.0), bore_spot(sq_b, sq_i + 1, sq_v, SPAN_WALL), bore_spot(sq_b, sq_i, sq_v, SPAN_WALL),
+                               (0.0 - sq_t * sq_l.0, 0.0 - sq_t * sq_l.1, 0.0), M_WALL, PART);
+            hex_edge::quad_add(sq, bore_spot(sq_b, sq_i, sq_w, 0.0), bore_spot(sq_b, sq_i + 1, sq_w, 0.0), bore_spot(sq_b, sq_i + 1, sq_w, SPAN_WALL), bore_spot(sq_b, sq_i, sq_w, SPAN_WALL),
+                               (sq_t * sq_l.0, sq_t * sq_l.1, 0.0), M_WALL, PART);
+            hex_edge::quad_add(sq, bore_spot(sq_b, sq_i, sq_v, SPAN_WALL), bore_spot(sq_b, sq_i + 1, sq_v, SPAN_WALL), bore_spot(sq_b, sq_i + 1, sq_w, SPAN_WALL), bore_spot(sq_b, sq_i, sq_w, SPAN_WALL),
+                               (0.0, 0.0, 1.0), M_PLINTH, PART);
+        }
+    }
+    sq_from = sq_b.far[part * BORE_PART]?;
+    sq_to = sq_b.far[min(sq_n, (part + 1) * BORE_PART)]?;
+    for sq_p in s.piers {
+        if sq_p.along < sq_from || sq_p.along >= sq_to { continue; }
+        sq_a = bore_on(sq_b, sq_p.along);
+        sq_z = sq_a.2 - span_deep(s, sq_p.along);
+        hex_edge::box_add(sq, sq_a.0, sq_a.1, 0.0 - sq_a.4, sq_a.3, 0.0 - sq_b.half, sq_b.half, 0.0 - SPAN_PIER, SPAN_PIER, sq_p.foot, sq_z + 0.3, M_WALL, PART);
+        hex_edge::box_add(sq, sq_a.0, sq_a.1, 0.0 - sq_a.4, sq_a.3, 0.0 - sq_o - 0.1, sq_o + 0.1, 0.0 - SPAN_PIER - 0.2, SPAN_PIER + 0.2, sq_z - 0.25, sq_z + 0.15, M_PLINTH, PART);
+    }
+    for sq_k in [0, sq_n] {
+        if sq_k < part * BORE_PART || sq_k > min(sq_n, (part + 1) * BORE_PART) || (sq_k > 0 && sq_k == part * BORE_PART) { continue; }
+        // Its abutment stands in the bank, and the parapets end in posts.
+        sq_m = bore_on(sq_b, if sq_k == 0 { min(1.0, sq_long / 2.0) } else { max(sq_long - 1.0, sq_long / 2.0) });
+        hex_edge::box_add(sq, sq_m.0, sq_m.1, 0.0 - sq_m.4, sq_m.3, 0.0 - sq_o - 0.15, sq_o + 0.15, -1.0, 1.0, sq_m.2 - SPAN_HEAD, sq_m.2 - 0.4, M_WALL, PART);
+        for sq_r in [-1.0, 1.0] {
+            sq_x = sq_r * (sq_b.half + SPAN_EDGE / 2.0);
+            if span_gap(s, if sq_k == 0 { 0 } else { sq_n - 1 }, sq_r) { continue; }
+            hex_edge::box_add(sq, sq_m.0, sq_m.1, 0.0 - sq_m.4, sq_m.3, sq_x - 0.3, sq_x + 0.3, -0.9, -0.3, sq_m.2 - 0.05, sq_m.2 + 1.35, M_PLINTH, PART);
+        }
+    }
+    sq
+}
+
+// A place on a deck part of a step on from point `i`.
+fn span_spot(b: const Bore, i: integer, f: float, v: float, up: float) -> (float, float, float) {
+    ss_a = bore_spot(b, i, v, up);
+    ss_b = bore_spot(b, i + 1, v, up);
+    (ss_a.0 + f * (ss_b.0 - ss_a.0), ss_a.1 + f * (ss_b.1 - ss_a.1), ss_a.2 + f * (ss_b.2 - ss_a.2))
+}
+
 // How a material is lit: 0 by the sun, 1 by lamps, 2 gives light itself.
 pub fn works_light(m: integer) -> float { if m == M_LAMP { 2.0 } else if m >= M_LINING { 1.0 } else { 0.0 } }
 

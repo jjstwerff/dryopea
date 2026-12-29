@@ -1250,6 +1250,8 @@ fn test_the_nearest_line_and_a_level_crossing() {
   tracks = terrain_way_lines(rail, t, types, p, none);
   roads = terrain_way_lines(road, t, types, p, none);
   for l in tracks { for i in 0..len(l.tl_z) { l.tl_z[i] = 90.0; } }
+  terrain_lines_meet(roads, tracks, 100.0, 0.2, 30.0);
+  for l0 in roads { for z0 in l0.tl_z { assert(z0 < 60.0, "40 m apart they pass, one over the other: {z0}"); } }
   terrain_lines_meet(roads, tracks, 100.0, 0.2);
   crossed = 0;
   for l2 in roads { for i2 in 0..len(l2.tl_x) {

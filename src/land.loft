@@ -140,7 +140,11 @@ struct NearWays {
     roads: vector<hex_terrain::TerrainLine>,
     yards: vector<Place>,
     bores: vector<NearBore>,
+    heads: vector<SpanHead>,        // where bridges begin
+    spans: vector<integer>,
 }
+// An end of a bridge, on the map, and half its width: the bank slopes down from there.
+struct SpanHead { x: float, y: float, z: float, half: float }
 struct NearBore { i: integer, from: integer, to: integer }      // the points of a bore that can reach it
 
 struct NearTrunks { ck: i64, trunks: vector<Trunk> }
@@ -159,6 +163,7 @@ pub struct Land {
     fine: hash<FineLand[ck]>,
     pub ways: Ways,                 // empty until `land_ways`
     pub bores: vector<Bore>,        // the tunnels, and then the mines
+    pub spans: vector<Span>,        // the bridges
     pub works: vector<Work>,        // what stands at the places
     beds:   hash<NearWays[ck]>,     // those that reach 16 x 16 hexes
     pub trees: vector<Trunk>,       // empty until `land_trees`
@@ -211,7 +216,7 @@ pub fn land_new(seed: integer, pal: vector<GroundType>, cols: integer = 0, rows:
     ln_c = if len(ln_plan.lands) == 0 { land_none() } else { land_coarse(ln_p, ln_y, ln_plan) };
     ln_w = Land { seed: seed, plan: ln_plan, whose: ln_c.tw_part, t: ln_c.tw_map, p: ln_p, types: ln_y,
                   rivers: hex_terrain::terrain_rivers(ln_c.tw_map, ln_y, ln_p), near: [],
-                  raw: [], wide: [], fine: [], ways: ways_none(), bores: [], works: [], beds: [], trees: [], stems: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs), ledges: land_ledges(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
+                  raw: [], wide: [], fine: [], ways: ways_none(), bores: [], spans: [], works: [], beds: [], trees: [], stems: [], cliffs: land_cliffs(file(LAND_CLIFFS_PATH).content()? as LandCliffs), ledges: land_ledges(file(LAND_CLIFFS_PATH).content()? as LandCliffs),
                   biomes: file(LAND_BIOMES_PATH).content()? as vector<LandBiome>,
                   kinds: [], wild: [], tri: [], water_drop: 0.0, next: tile_new(0, 0), made: -1 };
     for ln_b in ln_w.biomes { ln_w.kinds += [palette_index_of(pal, ln_b.ground)]; }
@@ -529,12 +534,15 @@ pub fn far_index(f: const FarLand, i: integer, j: integer) -> integer { (j + FAR
 pub fn land_ways(w: Land) {
     w.ways = ways_lay(w.t, w.types, w.p, w.rivers, file(LAND_ECONOMY_PATH).content()? as Economy);
     w.bores = [];
+    w.spans = [];
     w.works = [];
     w.beds = [];
     tunnels_all(w, w.ways.rails);
     tunnels_all(w, w.ways.roads);
+    spans_mark(w);
     ways_cut(w.ways);
     land_bore(w);
+    land_spans(w);
     land_build(w);
     w.beds = [];
 }
@@ -553,8 +561,16 @@ fn land_bore(w: Land) {
 }
 
 fn bores_of(out: vector<Bore>, lines: vector<hex_terrain::TerrainLine>) {
+    for bo_d in drifts_whole(lines, 1, DRIFT_OUT) {
+        out += [bore_new(bo_d.x, bo_d.y, bo_d.z, TUNNEL_HALF, TUNNEL_SPRING, BORE_ROUND, !bo_d.loose1)];
+    }
+}
+
+// The parts of these lines marked `kind`, each whole however many lines it runs through, and `more` metres longer at its ends.
+fn drifts_whole(lines: const vector<hex_terrain::TerrainLine>, kind: integer, more: float) -> vector<Drift> {
+    out: vector<Drift> = [];
     bo_all: vector<Drift> = [];
-    for bo_l in lines { drifts_of(bo_all, bo_l); }
+    for bo_l in lines { drifts_of(bo_all, bo_l, kind, more); }
     for bo_i in 0..len(bo_all) {
         if (bo_all[bo_i]!).used { continue; }
         bo_d = bo_all[bo_i]!;
@@ -570,8 +586,9 @@ fn bores_of(out: vector<Bore>, lines: vector<hex_terrain::TerrainLine>) {
         if bo_d.loose0 && drifts_at(bo_all, bo_d.x[0]?, bo_d.y[0]?) < 2 { bo_d.loose0 = false; }
         // Where three meet, two are one tunnel and the third ends at its side.
         if bo_d.loose0 && !bo_d.loose1 { bo_d = drift_back(bo_d); }
-        if len(bo_d.x) > 2 { out += [bore_new(bo_d.x, bo_d.y, bo_d.z, TUNNEL_HALF, TUNNEL_SPRING, BORE_ROUND, !bo_d.loose1)]; }
+        if len(bo_d.x) > 2 { out += [bo_d]; }
     }
+    out
 }
 
 // How many of these end at a place.
@@ -620,9 +637,9 @@ fn drift_on(all: vector<Drift>, d: Drift) -> boolean {
 const DRIFT_OUT: float = 6.5;       // metres it reaches into the open
 
 // The way it comes out by, from point `at` of the line: in the order the drift runs.
-fn drift_mouth(d: Drift, l: const hex_terrain::TerrainLine, at: integer, way: integer) {
+fn drift_mouth(d: Drift, l: const hex_terrain::TerrainLine, at: integer, way: integer, more: float) {
     dm: vector<(float, float, float)> = [];
-    dm_left = DRIFT_OUT;
+    dm_left = more;
     dm_k = at;
     #ends "it runs out of line or of metres"
     while dm_left > 0.01 && dm_k + way >= 0 && dm_k + way < len(l.tl_x) {
@@ -641,19 +658,19 @@ fn drift_mouth(d: Drift, l: const hex_terrain::TerrainLine, at: integer, way: in
 }
 
 // The drifts of a stretch.  Each starts a little before the hill does.
-fn drifts_of(out: vector<Drift>, l: const hex_terrain::TerrainLine) {
+fn drifts_of(out: vector<Drift>, l: const hex_terrain::TerrainLine, kind: integer, more: float) {
     lb_n = len(l.tl_x);
     lb_i = 0;
     #ends "each round goes past at least one point"
     while lb_i < lb_n {
-        if (l.tl_on[lb_i]?) != 1 { lb_i += 1; continue; }
+        if (l.tl_on[lb_i]?) != kind { lb_i += 1; continue; }
         lb_j = lb_i;
         #ends "it stops at the last point"
-        while lb_j + 1 < lb_n && (l.tl_on[lb_j + 1]?) == 1 { lb_j += 1; }
+        while lb_j + 1 < lb_n && (l.tl_on[lb_j + 1]?) == kind { lb_j += 1; }
         lb_d = Drift { x: [], y: [], z: [], loose0: lb_i == 0, loose1: lb_j == lb_n - 1, used: false };
-        drift_mouth(lb_d, l, lb_i, -1);
+        drift_mouth(lb_d, l, lb_i, -1, more);
         for lb_k in lb_i..=lb_j { lb_d.x += [l.tl_x[lb_k]?]; lb_d.y += [0.0 - l.tl_y[lb_k]?]; lb_d.z += [l.tl_z[lb_k]?]; }
-        drift_mouth(lb_d, l, lb_j, 1);
+        drift_mouth(lb_d, l, lb_j, 1, more);
         if len(lb_d.x) > 1 { out += [lb_d]; }
         lb_i = lb_j + 1;
     }
@@ -723,6 +740,137 @@ fn tunnels_join(l: hex_terrain::TerrainLine) {
         if tj_last >= 0 && tj_far < TUNNEL_GAP { for tj_k in tj_last + 1..tj_i { l.tl_on[tj_k] = 1; } }
         tj_last = tj_i;
         tj_far = 0.0;
+    }
+}
+
+// ─── The bridges ────────────────────────────────────────────────
+
+const SPAN_BANK: float = 15.0;      // metres over dry land at which a way is a bridge and not a bank
+const SPAN_UNDER: float = 5.0;      // and over another way
+const SPAN_FOOT: float = 2.5;       // and how low the bank is where the bridge begins
+const SPAN_GROW: integer = 8;       // points, some 4 m apart, it reaches past what it crosses at the most
+const SPAN_GAP:  integer = 5;       // points of ground between two that are one bridge
+const SPAN_OUT:  float = 3.0;       // metres it lies on its bank
+const SPAN_ENDS: float = 4.5;       // metres of its ends that are never shut: one rides on and off there
+const SPAN_ROAD: float = 2.75;      // half a deck's width between its parapets
+const SPAN_RAIL: float = 2.1;
+const SPAN_BAY:  float = 24.0;      // metres between two piers, and of a high one
+const SPAN_BAY_HIGH: float = 40.0;
+const SPAN_RISE: float = 4.5;       // the most an arch deepens towards its piers
+const SPAN_ROOM: float = 1.0;       // metres its foot stays over the water
+const SPAN_ROCK: float = 5.0;       // metres a pier goes into what it stands on
+
+// Say where each way is a bridge: over water, over a dip too deep to fill, and over another way.
+//
+// ⚠ Not one loop over `[rails, roads]`: a list written out holds copies, and the marks would be lost.
+fn spans_mark(w: Land) {
+    spans_mark_on(w, w.ways.rails, w.ways.roads);
+    spans_mark_on(w, w.ways.roads, w.ways.rails);
+}
+
+fn spans_mark_on(w: Land, lines: vector<hex_terrain::TerrainLine>, others: const vector<hex_terrain::TerrainLine>) {
+    for sm_l in lines {
+        sm_n = len(sm_l.tl_x);
+        sm_o = hex_terrain::terrain_lines_near(others, sm_l.tl_x0, sm_l.tl_y0, sm_l.tl_x1, sm_l.tl_y1, 10.0);
+        sm_up: vector<float> = [];      // how far over the ground, -1 in a tunnel or a yard
+        for sm_i in 0..sm_n {
+            sm_x = sm_l.tl_x[sm_i]?;
+            sm_y = sm_l.tl_y[sm_i]?;
+            if (sm_l.tl_on[sm_i]?) == 1 || in_yard(w, sm_x, sm_y) { sm_up += [-1.0]; if (sm_l.tl_on[sm_i]?) != 1 { sm_l.tl_on[sm_i] = 0; } continue; }
+            sm_s = land_sample_at(w, sm_x, sm_y);
+            sm_g = sm_l.tl_z[sm_i]? - max(0.0, sm_s.0);
+            sm_c = hex_terrain::terrain_line_at(sm_o, sm_x, sm_y);
+            sm_on = sm_s.0 <= 0.0 || (sm_s.1 > 0 && sm_s.1 < LAND_IS_SAND) || sm_g > SPAN_BANK
+                    || (sm_c.la_off < 8.0 && sm_c.la_on != 1 && sm_l.tl_z[sm_i]? - sm_c.la_z > SPAN_UNDER);
+            sm_l.tl_on[sm_i] = if sm_on { 2 } else { 0 };
+            sm_up += [sm_g];
+        }
+        spans_grow(sm_l, sm_up);
+    }
+}
+
+// A bridge begins where the bank before it is low, and two with hardly any ground between are one.
+fn spans_grow(l: hex_terrain::TerrainLine, up: const vector<float>) {
+    sg_n = len(l.tl_x);
+    for sg_way in [1, -1] {
+        sg_left = 0;
+        for sg_k in 0..sg_n {
+            sg_i = if sg_way == 1 { sg_k } else { sg_n - 1 - sg_k };
+            if (l.tl_on[sg_i]?) == 2 { sg_left = SPAN_GROW; continue; }
+            if (l.tl_on[sg_i]?) == 1 || sg_left <= 0 || (up[sg_i]?) < SPAN_FOOT { sg_left = 0; continue; }
+            // Marked apart, or it would grow from what it grew.
+            l.tl_on[sg_i] = 3;
+            sg_left -= 1;
+        }
+    }
+    for sg_j in 0..sg_n { if (l.tl_on[sg_j]?) == 3 { l.tl_on[sg_j] = 2; } }
+    sg_last = -1;
+    for sg_m in 0..sg_n {
+        if (l.tl_on[sg_m]?) == 1 || (up[sg_m]?) < 0.0 - 0.5 { sg_last = -1; continue; }
+        if (l.tl_on[sg_m]?) != 2 { continue; }
+        if sg_last >= 0 && sg_m - sg_last <= SPAN_GAP { for sg_f in sg_last + 1..sg_m { l.tl_on[sg_f] = 2; } }
+        sg_last = sg_m;
+    }
+}
+
+// Build them.
+fn land_spans(w: Land) {
+    for ls_way in [(w.ways.rails, true), (w.ways.roads, false)] {
+        for ls_d in drifts_whole(ls_way.0, 2, SPAN_OUT) {
+            w.spans += [span_build(w, bore_new(ls_d.x, ls_d.y, ls_d.z, if ls_way.1 { SPAN_RAIL } else { SPAN_ROAD }, 0.0, BORE_ROUND, true), ls_way.1)];
+        }
+    }
+    spans_join(w.spans);
+}
+
+// A deck with piers under it, clear of the ways it crosses.
+fn span_build(w: Land, line: Bore, rail: boolean) -> Span {
+    sb_long = bore_long(line);
+    sb = Span { line: line, piers: [], rail: rail };
+    sb_high = 0.0;
+    for sb_i in 0..len(line.x) { sb_high = max(sb_high, line.z[sb_i]? - max(0.0, land_sample_at(w, line.x[sb_i]?, 0.0 - line.y[sb_i]?).0)); }
+    sb_n = max(1, round(sb_long / if sb_high > 18.0 { SPAN_BAY_HIGH } else { SPAN_BAY } ?? 1.0) as integer);
+    sb_low = sb_high;
+    for sb_k in 1..sb_n {
+        sb_a = sb_long * (sb_k as float) / (sb_n as float) ?? 0.0;
+        for sb_t in [0.0, 5.0, -5.0, 9.0, -9.0] {
+            sb_p = bore_on(line, sb_a + sb_t);
+            sb_s = land_sample_at(w, sb_p.0, 0.0 - sb_p.1);
+            if way_beneath(w, sb_p.0, 0.0 - sb_p.1, sb_p.2) { continue; }
+            sb_low = min(sb_low, sb_p.2 - max(0.0, sb_s.0));
+            sb.piers += [Pier { along: sb_a + sb_t, x: sb_p.0, y: sb_p.1, foot: max(0.0, sb_s.0) - SPAN_ROCK }];
+            break;
+        }
+    }
+    // An arch between the banks alone springs from them.
+    sb.rise = min(SPAN_RISE, max(0.4, if len(sb.piers) == 0 { min(0.12 * sb_long, sb_high - SPAN_ROOM - 0.7) } else { sb_low - SPAN_ROOM - 0.7 }));
+    sb
+}
+
+fn way_beneath(w: const Land, x: float, y: float, z: float) -> boolean {
+    for wb_l in [w.ways.rails, w.ways.roads] {
+        wb_n = hex_terrain::terrain_line_at(hex_terrain::terrain_lines_near(wb_l, x, y, x, y, 6.0), x, y);
+        if wb_n.la_off < 4.5 && wb_n.la_on != 1 && wb_n.la_z < z - 3.0 { return true; }
+    }
+    false
+}
+
+// The hexes `from` to `to` of row `r` with a pier in them, or with too little room under a deck.
+fn span_row(w: Land, t: LandTile, r: integer, from: integer, to: integer) {
+    if len(w.spans) == 0 { return; }
+    for sr_q in t.ground.gr_q0 + from..t.ground.gr_q0 + to {
+        sr_n = &w.beds[land_beds(w, sr_q, r)]!;
+        if len(sr_n.spans) == 0 { continue; }
+        sr_p = lat_to_metres(Hex { q: sr_q, r: r });
+        sr_h = hex_field::height_get(t.ground.gr_heights, sr_q, r);
+        for sr_i in sr_n.spans {
+            sr_s = w.spans[sr_i]!;
+            sr_a = bore_near(sr_s.line, sr_p.0, 0.0 - sr_p.1);
+            if abs(sr_a.off) > sr_s.line.half + 0.8 || sr_a.along < SPAN_ENDS || sr_a.along > bore_long(sr_s.line) - SPAN_ENDS || sr_a.z < sr_h + 0.6 { continue; }
+            sr_shut = sr_a.z - span_deep(sr_s, sr_a.along) < sr_h + TREE_CLEAR;
+            for sr_e in sr_s.piers { if abs(sr_e.along - sr_a.along) < 1.4 { sr_shut = true; } }
+            if sr_shut && t.stems[sr_q, r] == null { t.stems += [StemHex { q: sr_q, r: r }]; }
+        }
     }
 }
 
@@ -910,7 +1058,24 @@ fn beds_in(w: const Land, ck: i64, x0: float, y0: float, x1: float, y1: float) -
         rails: hex_terrain::terrain_lines_near(w.ways.rails, x0, y0, x1, y1, bi_f),
         roads: hex_terrain::terrain_lines_near(w.ways.roads, x0, y0, x1, y1, bi_f),
         yards: w.ways.places.filter(|p| { p.x > x0 - bi_g && p.x < x1 + bi_g && p.y > y0 - bi_g && p.y < y1 + bi_g }),
-        bores: bores_near(w, x0, 0.0 - y1, x1, 0.0 - y0) }
+        bores: bores_near(w, x0, 0.0 - y1, x1, 0.0 - y0),
+        heads: heads_near(w, x0, y0, x1, y1),
+        spans: [for bi_s in 0..len(w.spans) if w.spans[bi_s]!.line.x0 < x1 + 2.0 && w.spans[bi_s]!.line.x1 > x0 - 2.0
+                                               && w.spans[bi_s]!.line.y0 < 2.0 - y0 && w.spans[bi_s]!.line.y1 > 0.0 - y1 - 2.0 { bi_s }] }
+}
+
+const DECK_LOW:   float = 0.15;
+const HEAD_REACH: float = 40.0;     // metres from a bridge's end in which its bank slopes down
+
+fn heads_near(w: const Land, x0: float, y0: float, x1: float, y1: float) -> vector<SpanHead> {
+    hn: vector<SpanHead> = [];
+    for hn_s in w.spans { for hn_e in [0, len(hn_s.line.x) - 1] {
+        hn_x = hn_s.line.x[hn_e]?;
+        hn_y = 0.0 - hn_s.line.y[hn_e]?;
+        if hn_x < x0 - HEAD_REACH || hn_x > x1 + HEAD_REACH || hn_y < y0 - HEAD_REACH || hn_y > y1 + HEAD_REACH { continue; }
+        hn += [SpanHead { x: hn_x, y: hn_y, z: hn_s.line.z[hn_e]?, half: hn_s.line.half + 0.5 }];
+    } }
+    hn
 }
 
 const BORE_REACH: float = 16.0;     // metres as drawn beside a bore in which the land may be raised
@@ -941,22 +1106,30 @@ fn land_built(w: const Land, near: const NearWays, x: float, y: float, was: (flo
         if lb_e <= 0.0 { return (lb_p.h, w.kinds[LAND_STONE] ?? 0); }
         lb_h = way_bank(lb_h, lb_p.h, lb_e);
     }
-    for lb_l in [(hex_terrain::terrain_line_at(near.rails, x, y), WAY_RAIL), (hex_terrain::terrain_line_at(near.roads, x, y), WAY_ROAD)] {
+    lb_ways = [(hex_terrain::terrain_line_at(near.rails, x, y), WAY_RAIL), (hex_terrain::terrain_line_at(near.roads, x, y), WAY_ROAD)];
+    // Whatever is banked up here stays under a bridge's deck.
+    lb_most = 1.0e9;
+    for lb_u in lb_ways { if lb_u.0.la_on == 2 && lb_u.0.la_off < lb_u.1 + 1.0 { lb_most = min(lb_most, lb_u.0.la_z - DECK_LOW); } }
+    for lb_l in lb_ways {
         // A tunnel leaves the land over it alone.
         if lb_l.0.la_on == 1 || lb_l.0.la_off > WAY_REACH + lb_l.1 { continue; }
         lb_o = lb_l.0.la_off - lb_l.1;
-        if lb_o <= 0.0 { return (lb_l.0.la_z, w.kinds[LAND_STONE] ?? 0); }
-        lb_k = way_bank(lb_h, lb_l.0.la_z, lb_o);
+        if lb_o <= 0.0 && lb_l.0.la_on == 0 { return (min(lb_most, lb_l.0.la_z), w.kinds[LAND_STONE] ?? 0); }
+        lb_k = way_bank(lb_h, lb_l.0.la_z, max(0.0, lb_o));
         // Nothing is heaped up beside a bridge, but what stands higher is cut away there too.
         lb_h = if lb_l.0.la_on == 0 { lb_k } else { min(lb_h, lb_k) };
     }
     if was.1 == 0 || was.1 == w.kinds[5] { return was; }
+    for lb_e2 in near.heads {
+        lb_d = sqrt((lb_e2.x - x) * (lb_e2.x - x) + (lb_e2.y - y) * (lb_e2.y - y))? - lb_e2.half;
+        if lb_d < HEAD_REACH { lb_h = max(lb_h, lb_e2.z - WAY_BANK * max(0.0, lb_d)); }
+    }
     for lb_t in near.bores { lb_h = mouth_bank(w.bores[lb_t.i]!, lb_t, x, y, lb_h); }
     for lb_b in near.bores {
         lb_c = bore_cover(w.bores[lb_b.i]!, x, 0.0 - y, lb_b.from, lb_b.to);
         if lb_c != null { lb_h = max(lb_h, lb_c!); }
     }
-    (lb_h, was.1)
+    (min(lb_h, lb_most), was.1)
 }
 
 // Beside a tunnel its line cuts nothing: the cutting before its mouth ends round that, not in a wall across the hill.
@@ -1171,6 +1344,7 @@ pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex, now: integer = LAND_RE
     pw.mid   = Hex { q: at.q, r: at.r };
     pw.reach = LAND_REACH;
     if len(pw.bores) != len(w.bores) { pw.bores = w.bores; }
+    if len(pw.spans) != len(w.spans) { pw.spans = w.spans; }
     ll_n = 0;
 #bound 64
     while true {
@@ -1183,6 +1357,7 @@ pub fn land_lay(w: Land, pw: PaintedWorld, at: const Hex, now: integer = LAND_RE
             shore_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1);
             stem_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1);
             work_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1);
+            span_row(w, ll_t, ll_t.ground.gr_r0 + ll_s, 1, ll_t.ground.gr_w - 1);
         }
         pw.tiles += [ll_t];
         ll_n += 1;
@@ -1224,6 +1399,7 @@ fn land_part(w: Land, pw: PaintedWorld) {
             shore_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1));
             stem_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1));
             work_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1));
+            span_row(w, w.next, lp_s, max(1, lp_c), min(lp_c + LAND_PART, lp_g.gr_w - 1));
         }
     }
     w.made += 1;

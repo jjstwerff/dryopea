@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jurjen Stellingwerff
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
-// BUILDINGS, MINES AND TUNNELS, DRAWN (plans/35 P2t and P2b, @X398, @X399).
+// BUILDINGS, MINES, TUNNELS AND BRIDGES, DRAWN (plans/35 P2t and P2b, @X398, @X399, @X401).
 //
 // Each building, and each part of a bore, is baked once when it comes near
 // and let go when it is far, one a frame.  `land_view` draws them in the sun
@@ -18,6 +18,8 @@ const BORES_FAR:  float = 200.0;    // and at which nobody sees into a mouth
 const WORKS_STEP: integer = 6;      // hexes ridden before looking for others
 pub const WORKS_MOUTHS: integer = 4;        // the nearest, for which the land is cut open
 const BORE_PARTS: integer = 1000;   // keys kept for one bore
+
+const SPAN_KEYS: integer = 100000000;     // and where those of the bridges begin
 
 struct WorkKey { ck: i64 }
 
@@ -37,7 +39,7 @@ pub fn works_view_new() -> WorksView {
 pub fn works_view_set(wv: const WorksView) -> const &GroupMeshes { wv.set }
 
 // Bring what is uploaded up to date with where the vehicle is.  Call once a frame.
-pub fn works_view_sync(win: Window, wv: WorksView, works: const vector<Work>, bores: const vector<Bore>, at: const Hex) {
+pub fn works_view_sync(win: Window, wv: WorksView, works: const vector<Work>, bores: const vector<Bore>, spans: const vector<Span>, at: const Hex) {
     if !wv.busy && lat_distance(at, wv.at) < WORKS_STEP { return; }
     // The first time there is nothing to look at meanwhile, so all of them.
     wy_left = if wv.cold { 100000 } else { 1 };
@@ -55,6 +57,19 @@ pub fn works_view_sync(win: Window, wv: WorksView, works: const vector<Work>, bo
         if wy_do < 0 { wv.busy = true; return; }
         wy_left -= 1;
         wv.set.upsert(win, wy_k, works_corners(work_quads(wy_w), wy_w.what), 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    for wy_s in spans {
+        wy_l = wy_s.line;
+        if max(max(wy_l.x0 - wy_x, wy_x - wy_l.x1), max(wy_l.y0 - wy_y, wy_y - wy_l.y1)) > 1.2 * WORKS_FAR { continue; }
+        for wy_q in 0..=((len(wy_l.x) - 2) / BORE_PART)? {
+            wy_j = min(len(wy_l.x) - 1, wy_q * BORE_PART + BORE_PART / 2);
+            wy_h = SPAN_KEYS + wy_s#index * BORE_PARTS + wy_q;
+            wy_u = works_keep(win, wv, wy_h, max(abs(wy_l.x[wy_j]? - wy_x), abs(wy_l.y[wy_j]? - wy_y)), WORKS_FAR, wy_left);
+            if wy_u == 0 { continue; }
+            if wy_u < 0 { wv.busy = true; return; }
+            wy_left -= 1;
+            wv.set.upsert(win, wy_h, works_corners(span_quads(wy_s, wy_q), ""), 0.0f, 0.0f, 0.0f, 0.0f);
+        }
     }
     for wy_b in bores {
         wy_e = max(max(wy_b.x0 - wy_x, wy_x - wy_b.x1), max(wy_b.y0 - wy_y, wy_y - wy_b.y1));

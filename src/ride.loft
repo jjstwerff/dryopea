@@ -57,6 +57,7 @@ pub struct Rider {
     pub speed:   float,     // metres a second along the heading
     pub pace:    float = 0.0,   // 0 .. 1: how much of its run it has
     pub under:   integer = -1,  // the bore it is in, a place in the world's `bores`
+    pub over:    integer = -1,  // the bridge it is on, a place in its `spans`
 }
 
 pub fn rider_off() -> Rider {
@@ -76,6 +77,7 @@ pub fn ride_begin(rd: Rider, v: const Vehicle, pal: vector<GroundType>,
     rd.speed = 0.0;
     rd.pace = 0.0;
     rd.under = -1;
+    rd.over = -1;
 }
 
 // One frame.  `gas` and `turn` are -1 .. 1; a positive turn is to the left.
@@ -108,21 +110,23 @@ pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorl
     rs_far = abs(rd.speed) * dt;
     rs_got = sqrt((rd.x - rs_x) * (rd.x - rs_x) + (rd.y - rs_y) * (rd.y - rs_y))?;
     if rs_far > 0.0 && rs_got < 0.9 * rs_far { rd.pace = min(rd.pace, rs_got / rs_far ?? 0.0) * (1.0 - min(1.0, 2.0 * dt)); if rd.speed > 0.0 { rd.speed = min(rd.speed, max(rs_own, rs_got / dt ?? 0.0)); } }
-    rs_z = if rd.under >= 0 { bore_near(pw.bores[rd.under]!, rd.x, rd.y).z } else { ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y) };
+    rs_z = if rd.under >= 0 { bore_near(pw.bores[rd.under]!, rd.x, rd.y).z }
+           else if rd.over >= 0 { bore_near(pw.spans[rd.over]!.line, rd.x, rd.y).z } else { ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y) };
     // The faster, the closer it keeps to the ground, or a rise would swallow it.
     rd.z = approach(rd.z, rs_z, RIDE_LIFT + 3.0 * abs(rd.speed), dt);
 }
 
-// `dt` seconds under the land.  What lies over it has no say.  False when it got nowhere.
+// `dt` seconds under the land or on a bridge.  The land there has no say.  False when it got nowhere.
 fn ride_under(rd: Rider, v: Vehicle, pw: const PaintedWorld, dt: float) -> boolean {
     ru_far = abs(rd.speed) * dt;
     if ru_far < 0.000001 { return true; }
-    ru_b = pw.bores[rd.under]!;
+    ru_deck = rd.over >= 0;
+    const ru_b = &ride_line(rd, pw);
     ru_w = hex_walk::walker_new();
     ru_w.wk_radius = RIDE_BORE;
     ru_w.wk_step_up = vehicle_climb(v) + RIDE_STEP_SLACK;
     ru_w.wk_pace = abs(rd.speed);
-    ru_pl = hex_walk::place_new(bore_walls(ru_b, rd.x, rd.y));
+    ru_pl = hex_walk::place_new(if ru_deck { span_walls(pw.spans[rd.over]!, rd.x, rd.y) } else { bore_walls(ru_b, rd.x, rd.y) });
     ru_o = hex_walk::body_new(rd.x, rd.y, bore_near(ru_b, rd.x, rd.y).z, 90.0 - rd.heading);
     ru_floor = fn(x: float, y: float, _from: float) -> float { bore_near(ru_b, x, y).z };
     _ = hex_walk::walk_step(ru_w, ru_pl, ru_o, if rd.speed < 0.0 { -1.0 } else { 1.0 }, dt, ru_floor);
@@ -130,8 +134,19 @@ fn ride_under(rd: Rider, v: Vehicle, pw: const PaintedWorld, dt: float) -> boole
     ru_y = ru_o.bd_y - rd.y;
     ride_to(rd, v, ru_o.bd_x, ru_o.bd_y);
     ru_n = bore_near(ru_b, rd.x, rd.y);
-    if ru_n.along <= 0.0 || (ru_b.open && ru_n.along >= bore_long(ru_b)) { rd.under = -1; }
+    if ru_n.along <= 0.0 || (ru_b.open && ru_n.along >= bore_long(ru_b)) || (ru_deck && abs(ru_n.off) >= ru_b.half) {
+        rd.under = -1;
+        // One bridge may lead onto another, or into a tunnel.
+        rd.over = span_at(pw.spans, rd.x, rd.y, ru_n.z);
+        if rd.over < 0 { rd.under = bore_enter(pw.bores, rd.x, rd.y, ru_n.z); }
+    }
     ru_x * ru_x + ru_y * ru_y > ru_far * ru_far * 0.0025
+}
+
+// The line the rider is on.
+fn ride_line(rd: const Rider, pw: const PaintedWorld) -> const &Bore {
+    if rd.over >= 0 { return pw.spans[rd.over]!.line; }
+    pw.bores[rd.under]!
 }
 
 // The rider at a place, and the vehicle's hex the one it is over.
@@ -178,7 +193,7 @@ fn ride_edges(out: vector<hex_walk::Stretch>, pal: vector<GroundType>, pw: Paint
 // `dt` seconds of the way it goes.  False when it got nowhere.
 fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
              hl: const HeightLayer, dt: float) -> boolean {
-    if rd.under >= 0 { return ride_under(rd, v, pw, dt); }
+    if rd.under >= 0 || rd.over >= 0 { return ride_under(rd, v, pw, dt); }
     rk_far = abs(rd.speed) * dt;
     if rk_far < 0.000001 { return true; }
     rk_at = Hex { q: v.q, r: v.r };
@@ -204,6 +219,7 @@ fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
     rk_dy = rk_b.bd_y - rd.y;
     ride_to(rd, v, rk_b.bd_x, rk_b.bd_y);
     rd.under = bore_enter(pw.bores, rd.x, rd.y, rk_b.bd_feet);
+    if rd.under < 0 { rd.over = span_at(pw.spans, rd.x, rd.y, rk_b.bd_feet); }
     rk_dx * rk_dx + rk_dy * rk_dy > rk_far * rk_far * 0.0025
 }
 

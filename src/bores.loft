@@ -9,6 +9,9 @@
 // goes in at a mouth is on the bore's floor, between the bore's walls, until
 // it comes out of one.
 //
+// A BRIDGE's deck is such a line too (`Span`, @X401): ridden the same way, with
+// parapets for walls and the sky for a ceiling.  What is under it stays.
+//
 // Everything here is in the camera's frame: x east, y NORTH, z up, metres as
 // drawn.  Nothing here knows of land, hexes or places.
 
@@ -206,4 +209,110 @@ pub fn bore_hidden(b: const Bore) -> float { if b.room > b.half { sqrt(b.room * 
 
 fn bore_stretch(ax: float, ay: float, bx: float, by: float) -> hex_walk::Stretch {
     hex_walk::Stretch { sr_ax: ax, sr_ay: ay, sr_bx: bx, sr_by: by, sr_z0: -1000.0, sr_z1: 1000.0 }
+}
+
+// ─── Bridges ────────────────────────────────────────────────────
+
+const SPAN_THICK: float = 0.7;          // of a deck at its thinnest
+const SPAN_REST:  float = 2.4;          // metres to either side of a pier where it is as deep as there
+const SPAN_FEEL:  float = 0.6;          // metres off a deck's height within which one stands on it
+
+// A pier: how far along the deck, where, and what it stands on.
+pub struct Pier { pub along: float, pub x: float, pub y: float, pub foot: float }
+
+pub struct Span {
+    pub line:  Bore,                    // the deck; `half` is where its parapets stand
+    pub piers: vector<Pier>,
+    pub rise:  float = 0.0,             // how much deeper the deck is at a pier than between two
+    pub rail:  boolean = false,
+    // Of each step along it, whether another deck joins there: no parapet on its right, or its left.
+    pub gaps:  vector<(boolean, boolean)> = [],
+}
+
+// The place `along` metres down a bore: x, y, z, and which way it goes.
+pub fn bore_on(b: const Bore, along: float) -> (float, float, float, float, float) {
+    bo_n = len(b.x) - 1;
+    bo_i = 0;
+    #ends "it stops at the last step"
+    while bo_i < bo_n - 1 && (b.far[bo_i + 1]?) < along { bo_i += 1; }
+    bo_l = max(0.000001, b.far[bo_i + 1]? - b.far[bo_i]?);
+    bo_f = min(1.0, max(0.0, (along - b.far[bo_i]?) / bo_l ?? 0.0));
+    bo_u = b.x[bo_i + 1]? - b.x[bo_i]?;
+    bo_v = b.y[bo_i + 1]? - b.y[bo_i]?;
+    (b.x[bo_i]? + bo_f * bo_u, b.y[bo_i]? + bo_f * bo_v, b.z[bo_i]? + bo_f * (b.z[bo_i + 1]? - b.z[bo_i]?), (bo_u / bo_l)?, (bo_v / bo_l)?)
+}
+
+// How far a deck's underside lies under its top, `along` metres down it: an arch between each two piers.
+pub fn span_deep(s: const Span, along: float) -> float {
+    sd_a = 0.0;
+    sd_b = bore_long(s.line);
+    for sd_p in s.piers { if sd_p.along <= along { sd_a = sd_p.along; } else { sd_b = sd_p.along; break; } }
+    // Flat where it rests on a pier: it is drawn in straight pieces, and none may miss that.
+    sd_t = min(1.0, abs(along - 0.5 * (sd_a + sd_b)) / max(0.5, 0.5 * (sd_b - sd_a) - SPAN_REST) ?? 1.0);
+    SPAN_THICK + s.rise * sd_t * sd_t
+}
+
+// The deck a rider at (x, y, z) stands on, -1 for none.
+pub fn span_at(all: const vector<Span>, x: float, y: float, z: float) -> integer {
+    for sa_s in all {
+        if x < sa_s.line.x0 || x > sa_s.line.x1 || y < sa_s.line.y0 || y > sa_s.line.y1 { continue; }
+        sa = bore_near(sa_s.line, x, y);
+        if abs(sa.off) < sa_s.line.half && sa.along > 0.0 && sa.along < bore_long(sa_s.line) && abs(sa.z - z) < SPAN_FEEL { return sa_s#index; }
+    }
+    -1
+}
+
+// Its parapets about a place, as `hex_walk` meets them: open where another deck joins, and at both ends.
+//
+// Example: @X401
+pub fn span_walls(s: const Span, x: float, y: float) -> vector<hex_walk::Stretch> {
+    sw: vector<hex_walk::Stretch> = [];
+    sw_at = bore_near(s.line, x, y).along;
+    for sw_i in 0..len(s.line.x) - 1 {
+        if (s.line.far[sw_i + 1]?) < sw_at - BORE_LOOK || (s.line.far[sw_i]?) > sw_at + BORE_LOOK { continue; }
+        for sw_s in [0.0 - s.line.half, s.line.half] {
+            if span_gap(s, sw_i, sw_s) { continue; }
+            sw_p = bore_side(s.line, sw_i, sw_s);
+            sw_q = bore_side(s.line, sw_i + 1, sw_s);
+            sw += [bore_stretch(sw_p.0, sw_p.1, sw_q.0, sw_q.1)];
+        }
+    }
+    sw
+}
+
+pub fn span_gap(s: const Span, i: integer, side: float) -> boolean {
+    if i >= len(s.gaps) { return false; }
+    sg = s.gaps[i]!;
+    if side < 0.0 { sg.0 } else { sg.1 }
+}
+
+// Find where decks run into each other.  Once all are known.
+pub fn spans_join(all: vector<Span>) {
+    for sj_i in 0..len(all) {
+        sj_g: vector<(boolean, boolean)> = [];
+        sj_l = all[sj_i]!.line;
+        sj_o = [for sj_k in 0..len(all) if sj_k != sj_i && all[sj_k]!.line.x0 < sj_l.x1 && all[sj_k]!.line.x1 > sj_l.x0
+                                           && all[sj_k]!.line.y0 < sj_l.y1 && all[sj_k]!.line.y1 > sj_l.y0 { sj_k }];
+        for sj_n in 0..len(sj_l.x) - 1 {
+            sj_b = [false, false];
+            for sj_s in 0..2 {
+                sj_v = if sj_s == 0 { 0.0 - sj_l.half } else { sj_l.half };
+                sj_p = bore_side(sj_l, sj_n, sj_v);
+                sj_q = bore_side(sj_l, sj_n + 1, sj_v);
+                for sj_f in [0.0, 0.5, 1.0] {
+                    if len(sj_o) == 0 { break; }
+                    sj_x = sj_p.0 + sj_f * (sj_q.0 - sj_p.0);
+                    sj_y = sj_p.1 + sj_f * (sj_q.1 - sj_p.1);
+                    for sj_u in sj_o { if span_on(all[sj_u]!, sj_x, sj_y, sj_l.z[sj_n]?) { sj_b[sj_s] = true; } }
+                }
+            }
+            sj_g += [(sj_b[0]?, sj_b[1]?)];
+        }
+        all[sj_i]!.gaps = sj_g;
+    }
+}
+
+fn span_on(s: const Span, x: float, y: float, z: float) -> boolean {
+    so = bore_near(s.line, x, y);
+    abs(so.off) < s.line.half && so.along > 0.0 && so.along < bore_long(s.line) && abs(so.z - z) < 1.0
 }
