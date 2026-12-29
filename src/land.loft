@@ -817,7 +817,8 @@ fn spans_grow(l: hex_terrain::TerrainLine, up: const vector<float>) {
 fn land_spans(w: Land) {
     for ls_way in [(w.ways.rails, true), (w.ways.roads, false)] {
         for ls_d in drifts_whole(ls_way.0, 2, SPAN_OUT) {
-            w.spans += [span_build(w, bore_new(ls_d.x, ls_d.y, ls_d.z, if ls_way.1 { SPAN_RAIL } else { SPAN_ROAD }, 0.0, BORE_ROUND, true), ls_way.1)];
+            ls_span = span_build(w, bore_new(ls_d.x, ls_d.y, ls_d.z, if ls_way.1 { SPAN_RAIL } else { SPAN_ROAD }, 0.0, BORE_ROUND, true), ls_way.1);
+            w.spans += [ls_span];
         }
     }
     spans_join(w.spans);
