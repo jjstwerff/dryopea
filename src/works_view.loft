@@ -13,7 +13,7 @@ use lattice::*;
 use ground_gl::*;
 use graphics::*;
 
-const WORKS_FAR:  float = 470.0;    // metres at which a building is lost in the haze
+const WORKS_FAR:  float = 3000.0;   // metres at which a building is too small to see
 const BORES_FAR:  float = 200.0;    // and at which nobody sees into a mouth
 const WORKS_STEP: integer = 6;      // hexes ridden before looking for others
 pub const WORKS_MOUTHS: integer = 4;        // the nearest, for which the land is cut open
@@ -58,10 +58,13 @@ pub fn works_view_sync(win: Window, wv: WorksView, works: const vector<Work>, bo
     }
     for wy_b in bores {
         wy_e = max(max(wy_b.x0 - wy_x, wy_x - wy_b.x1), max(wy_b.y0 - wy_y, wy_y - wy_b.y1));
-        if wy_e > 2.0 * BORES_FAR { continue; }
+        if wy_e > 1.2 * BORES_FAR { continue; }
         for wy_p in 0..=((len(wy_b.x) - 2) / BORE_PART)? {
-            wy_i = min(len(wy_b.x) - 1, wy_p * BORE_PART + BORE_PART / 2);
-            wy_f = max(abs(wy_b.x[wy_i]? - wy_x), abs(wy_b.y[wy_i]? - wy_y));
+            // By its nearest point: a part of a long tunnel is longer than one sees.
+            wy_f = 1.0e9;
+            for wy_i in wy_p * BORE_PART..min(len(wy_b.x), (wy_p + 1) * BORE_PART + 1) {
+                wy_f = min(wy_f, max(abs(wy_b.x[wy_i]? - wy_x), abs(wy_b.y[wy_i]? - wy_y)));
+            }
             wy_n = wy_b#index * BORE_PARTS + wy_p;
             wy_go = works_keep(win, wv, wy_n, wy_f, BORES_FAR, wy_left);
             if wy_go == 0 { continue; }

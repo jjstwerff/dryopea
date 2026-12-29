@@ -32,6 +32,11 @@ use hex_walk;
 use bores::*;
 
 pub const RIDE_TURN_DEGREES: float = 110.0;  // a second, at full lock
+// In a world as large as a land its speed grows the longer it rides on.
+pub const RIDE_TOP: float = 50.0;            // metres a second, after a long run
+const RIDE_TOP_UNDER: float = 16.0;          // and under the land
+const RIDE_RUN:   float = 9.0;               // seconds until nearly there
+const RIDE_STEADY: float = 14.0;             // the speed at which it turns half as sharply
 const RIDE_EASE:  float = 3.0;               // how fast speed takes hold
 const RIDE_LIFT:  float = 12.0;              // how fast it follows the ground up and down
 const RIDE_STRIDE: float = 0.35;             // metres; under half a hex, so no hex is jumped
@@ -50,6 +55,7 @@ pub struct Rider {
     pub z:       float,     // the ground under it, eased
     pub heading: float,     // degrees, 0 east, counter-clockwise: 90 is north
     pub speed:   float,     // metres a second along the heading
+    pub pace:    float = 0.0,   // 0 .. 1: how much of its run it has
     pub under:   integer = -1,  // the bore it is in, a place in the world's `bores`
 }
 
@@ -68,6 +74,7 @@ pub fn ride_begin(rd: Rider, v: const Vehicle, pal: vector<GroundType>,
     rd.y = rb.y;
     rd.z = rb.z;
     rd.speed = 0.0;
+    rd.pace = 0.0;
     rd.under = -1;
 }
 
@@ -80,15 +87,30 @@ pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorl
     rs_was = ride_hex(rd.x, rd.y);
     if rs_was.q != v.q || rs_was.r != v.r { ride_begin(rd, v, pal, pw, hl); }
 
-    rd.heading = wrap_deg(rd.heading + turn * RIDE_TURN_DEGREES * dt);
-    rd.speed = approach(rd.speed, gas * vehicle_speed(v) * HEX_FLAT_TO_FLAT, RIDE_EASE, dt);
+    rd.heading = wrap_deg(rd.heading + turn * RIDE_TURN_DEGREES * dt / (1.0 + max(0.0, abs(rd.speed) - 8.0) / RIDE_STEADY) ?? 0.0);
+    rs_own = vehicle_speed(v) * HEX_FLAT_TO_FLAT;
+    // Only on open land: on a base everything is near.  A sharp bend costs some of the run.
+    if gas > 0.0 && len(pw.tiles) > 0 {
+        rs_most = 1.0 - 0.45 * abs(turn);
+        rd.pace = if rd.pace > rs_most { approach(rd.pace, rs_most, 1.0, dt) } else { min(rs_most, rd.pace + dt / RIDE_RUN) };
+    } else { rd.pace = approach(rd.pace, 0.0, 2.5, dt); }
+    rs_top = if rd.under >= 0 { RIDE_TOP_UNDER } else { RIDE_TOP };
+    rs_run = rd.pace * rd.pace * (3.0 - 2.0 * rd.pace);
+    rd.speed = approach(rd.speed, gas * (rs_own + max(0.0, rs_top - rs_own) * rs_run), RIDE_EASE, dt);
 
     rs_n = 1 + (floor(abs(rd.speed) * dt / RIDE_STRIDE) as integer);
+    rs_x = rd.x;
+    rs_y = rd.y;
     for _ in 0..rs_n {
-        if !ride_walk(rd, v, pal, pw, hl, (dt / (rs_n as float))?) { rd.speed = 0.0; break; }
+        if !ride_walk(rd, v, pal, pw, hl, (dt / (rs_n as float))?) { rd.speed = 0.0; rd.pace = 0.0; break; }
     }
+    // What slides along a wall loses the run it had.
+    rs_far = abs(rd.speed) * dt;
+    rs_got = sqrt((rd.x - rs_x) * (rd.x - rs_x) + (rd.y - rs_y) * (rd.y - rs_y))?;
+    if rs_far > 0.0 && rs_got < 0.9 * rs_far { rd.pace = min(rd.pace, rs_got / rs_far ?? 0.0) * (1.0 - min(1.0, 2.0 * dt)); if rd.speed > 0.0 { rd.speed = min(rd.speed, max(rs_own, rs_got / dt ?? 0.0)); } }
     rs_z = if rd.under >= 0 { bore_near(pw.bores[rd.under]!, rd.x, rd.y).z } else { ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y) };
-    rd.z = approach(rd.z, rs_z, RIDE_LIFT, dt);
+    // The faster, the closer it keeps to the ground, or a rise would swallow it.
+    rd.z = approach(rd.z, rs_z, RIDE_LIFT + 3.0 * abs(rd.speed), dt);
 }
 
 // `dt` seconds under the land.  What lies over it has no say.  False when it got nowhere.

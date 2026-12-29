@@ -30,7 +30,7 @@ fn test_ways_lie_on_the_ground_they_need() {
     pal = load_palette("examples/palette.json");
     w = land_new(1, pal, 50, 36);
     before: vector<(float, integer)> = [];
-    for q in 0..20 { before += [land_at(w, 200 + 11 * q, 0 - 900)]; }
+    for q in 0..20 { before += [land_at(w, 2300 + 130 * q, 0 - 10400)]; }
     land_ways(w);
     println("{len(w.ways.places)} places, {len(w.ways.rails)} rail, {len(w.ways.roads)} road");
     assert(len(w.ways.rails) > 20 && len(w.ways.roads) > 20, "{len(w.ways.rails)} and {len(w.ways.roads)} stretches");
@@ -53,10 +53,10 @@ fn test_ways_lie_on_the_ground_they_need() {
         if l#index % 9 != 0 { continue; }
         i = (len(l.tl_x) / 2)?;
         if (l.tl_on[i]?) != 0 { continue; }
-        h = lat_from_metres(l.tl_x[i]? * LAND_SCALE, l.tl_y[i]? * LAND_SCALE);
+        h = lat_from_metres(l.tl_x[i]?, l.tl_y[i]?);
         a = land_at(w, h.q, h.r);
         assert(a.1 >= 2, "a road through water of kind {a.1}");
-        worst = max(worst, abs(a.0 - l.tl_z[i]? * LAND_SCALE));
+        worst = max(worst, abs(a.0 - l.tl_z[i]?));
         for d in 0..6 {
             n = lat_neighbour(h, d);
             b = land_at(w, n.q, n.r);
@@ -71,16 +71,16 @@ fn test_ways_lie_on_the_ground_they_need() {
     lifted = 0;
     for l2 in w.ways.rails { for k in 0..len(l2.tl_x) {
         if k % 6 != 0 || (l2.tl_on[k]?) != 0 { continue; }
-        h2 = lat_from_metres(l2.tl_x[k]? * LAND_SCALE, l2.tl_y[k]? * LAND_SCALE);
+        h2 = lat_from_metres(l2.tl_x[k]?, l2.tl_y[k]?);
         if abs(land_smooth(w, h2.q, h2.r).0 - land_at(w, h2.q, h2.r).0) > 0.3 { lifted += 1; }
     } }
     assert(lifted > 5, "{lifted} places cut or banked");
     // Away from everything the land is what it was.
     for q2 in 0..20 {
-        at = lat_to_metres(Hex { q: 200 + 11 * q2, r: 0 - 900 });
-        x = (at.0 / LAND_SCALE)?; y = (at.1 / LAND_SCALE)?;
+        at = lat_to_metres(Hex { q: 2300 + 130 * q2, r: 0 - 10400 });
+        x = at.0; y = at.1;
         if min(hex_terrain::terrain_line_at(w.ways.rails, x, y).la_off, hex_terrain::terrain_line_at(w.ways.roads, x, y).la_off) < 700.0 { continue; }
-        assert(land_at(w, 200 + 11 * q2, 0 - 900).0 == (before[q2]?).0, "the land moved far from any way");
+        assert(land_at(w, 2300 + 130 * q2, 0 - 10400).0 == (before[q2]?).0, "the land moved far from any way");
     }
 
     // @X398: a mine at every place that digs, a bore for every tunnel, and land over each of them.
@@ -95,21 +95,25 @@ fn test_ways_lie_on_the_ground_they_need() {
             top = land_at(w, g.q, g.r);
             if top.1 < 2 { continue; }
             over += 1;
-            if top.0 < m.z[c]? + bore_crown(m) { bare += 1; }
+            if top.0 < m.z[c]? + bore_crown(m) { bare += 1; println("bare: '{m.what}' point {c} of {len(m.x)}, {deep:.0} m in, land {top.0 - m.z[c]?:.1} over the floor, at {m.x[c]?:.0}, {m.y[c]?:.0}"); }
         }
     }
     // The stretches of one tunnel are one bore: no mouth opens inside a hill.
-    mouths = 0; buried = 0; longest = 0.0;
+    mouths = 0; buried = 0; joined = 0; longest = 0.0;
     for t in w.bores {
         if t.what != "" { continue; }
         longest = max(longest, bore_long(t));
         for e in if t.open { [0, len(t.x) - 1] } else { [0] } {
             v = lat_from_metres(t.x[e]?, 0.0 - t.y[e]?);
+            // Where it ends at another's side, in the rock, is no mouth.
+            joins = false;
+            for u in w.bores { if u#index != t#index && u.what == "" && abs(bore_near(u, t.x[e]?, t.y[e]?).off) < 1.0 && bore_holds(u, t.x[e]?, t.y[e]?) { joins = true; } }
+            if joins { joined += 1; continue; }
             mouths += 1;
-            if land_at(w, v.q, v.r).0 > t.z[e]? + 2.0 { buried += 1; }
+            if land_at(w, v.q, v.r).0 > t.z[e]? + 2.0 { buried += 1; println("buried {land_at(w, v.q, v.r).0 - t.z[e]?:.1} m at {t.x[e]?:.0}, {t.y[e]?:.0}, end {e} of {len(t.x)}, yards {w.ways.places.filter(|p| { abs(p.x - t.x[e]?) + abs(p.y + t.y[e]?) < 80.0 })}"); }
         }
     }
-    println("{mouths} mouths, {buried} buried, the longest tunnel {longest:.0} m");
+    println("{mouths} mouths, {buried} buried, {joined} ends in another tunnel, the longest tunnel {longest:.0} m");
     assert(longest > 135.0, "no tunnel is longer than one stretch of way: {longest}");
     assert(buried * 20 <= mouths, "{buried} of {mouths} mouths open inside a hill");
     dug = w.ways.places.filter(|p| { p.kind == PLACE_MINE });
@@ -123,8 +127,8 @@ fn test_ways_lie_on_the_ground_they_need() {
             assert(abs(land_at(w, f.q, f.r).0 - b2.z) < 0.5, "a {b2.form} of {b2.what} stands {land_at(w, f.q, f.r).0 - b2.z} m off the ground");
         }
         stood += 1;
-        cx = (b2.x / LAND_SCALE)?; cy = 0.0 - (b2.y / LAND_SCALE)?;
-        assert(min(hex_terrain::terrain_line_at(w.ways.rails, cx, cy).la_off, hex_terrain::terrain_line_at(w.ways.roads, cx, cy).la_off) * LAND_SCALE > min(b2.a, b2.b) + 2.0, "a {b2.form} on a way");
+        cx = b2.x; cy = 0.0 - b2.y;
+        assert(min(hex_terrain::terrain_line_at(w.ways.rails, cx, cy).la_off, hex_terrain::terrain_line_at(w.ways.roads, cx, cy).la_off) > min(b2.a, b2.b) + 2.0, "a {b2.form} on a way");
     }
     assert(stood > 20, "{stood} buildings looked at");
 }
@@ -139,7 +143,7 @@ fn test_a_railway_is_drawn_up_to_its_tunnel() {
     // Ten numbers a corner, six corners a face.
     assert(len(b[WAYS_BED]?) == 60, "one face of bed, not {len(b[WAYS_BED]?)}");
     assert(len(b[WAYS_RAIL]?) == 120, "two rails");
-    assert(len(b[WAYS_SLEEPER]?) == 600, "a sleeper every 0.9 m of 8.66: {len(b[WAYS_SLEEPER]?)}");
+    assert(len(b[WAYS_SLEEPER]?) == 6720, "a sleeper every 0.9 m of 100: {len(b[WAYS_SLEEPER]?)}");
     assert((b[WAYS_BED]?[5]?) > 0.99f, "the bed faces the sky");
     far = way_bake(l, true, false);
     assert(len(far[WAYS_BED]?) == 60 && len(far[WAYS_SLEEPER]?) == 0, "far off only the bed");

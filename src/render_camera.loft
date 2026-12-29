@@ -125,8 +125,8 @@ pub struct RenderCamera {
     pub elevation: float,
     pub distance:  float,
     pub fov_y:     float,
-    near:      float,
-    far:       float,
+    pub near:      float,
+    pub far:       float,
     up:        Vec3,
 }
 
@@ -519,6 +519,10 @@ pub struct CameraRig {
     pub rested: boolean,
     // How steeply a rider looks down where nothing is in the way.
     pub low: float,
+    // How far over the rider it looks in the open, and how far now, metres.
+    pub out:  float = 0.0,
+    lift: float = 0.0,
+    seen: Vec3? = null,     // where the rider was
 }
 
 pub fn camera_rig_new() -> CameraRig {
@@ -667,7 +671,16 @@ fn camera_over(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
 // than a hex and the hex it drives to (`ride.loft`).
 pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: float,
                        pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float, under: boolean = false) {
-    crr_want = vec3(x, y, z + CAMERA_TARGET_HEIGHT_METRES);
+    rig.lift = approach(rig.lift, if under { 0.0 } else { rig.out }, CAMERA_BOOM_OUT, dt);
+    crr_want = vec3(x, y, z + CAMERA_TARGET_HEIGHT_METRES + rig.lift);
+    // It rides along: eased from where it stood, a fast rider would be metres ahead of it.
+    if rig.seen != null {
+        crr_by = sub3(vec3(x, y, z), rig.seen!);
+        if abs(crr_by.x) + abs(crr_by.y) + abs(crr_by.z) < 8.0 {
+            rig.cam.target = vec3(rig.cam.target.x + CAMERA_ALONG * crr_by.x, rig.cam.target.y + CAMERA_ALONG * crr_by.y, rig.cam.target.z + CAMERA_ALONG * crr_by.z);
+        }
+    }
+    rig.seen = vec3(x, y, z);
     camera_ease_pose(rig.cam, crr_want, heading + 180.0, dt);
     // Up at once, down at leisure: a rider who drops off a ledge has the ledge
     // behind it.  The boom stays whole, for whatever stands there is looked over.
@@ -682,6 +695,7 @@ pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: fl
     camera_ease_boom(rig.cam, camera_unwalled(pw, rig.cam, rig.boom), dt);
 }
 
+const CAMERA_ALONG:      float = 0.85;  // how much of the rider's way it goes at once
 const CAMERA_UNDER:      float = 13.0;  // degrees, under a ceiling
 const CAMERA_UNDER_BOOM: float = 5.4;
 const CAMERA_NEAREST:    float = 2.6;

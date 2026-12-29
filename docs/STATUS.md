@@ -602,6 +602,7 @@ Roads and railways join mines, works, factories and yards, with cuttings, banks 
 you land beside a road (`@X396`).  Tunnels are vaulted and ridden through; mines have a round mouth, a
 vault or timber beams, and a room at the end (`@X398`).  Halls, tanks, chimneys and the docks of the big
 robots stand in the yards, each kind of place its own (`@X399`).  Great trees lie across the woods, split, span valleys and
-stand in the way; roads run under them (`@X397`).  Water is crossed on a dam, and nothing drives on them yet.
+stand in the way; roads run under them (`@X397`).  A metre of land is a metre drawn (`@X400`): the world
+is 150 km across, one looks tens of kilometres far, and the speed grows to 180 km/h on open land.  Water is crossed on a dam, and nothing drives on them yet.
 
 Gates **1912 green / 164 files**, **79 scripts / 1395 measurements**.

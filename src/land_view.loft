@@ -3,17 +3,18 @@
 //
 // WHAT A SEEDED WORLD LOOKS LIKE from the seat (plan 35 W5).
 //
-// Three layers, one light and one haze:
+// A metre of land is a metre drawn (`@X400`), so one looks tens of kilometres
+// far.  One light and one haze over:
 //
 //   * the PATCH — the hexes the game is played on, `ground_gl`'s own
 //     tiles, drawn here with a sun on them;
-//   * two RINGS of land beyond it, each cut away where the finer one lies:
-//     every other hex with its cliffs, then every eighth hex without them,
-//     out to the horizon;
-//   * the SEA, one sheet at height 0.
+//   * nine LEVELS of tiles beyond it, each with samples twice as far apart
+//     as the one within it and reaching twice as far, cut away where that
+//     one is whole.  Sea and water are tiles of their own in it.
 //
-// A ring is read from the seed a few hexes a frame and uploaded strip by
-// strip into a second set, which takes the place of the first when whole.
+// Tiles are read a row at a time, for a set part of each frame, those of the
+// level that is least whole first.  A world 150 km wide in 32-bit numbers
+// jitters, so the shader takes a place near the eye off before it turns.
 //
 // ⚠ The three GL gate fixtures do not come through here: they need every
 // pixel to be a palette colour, and a sun makes that false.
@@ -41,12 +42,17 @@ use works_view::*;
 use mesh3d::*;
 use graphics::*;
 
-const FAR_RINGS: integer = 56;      // samples of the far ring, out from the middle
-const FAR_CELLS: integer = 28;      // read in one frame
-const MID_CELLS: integer = 40;
+const LEVELS: integer = 9;          // of land further off, each twice as coarse as the one inside it
+const LEVEL_FINE: integer = 2;      // hexes between two samples of the first; even, so they lie on a square grid
+const LEVEL_SPAN: integer = 16;     // samples along a tile
+const LEVEL_REACH: integer = 5;     // tiles to every side of the one the rider is over
+const LEVEL_BUILT: integer = 16;    // and coarser than this, what was built
+const LEVEL_CRAGS: integer = 32;    // coarser than this, crags are left out
+const LEVEL_SINK: float = 0.05;     // metres it lies low for every hex between samples, so what is finer covers it
+const LEVEL_BUDGET: integer = 3000; // microseconds of a frame for it
 const PATCH_HEXES: float = 44.0;    // hexes round the vehicle that the patch surely covers
 pub const LAND_SKY: integer = 0xb4ccd2;
-const LAND_HAZE: float = 420.0;     // metres at which the land is mostly sky
+const LAND_HAZE: float = 26000.0;   // metres of air that take two thirds of a colour away
 
 const WAYS_LIFT: float = 0.00001;   // of depth; what that is in metres grows with the distance
 const LAND_BAKES: integer = 2;      // tiles of near land baked in one frame
@@ -57,11 +63,12 @@ layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec4 aMix;
 uniform mat4 uVP;
+uniform vec3 uBase;
 uniform float uLift;
 out vec3 vPos;
 out vec3 vNormal;
 out vec4 vMix;
-void main() {{ vPos = aPos; vNormal = aNormal; vMix = aMix; gl_Position = uVP * vec4(aPos, 1.0); gl_Position.z -= uLift * gl_Position.w; }}
+void main() {{ vPos = aPos; vNormal = aNormal; vMix = aMix; gl_Position = uVP * vec4(aPos - uBase, 1.0); gl_Position.z -= uLift * gl_Position.w; }}
 `;
 
 const LAND_FRAG: text = `
@@ -102,32 +109,39 @@ void main() {{
         if (along > 0.0 && along < 7.0 && abs(o.y * uMouthWay[i].x - o.x * uMouthWay[i].y) < uMouthWay[i].w && up > 0.02 && up < uMouthAt[i].w) discard;
     }}
     float sun = max(dot(normalize(vNormal), normalize(vec3(-0.45, 0.35, 0.8))), 0.0);
-    float d = distance(vPos, uEye) / uHaze;
-    // Mottled, so the eye can tell how fast the ground goes by; it fades
-    // with distance, where it would only shimmer.
+    float off = distance(vPos, uEye);
+    float air = 1.0 - exp(-off / uHaze);
+    // Mottled at every size from a hand to a mountain side, so the eye can tell how fast the
+    // ground goes by and how far off a slope is; each size fades where it would only shimmer.
     vec2 g = mod(vPos.xy, 4096.0);
-    float m = 0.6 * patches(g * 0.45) + 0.4 * patches(g * 2.1) - 0.5;
+    float f0 = exp(-off / 16.0);
+    float f1 = exp(-off / 60.0);
+    float f2 = exp(-off / 350.0);
+    float f3 = exp(-off / 2200.0);
+    float far1 = patches(vPos.xy * 0.021) - 0.5;
+    float far2 = patches(vPos.xy * 0.0043) - 0.5;
+    float m = 0.5 * f0 * (patches(g * 8.0) - 0.5) + 0.35 * f0 * (patches(g * 23.0) - 0.5) + 0.55 * f2 * (patches(g * 0.45) - 0.5) + 0.4 * f1 * (patches(g * 2.1) - 0.5) + 0.45 * f3 * (patches(g * 0.09) - 0.5) + 0.35 * far1 + 0.3 * far2;
     // Land nobody built: rock where it is steep, bare stone and then snow
     // where it is high.  The lines wander, or they would run level.
     vec3 base = uColor;
     if (uWild > 0.5) {{
         // Which ground wins where two meet wanders with the place: a ragged
         // edge, not a hexagon's and not a wash.
-        vec4 lean = vec4(patches(g * 0.8), patches(g * 0.8 + 37.0), patches(g * 0.8 + 71.0), patches(g * 0.8 + 113.0));
-        vec4 w = clamp(vMix, 0.0, 1.0) * (0.55 + 0.6 * lean + 0.3 * vec4(patches(g * 3.3), patches(g * 3.3 + 19.0), patches(g * 3.3 + 53.0), patches(g * 3.3 + 89.0)));
+        vec4 lean = mix(vec4(0.5), vec4(patches(g * 0.8), patches(g * 0.8 + 37.0), patches(g * 0.8 + 71.0), patches(g * 0.8 + 113.0)), f2);
+        vec4 w = clamp(vMix, 0.0, 1.0) * (0.55 + 0.6 * lean + 0.3 * f1 * vec4(patches(g * 3.3), patches(g * 3.3 + 19.0), patches(g * 3.3 + 53.0), patches(g * 3.3 + 89.0)));
         w = w * w; w = w * w; w = w * w;
         base = (w.x * uSand + w.y * uGrass + w.z * uHill + w.w * uStone) / max(w.x + w.y + w.z + w.w, 1e-9);
         // The land that rivers and the tide leave hardly above the sea is mud, whatever grows behind it.
-        float wet = 1.0 - smoothstep(0.24, 0.42, vPos.z + 0.10 * m);
+        float wet = 1.0 - smoothstep(1.2, 2.6, vPos.z + 1.2 * m);
         base = mix(base, mix(vec3(0.33, 0.29, 0.21), vec3(0.42, 0.37, 0.27), patches(g * 0.3)), wet * w.y / max(w.x + w.y + w.z + w.w, 1e-9));
         float up = normalize(vNormal).z;
-        float high = vPos.z + 26.0 * (patches(g * 0.045) - 0.5) + 8.0 * m;
-        vec3 stone = mix(vec3(0.44, 0.42, 0.40), vec3(0.56, 0.55, 0.54), patches(g * 0.9));
+        float high = vPos.z + 420.0 * far2 + 160.0 * far1 + 40.0 * m;
+        vec3 stone = mix(vec3(0.44, 0.42, 0.40), vec3(0.56, 0.55, 0.54), mix(0.5, patches(g * 0.9), f2));
         // Loose stone as soon as it is steep, dark rock where it stands upright.
-        vec3 loose = mix(vec3(0.60, 0.58, 0.54), vec3(0.70, 0.68, 0.64), patches(g * 3.1));
+        vec3 loose = mix(vec3(0.60, 0.58, 0.54), vec3(0.70, 0.68, 0.64), mix(0.5, patches(g * 3.1), f1));
         base = mix(base, loose, 1.0 - smoothstep(0.84, 0.90, up + 0.10 * m));
-        base = mix(base, stone, max(1.0 - smoothstep(0.55, 0.70, up), 0.85 * smoothstep(170.0, 205.0, high)));
-        base = mix(base, vec3(0.93, 0.95, 0.98), smoothstep(222.0, 240.0, high) * smoothstep(0.50, 0.70, up));
+        base = mix(base, stone, max(1.0 - smoothstep(0.55, 0.70, up), 0.85 * smoothstep(1900.0, 2400.0, high)));
+        base = mix(base, vec3(0.93, 0.95, 0.98), smoothstep(2500.0, 2780.0, high) * smoothstep(0.50, 0.70, up));
     }}
     // Bark: ridges that run along the stem and wander, darker between them, and moss on top.
     if (uBark > 0.5) {{
@@ -144,69 +158,53 @@ void main() {{
         vec3 to = uEye - vPos;
         float near = exp(-length(to) / 26.0);
         float lit = vMix.a > 1.5 ? 1.0 : (0.16 + 0.24 * abs(normalize(vNormal).z) + 0.55 * max(dot(normalize(vNormal), normalize(to)), 0.0)) * (0.25 + 0.9 * near);
-        FragColor = vec4(mix(base * (1.0 + 0.25 * m) * lit, uSky, 1.0 - exp(-d * d)), 1.0);
+        FragColor = vec4(mix(base * (1.0 + 0.25 * m) * lit, uSky, air), 1.0);
         return;
     }}
-    vec3 ground = base * (1.0 + (uPaint > 0.5 ? 0.14 : 0.38) * m * exp(-d * 5.0));
-    FragColor = vec4(mix(ground * (0.5 + 0.55 * sun), uSky, 1.0 - exp(-d * d)), 1.0);
+    vec3 ground = base * (1.0 + (uPaint > 0.5 ? 0.14 : 0.40) * m);
+    FragColor = vec4(mix(ground * (0.5 + 0.55 * sun), uSky, air), 1.0);
 }}
 `;
 
-// Land read so far, for a ring.
-struct FarLand {
-    mid:  Hex,
-    at:   vector<Vec3>,
-    kind: vector<integer>,
-}
+// The three things land further off is drawn as.
+const LEVEL_LAND:  integer = 0;
+const LEVEL_WATER: integer = 1;
+const LEVEL_SEA:   integer = 2;
 
-// The three things a ring is drawn as.
-const RING_LAND:  integer = 0;
-const RING_WATER: integer = 1;
-const RING_SEA:   integer = 2;
-
-// A ring of land: `rings` samples out from the middle, `step` hexes apart.
-pub struct LandRing {
-    const step:   integer,          // even, so the samples lie on a square grid
-    const rings:  integer,
-    const crags:  boolean,
-    const moved:  integer,          // hexes ridden before it is built again
-    const cells:  integer,          // samples read in one frame
-    const sink:   float,            // metres it lies low, so what is finer covers it
-    sets:  vector<GroupMeshes>,     // twice the three: one shown, one being filled
-    shown: integer,                 // which: 0, 1, or -1 before the first is whole
-    mid:   Hex,                     // where the shown one was built round
-    busy:  boolean,                 // whether the other is being filled
-    next:  FarLand,                 // and what was read for it
+// Land further off: tiles on a grid of their own, baked when they come near.
+pub struct LandLevel {
+    const step: integer,            // hexes between two samples
+    sets:  vector<GroupMeshes>,     // the three
+    near:  hash<ChunkKey[ck]>,      // the tiles uploaded
+    whole: float,                   // metres round the rider in which none is missing
+    want:  Hex? = null,             // the nearest that is
 }
 
 pub struct LandView {
     program: Shader?,
-    middle: LandRing,
-    far:    LandRing,
+    levels: vector<LandLevel>,
+    job:    TileJob?,
+    patch:  float,                  // metres round the rider that the patch covers
     near:  hash<ChunkKey[ck]>,      // the tiles of near land that are uploaded
     ways:  WaysView,
     trees: TreesView,
     works: WorksView,
 }
 
-fn ring_new(step: integer, rings: integer, crags: boolean, moved: integer, cells: integer, sink: float) -> LandRing {
-    rn = LandRing { step: step, rings: rings, crags: crags, moved: moved, cells: cells, sink: sink,
-                    sets: [], shown: -1, mid: Hex { q: 0, r: 0 }, busy: false,
-                    next: FarLand { mid: Hex { q: 0, r: 0 }, at: [], kind: [] } };
-    for _ in 0..6 { rn.sets += [group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES)]; }
-    rn
+fn level_new(step: integer) -> LandLevel {
+    ln = LandLevel { step: step, sets: [], near: [], whole: 0.0 };
+    for _ in 0..3 { ln.sets += [group_meshes(GROUND_GL_MIXED, GL_MODE_TRIANGLES)]; }
+    ln
 }
 
-pub fn ring_middle() -> LandRing { ring_new(2, 80, true, 32, MID_CELLS, 0.3) }
-pub fn ring_far(rings: integer = FAR_RINGS) -> LandRing { ring_new(8, rings, false, 96, FAR_CELLS, 0.6) }
-
 pub fn land_view_new(win: Window) -> LandView {
-    LandView { program: win.shader(LAND_VERT, LAND_FRAG), middle: ring_middle(), far: ring_far(), near: [], ways: ways_view_new(), trees: trees_view_new(), works: works_view_new() }
+    lvn = LandView { program: win.shader(LAND_VERT, LAND_FRAG), levels: [], job: null, patch: 0.0, near: [], ways: ways_view_new(), trees: trees_view_new(), works: works_view_new() };
+    lvn_s = LEVEL_FINE;
+    for _ in 0..LEVELS { lvn.levels += [level_new(lvn_s)]; lvn_s *= 2; }
+    lvn
 }
 
 pub fn land_view_ready(lv: const LandView) -> boolean { lv.program != null }
-
-fn ring_side(rg: const LandRing) -> integer { 2 * rg.rings + 1 }
 
 fn far_tri(out: vector<single>, p: const vector<Vec3>, up: const vector<Vec3>, k: const vector<integer>, a: integer, b: integer, c: integer, z: float?) {
     ft_l = [for ft_x in [a, b, c] { vec3(p[ft_x]?.x, p[ft_x]?.y, z ?? p[ft_x]?.z) }];
@@ -223,100 +221,153 @@ fn far_tri(out: vector<single>, p: const vector<Vec3>, up: const vector<Vec3>, k
     }
 }
 
-// The way up at a sample, from the samples round it: every triangle there
-// takes the same, so the land is lit as one and not square by square.
-fn sample_up(rg: const LandRing, p: const vector<Vec3>, i: integer) -> Vec3 {
-    su_s = ring_side(rg);
-    su_q = (i % su_s)?;
-    su_w = p[if su_q > 0 { i - 1 } else { i }]?;
-    su_e = p[if su_q < su_s - 1 { i + 1 } else { i }]?;
-    su_a = p[if i >= su_s { i - su_s } else { i }]?;
-    su_b = p[if i + su_s < len(p) { i + su_s } else { i }]?;
-    normalize3(cross(sub3(su_e, su_w), sub3(su_b, su_a)))
+// A tile being read, a row at a time: a sample more on every side, so that a corner is lit the same from both its tiles.
+pub struct TileJob { level: integer, step: integer, cx: integer, cy: integer, far: FarLand, h: vector<float>, k: vector<integer> }
+
+pub fn tile_job(level: integer, step: integer, cx: integer, cy: integer) -> TileJob {
+    TileJob { level: level, step: step, cx: cx, cy: cy,
+              far: far_land((cx * LEVEL_SPAN - 1) * step, (cy * LEVEL_SPAN - 1) * step, step, LEVEL_SPAN + 3), h: [], k: [] }
 }
 
-// Read the next sample of a ring.
-fn ring_read(rg: const LandRing, f: FarLand, w: Land) {
-    rr_n = len(f.at);
-    rr_s = ring_side(rg);
-    rr_h = Hex { q: f.mid.q + ((rr_n % rr_s)? - rg.rings) * rg.step,
-                 r: f.mid.r + (((rr_n - rr_n % rr_s) / rr_s)? - rg.rings) * rg.step };
-    rr_a = if rg.crags { land_at(w, rr_h.q, rr_h.r) } else { land_smooth(w, rr_h.q, rr_h.r) };
-    f.at   += [lat_to_world(rr_h, if rr_a.1 == 0 { -3.0 } else { rr_a.0 - rg.sink })];
-    f.kind += [rr_a.1];
-}
-
-// The strip between two rows, read with one more on either side, as triangles per thing drawn.
-fn ring_strip(rg: const LandRing, f: const FarLand, row: integer) -> vector<vector<single>> {
-    rs_out: vector<vector<single>> = [[] as vector<single>, [] as vector<single>, [] as vector<single>];
-    rs_side = ring_side(rg);
-    rs_k = &f.kind;
-    rs_up: vector<Vec3> = [for rs_u in 0..2 * rs_side { sample_up(rg, f.at, row * rs_side + rs_u) }];
-    rs_at: vector<Vec3> = [for rs_u2 in 0..2 * rs_side { f.at[row * rs_side + rs_u2]? }];
-    rs_kind: vector<integer> = [for rs_u3 in 0..2 * rs_side { f.kind[row * rs_side + rs_u3]? }];
-    for rs_q in 0..rs_side - 1 {
-        // Counter-clockwise from above, r growing north.
-        rs_a = row * rs_side + rs_q;
-        rs_c = [rs_a, rs_a + 1, rs_a + rs_side + 1, rs_a + rs_side];
-        rs_sea = 0; rs_wet = 0;
-        for rs_i in rs_c {
-            if (rs_k[rs_i]?) == 0 { rs_sea += 1; }
-            if (rs_k[rs_i]?) == 1 { rs_wet += 1; }
-        }
-        for rs_t in [RING_SEA, if rs_wet + rs_sea >= 3 { RING_WATER } else { RING_LAND }] {
-            if rs_t == RING_SEA && rs_sea == 0 || rs_t != RING_SEA && rs_sea == 4 { continue; }
-            rs_v = &rs_out[rs_t]!;
-            rs_z: float? = if rs_t == RING_SEA { -0.05 } else { null };
-            far_tri(rs_v, rs_at, rs_up, rs_kind, rs_q, rs_q + 1, rs_q + rs_side + 1, rs_z);
-            far_tri(rs_v, rs_at, rs_up, rs_kind, rs_q, rs_q + rs_side + 1, rs_q + rs_side, rs_z);
-        }
-    }
-    rs_out
-}
-
-// A whole ring round `mid` at once, as triangles: land, water, sea.
-pub fn ring_bake(rg: const LandRing, w: Land, mid: const Hex) -> vector<vector<single>> {
-    rb_f = FarLand { mid: Hex { q: mid.q, r: mid.r }, at: [], kind: [] };
-    for _ in 0..ring_side(rg) * ring_side(rg) { ring_read(rg, rb_f, w); }
-    rb_out: vector<vector<single>> = [[] as vector<single>, [] as vector<single>, [] as vector<single>];
-    for rb_r in 0..ring_side(rg) - 1 {
-        rb_s = ring_strip(rg, rb_f, rb_r);
-        for rb_i in 0..3 { rb_v = &rb_out[rb_i]!; rb_v += rb_s[rb_i]?; }
-    }
-    rb_out
-}
-
-// A frame's work on a ring.  Whether there was any.
-//
-// The first time there is nothing to look at meanwhile, so all of it.
-fn ring_sync(win: Window, rg: LandRing, w: Land, at: const Hex) -> boolean {
-    if !rg.busy {
-        if rg.shown >= 0 && lat_distance(at, rg.mid) < rg.moved { return false; }
-        rg.next = FarLand { mid: Hex { q: at.q, r: at.r }, at: [], kind: [] };
-        rg.busy = true;
-    }
-    rg_f = &rg.next;
-    rg_side = ring_side(rg);
-    rg_to = if rg.shown == 0 { 3 } else { 0 };      // the set not shown
-    for _ in 0..if rg.shown < 0 { rg_side * rg_side } else { rg.cells } {
-        ring_read(rg, rg_f, w);
-        rg_n = len(rg_f.at);
-        if rg_n % rg_side != 0 || rg_n < 3 * rg_side { continue; }
-        rg_rows = (rg_n / rg_side)?;
-        for rg_row in rg_rows - 3..if rg_rows == rg_side { rg_side - 1 } else { rg_rows - 2 } {
-            rg_s = ring_strip(rg, rg_f, rg_row);
-            for rg_i in 0..3 {
-                rg_g = &rg.sets[rg_to + rg_i]!;
-                if len(rg_s[rg_i]?) > 0 || rg_g.has(rg_row) { rg_g.upsert(win, rg_row, rg_s[rg_i]?, 0.0f, 0.0f, 0.0f, 0.0f); }
-            }
-        }
-        if rg_rows < rg_side { continue; }
-        rg.mid = Hex { q: rg_f.mid.q, r: rg_f.mid.r };
-        rg.shown = (rg_to / 3)?;
-        rg.busy = false;
-        break;
-    }
+// Do some of it; false when it is all read.
+fn tile_read(w: Land, j: TileJob) -> boolean {
+    tr_n = LEVEL_SPAN + 3;
+    if far_row(w, j.far) { return true; }
+    if len(j.h) > 0 { return false; }
+    if j.step <= LEVEL_CRAGS { far_crags(w, j.far); }
+    if j.step <= LEVEL_BUILT { far_built(w, j.far); }
+    for tr_y in 0..tr_n { for tr_x in 0..tr_n { tr_i = far_index(j.far, tr_x, tr_y); j.h += [j.far.h[tr_i]?]; j.k += [j.far.kind[tr_i]?]; } }
     true
+}
+
+// One tile of a level as triangles: land, water, sea.  `step` hexes between samples.
+pub fn level_bake(w: Land, step: integer, cx: integer, cy: integer) -> vector<vector<single>> {
+    lb_j = tile_job(0, step, cx, cy);
+    #bound 40
+    while tile_read(w, lb_j) { }
+    tile_bake(lb_j)
+}
+
+fn tile_bake(j: const TileJob) -> vector<vector<single>> {
+    lb_n = LEVEL_SPAN + 3;
+    lb_p: vector<Vec3> = [];
+    lb_k = &j.k;
+    for lb_r in 0..lb_n { for lb_q in 0..lb_n {
+        lb_e = lb_r * lb_n + lb_q;
+        lb_p += [lat_to_world(Hex { q: (j.cx * LEVEL_SPAN + lb_q - 1) * j.step, r: (j.cy * LEVEL_SPAN + lb_r - 1) * j.step },
+                              if (lb_k[lb_e]?) == 0 { -3.0 } else { j.h[lb_e]? - LEVEL_SINK * (j.step as float) })];
+    } }
+    // The way up at a sample, from those round it: land is lit as one and not square by square.
+    lb_u: vector<Vec3> = [];
+    for lb_i in 0..lb_n * lb_n {
+        lb_c = (lb_i % lb_n)?;
+        lb_u += [normalize3(cross(sub3(lb_p[if lb_c < lb_n - 1 { lb_i + 1 } else { lb_i }]?, lb_p[if lb_c > 0 { lb_i - 1 } else { lb_i }]?),
+                                  sub3(lb_p[if lb_i + lb_n < lb_n * lb_n { lb_i + lb_n } else { lb_i }]?, lb_p[if lb_i >= lb_n { lb_i - lb_n } else { lb_i }]?)))];
+    }
+    lb_out: vector<vector<single>> = [[] as vector<single>, [] as vector<single>, [] as vector<single>];
+    for lb_y in 1..=LEVEL_SPAN { for lb_x in 1..=LEVEL_SPAN {
+        // Counter-clockwise from above, r growing north.
+        lb_0 = lb_y * lb_n + lb_x;
+        lb_sea = 0; lb_wet = 0;
+        for lb_j in [lb_0, lb_0 + 1, lb_0 + lb_n + 1, lb_0 + lb_n] {
+            if (lb_k[lb_j]?) == 0 { lb_sea += 1; }
+            if (lb_k[lb_j]?) == 1 { lb_wet += 1; }
+        }
+        for lb_t in [LEVEL_SEA, if lb_wet + lb_sea >= 3 { LEVEL_WATER } else { LEVEL_LAND }] {
+            if lb_t == LEVEL_SEA && lb_sea == 0 || lb_t != LEVEL_SEA && lb_sea == 4 { continue; }
+            lb_v = &lb_out[lb_t]!;
+            lb_z: float? = if lb_t == LEVEL_SEA { -0.05 } else { null };
+            far_tri(lb_v, lb_p, lb_u, lb_k, lb_0, lb_0 + 1, lb_0 + lb_n + 1, lb_z);
+            far_tri(lb_v, lb_p, lb_u, lb_k, lb_0, lb_0 + lb_n + 1, lb_0 + lb_n, lb_z);
+        }
+    } }
+    lb_out
+}
+
+// How far round the rider a level reaches when no tile of it is missing, in metres.
+//
+// Rows lie closer together than hexes in a row, so they are what it reaches least far along.
+pub fn level_far(step: integer) -> float { ((LEVEL_REACH * LEVEL_SPAN * step) as float) * HEX_FLAT_TO_FLAT * 0.8660254 }
+
+// Metres from a hex to the square of `side` hexes from (q, r) on; 0 inside it.
+fn square_off(at: const Hex, q: integer, r: integer, side: integer) -> float {
+    so_u = max(0, max(q - at.q, at.q - q - side)) as float;
+    so_v = max(0, max(r - at.r, at.r - r - side)) as float * 0.8660254;
+    max(0.0, sqrt(so_u * so_u + so_v * so_v)? * HEX_FLAT_TO_FLAT - 2.0)
+}
+
+// How far round the rider the patch is drawn, metres.  At full speed it lags.
+fn patch_whole(lv: const LandView, at: const Hex) -> float {
+    pw_f = PATCH_HEXES * HEX_FLAT_TO_FLAT * 0.8660254;
+    pw_a = mesh_chunk_of(at.q - MESH_REACH, at.r - MESH_REACH);
+    pw_b = mesh_chunk_of(at.q + MESH_REACH, at.r + MESH_REACH);
+    for pw_y in pw_a.cy..=pw_b.cy { for pw_x in pw_a.cx..=pw_b.cx {
+        pw_o = mesh_chunk_origin(pw_x, pw_y);
+        if lv.near[mesh_chunk_of(pw_o.q, pw_o.r).ck] == null { pw_f = min(pw_f, square_off(at, pw_o.q, pw_o.r, mesh_chunk_origin(pw_x + 1, pw_y).q - pw_o.q)); }
+    } }
+    pw_f
+}
+
+// Find the nearest tile of a level that is missing, and how far round it is whole; what lies too far off goes.
+fn level_look(win: Window, lv: LandLevel, at: const Hex) {
+    ls_s = LEVEL_SPAN * lv.step;
+    ls_c = Hex { q: floor((at.q as float) / (ls_s as float))? as integer, r: floor((at.r as float) / (ls_s as float))? as integer };
+    ls_out: Hex? = null;
+    lv.whole = level_far(lv.step);
+    for ls_y in -LEVEL_REACH..=LEVEL_REACH { for ls_x in -LEVEL_REACH..=LEVEL_REACH {
+        ls_q = ls_c.q + ls_x;
+        ls_r = ls_c.r + ls_y;
+        if lv.near[gridmesh::chunk_of(ls_q, ls_r, 0).ck] != null { continue; }
+        ls_f = square_off(at, ls_q * ls_s, ls_r * ls_s, ls_s);
+        if ls_f < lv.whole || ls_out == null { lv.whole = min(lv.whole, ls_f); ls_out = Hex { q: ls_q, r: ls_r }; }
+    } }
+    ls_gone: vector<i64> = [];
+    for ls_o in lv.near { if max(abs(ls_o.cx - ls_c.q), abs(ls_o.cy - ls_c.r)) > LEVEL_REACH + 1 { ls_gone += [ls_o.ck]; } }
+    for ls_x2 in ls_gone {
+        for ls_i2 in 0..3 { ls_g2 = &lv.sets[ls_i2]!; if ls_g2.has(ls_x2) { ls_g2.upsert(win, ls_x2, [], 0.0f, 0.0f, 0.0f, 0.0f); } }
+        lv.near[ls_x2] = null;
+    }
+    lv.want = ls_out;
+}
+
+// How whole the least whole level is, 0 to 1 of its reach.
+pub fn land_view_whole(lv: const LandView) -> float {
+    vw = 1.0;
+    for vw_l in lv.levels { vw = min(vw, (vw_l.whole / level_far(vw_l.step))?); }
+    vw
+}
+
+// Work on the levels for `budget` microseconds: the tile in hand, then whichever level is least whole.
+fn levels_sync(win: Window, lv: LandView, w: Land, at: const Hex, budget: integer) {
+    vs_t = ticks();
+    // Every frame, whatever else is in hand: what a level leaves out has to be there in the finer one.
+    for vs_o in 0..LEVELS { level_look(win, lv.levels[vs_o]!, at); }
+    lv.patch = patch_whole(lv, at);
+    #bound 100000
+    while true {
+        if lv.job == null {
+            vs_least = 1.0;
+            for vs_l in 0..LEVELS {
+                vs_v = &lv.levels[vs_l]!;
+                vs_h = vs_v.want;
+                vs_f = (vs_v.whole / level_far(vs_v.step))?;
+                // The finer first among equals.
+                if vs_h != null && (vs_f < vs_least || lv.job == null) { vs_least = vs_f; lv.job = tile_job(vs_l, vs_v.step, vs_h!.q, vs_h!.r); }
+            }
+            if lv.job == null { return; }
+        }
+        vs_j = &lv.job!;
+        if !tile_read(w, vs_j) {
+            vs_b = tile_bake(vs_j);
+            vs_w = &lv.levels[vs_j.level]!;
+            vs_k = gridmesh::chunk_of(vs_j.cx, vs_j.cy, 0).ck;
+            for vs_i in 0..3 { if len(vs_b[vs_i]?) > 0 { vs_g = &vs_w.sets[vs_i]!; vs_g.upsert(win, vs_k, vs_b[vs_i]?, 0.0f, 0.0f, 0.0f, 0.0f); } }
+            vs_w.near += [ChunkKey { ck: vs_k, cx: vs_j.cx, cy: vs_j.cy }];
+            level_look(win, vs_w, at);
+            lv.job = null;
+        }
+        if ticks() - vs_t > budget { return; }
+    }
 }
 
 // The tiles of near land still to bake, `most` at the most.
@@ -353,10 +404,7 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
     ways_view_sync(win, lv.ways, w.ways, lvs_at);
     trees_view_sync(win, lv.trees, w.trees, lvs_at);
     works_view_sync(win, lv.works, w.works, w.bores, lvs_at);
-    // One ring a frame, the nearer first.
-    lvs_first = lv.far.shown < 0;
-    if ring_sync(win, lv.middle, w, lvs_at) && !lvs_first { return; }
-    _ = ring_sync(win, lv.far, w, lvs_at);
+    levels_sync(win, lv, w, lvs_at, if lvs_cold { 60000000 } else { LEVEL_BUDGET });
 }
 
 // What wild ground looks like from the seat.  The palette's colours tell the
@@ -379,13 +427,10 @@ fn land_view_sheet(win: Window, set: const GroupMeshes, shader: Shader, wild: bo
     set.draw_all(win, shader);
 }
 
-fn ring_draw(win: Window, rg: const LandRing, shader: Shader, hx: float, hy: float, hole: float) {
-    if rg.shown < 0 { return; }
-    rd_g = rg.shown * 3;
-    land_view_sheet(win, rg.sets[rd_g + RING_LAND]!, shader, true, (0.0, 0.0, 0.0), hx, hy, hole);
-    land_view_sheet(win, rg.sets[rd_g + RING_WATER]!, shader, false, ground_gl_colour(1), hx, hy, hole);
-    // The sea is not cut away: the patch paints none of it.
-    land_view_sheet(win, rg.sets[rd_g + RING_SEA]!, shader, false, ground_gl_colour(0), 0.0, 0.0, 0.0);
+fn level_draw(win: Window, lv: const LandLevel, shader: Shader, hx: float, hy: float, hole: float) {
+    land_view_sheet(win, lv.sets[LEVEL_LAND]!, shader, true, (0.0, 0.0, 0.0), hx, hy, hole);
+    land_view_sheet(win, lv.sets[LEVEL_WATER]!, shader, false, ground_gl_colour(1), hx, hy, hole);
+    land_view_sheet(win, lv.sets[LEVEL_SEA]!, shader, false, ground_gl_colour(0), hx, hy, hole);
 }
 
 pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg: EntityGl, bike: ModelGl,
@@ -399,7 +444,11 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     win.enable(GL_CAP_DEPTH_TEST);
     win.enable(GL_CAP_CULL_FACE);
     win.cull(GL_CULL_BACK);
-    lvd_sh.set_mat4("uVP", lvd_vp.m);
+    // Far from the corner of the map 32 bits hold no more than centimetres.  What is drawn lies
+    // still, so that is enough for it; the camera moves, so a whole number near it is taken off first.
+    lvd_b = vec3(floor(lvd_eye.x), floor(lvd_eye.y), floor(lvd_eye.z));
+    lvd_sh.set_mat4("uVP", mat4_mul(lvd_vp, mat4_translate(lvd_b.x, lvd_b.y, lvd_b.z)).m);
+    lvd_sh.set_vec3("uBase", lvd_b.x, lvd_b.y, lvd_b.z);
     lvd_sh.set_vec3("uEye", lvd_eye.x, lvd_eye.y, lvd_eye.z);
     lvd_sh.set_vec3("uSky", (((LAND_SKY >> 16) & 255) as float / 255.0)?, (((LAND_SKY >> 8) & 255) as float / 255.0)?, ((LAND_SKY & 255) as float / 255.0)?);
     lvd_sh.set_float("uHaze", LAND_HAZE);
@@ -411,12 +460,14 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
     for lvd_i in 0..len(gg.sets) {
         land_view_sheet(win, gg.sets[lvd_i]!, lvd_sh, w.wild.contains(lvd_i), ground_gl_colour(lvd_i), 0.0, 0.0, 0.0);
     }
-    // A square of hexes reaches least far along its rows' normal; that is
-    // what it reaches everywhere.
-    ring_draw(win, lv.middle, lvd_sh, ps.rider.x, ps.rider.y, PATCH_HEXES * HEX_FLAT_TO_FLAT * 0.866);
-    lvd_m = lat_to_world(lv.middle.mid, 0.0);
-    ring_draw(win, lv.far, lvd_sh, lvd_m.x, lvd_m.y,
-              ((lv.middle.rings * lv.middle.step) as float) * HEX_FLAT_TO_FLAT * 0.866 - 4.0);
+    // Each level is left out where the one inside it covers the land.
+    // The sea of the first is not: the patch paints none of it.
+    lvd_hole = lv.patch;
+    land_view_sheet(win, lv.levels[0]!.sets[LEVEL_SEA]!, lvd_sh, false, ground_gl_colour(0), 0.0, 0.0, 0.0);
+    for lvd_l in 0..LEVELS {
+        level_draw(win, lv.levels[lvd_l]!, lvd_sh, ps.rider.x, ps.rider.y, lvd_hole);
+        lvd_hole = lv.levels[lvd_l]!.whole;
+    }
     // Ways lie on the land, and further off on land drawn too coarsely to lie on.
     lvd_sh.set_float("uLift", WAYS_LIFT);
     for lvd_w in 0..WAYS_SETS { land_view_sheet(win, ways_view_set(lv.ways, lvd_w), lvd_sh, false, ways_view_colour(lvd_w), 0.0, 0.0, 0.0); }
@@ -432,7 +483,6 @@ pub fn land_view_draw(win: Window, lv: LandView, w: const Land, gg: GroundGl, eg
 }
 
 pub fn land_view_destroy(lv: LandView) {
-    lv.middle.sets = [];
-    lv.far.sets = [];
+    lv.levels = [];
     lv.program = null;
 }

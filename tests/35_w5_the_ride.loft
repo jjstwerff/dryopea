@@ -63,9 +63,9 @@ fn test_a_seed_is_one_world_and_two_seeds_are_two() {
     assert(land_fault(ts_a) == "", "it can be played on: {land_fault(ts_a)}");
     ts_same = 0; ts_other = 0; ts_n = 0; ts_sea = 0; ts_high = 0.0;
     for ts_r in 0..16 { for ts_q in 0..16 {
-        ts_x = land_at(ts_a, 100 + ts_q * 75, -100 - ts_r * 75);
-        ts_y = land_at(ts_b, 100 + ts_q * 75, -100 - ts_r * 75);
-        ts_z = land_at(ts_c, 100 + ts_q * 75, -100 - ts_r * 75);
+        ts_x = land_at(ts_a, 1200 + ts_q * 866, -1200 - ts_r * 866);
+        ts_y = land_at(ts_b, 1200 + ts_q * 866, -1200 - ts_r * 866);
+        ts_z = land_at(ts_c, 1200 + ts_q * 866, -1200 - ts_r * 866);
         ts_n += 1;
         if ts_x.0 == ts_y.0 && ts_x.1 == ts_y.1 { ts_same += 1; }
         if ts_x.0 != ts_z.0 { ts_other += 1; }
@@ -201,18 +201,20 @@ fn test_the_drawn_vehicle_faces_where_it_goes() {
 fn test_the_far_land_faces_up() {
     tf_pal = load_palette(PALETTE);
     tf_w = land_new(1, tf_pal, CELLS, CELLS);
-    for tf_r in [ring_far(12), ring_middle()] {
-    tf_v = ring_bake(tf_r, tf_w, land_start(tf_w));
-    tf_up = 0; tf_down = 0; tf_kinds = [0, 0, 0, 0];
+    tf_at = land_start(tf_w);
+    tf_kinds = [0, 0, 0, 0];
+    for tf_s0 in [2, 16, 128] {
+    tf_v = level_bake(tf_w, tf_s0, (tf_at.q / (16 * tf_s0))?, (tf_at.r / (16 * tf_s0))?);
+    tf_up = 0; tf_down = 0;
     for tf_k in tf_v {
         for tf_i in 0..(len(tf_k) / 10)? {
             if (tf_k[tf_i * 10 + 5] ?? 0.0f) > 0.0f { tf_up += 1; } else { tf_down += 1; }
             for tf_s in 0..4 { if (tf_k[tf_i * 10 + 6 + tf_s] ?? 0.0f) == 1.0f { tf_kinds[tf_s] += 1; } }
         }
     }
-    assert(tf_up > 2000 && tf_down == 0, "{tf_up} corners face up, {tf_down} do not");
-    assert(len([for tf_x in tf_kinds if tf_x > 0 { tf_x }]) >= 2, "of several grounds: {tf_kinds}");
+    assert(tf_up > 1000 && tf_down == 0, "{tf_up} corners face up, {tf_down} do not");
     }
+    assert(len([for tf_x in tf_kinds if tf_x > 0 { tf_x }]) >= 2, "of several grounds: {tf_kinds}");
 }
 
 // The camera of a rider sees the bike, on a slope and under a cliff too.

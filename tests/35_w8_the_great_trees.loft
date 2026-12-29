@@ -25,31 +25,31 @@ fn free(n: integer) -> vector<float> { [for _ in 0..n { TREE_NONE }] }
 // starts in its heart, and it rises over a way it crosses.  One that a way would lift off the land is none.
 #test
 fn test_a_tree_has_a_height_of_its_own() {
-    lie = [stroke(60, 0.0, 0.0, TREE_STEP, 0.0, 10.0), stroke(14, 100.0, 0.0, 3.5, 3.5, 10.0)];
+    lie = [stroke(60, 0.0, 0.0, TREE_STEP, 0.0, 10.0), stroke(14, 20.0 * TREE_STEP, 0.0, 41.0, 41.0, 10.0)];
     lie[1]!.so_stem = 0;
     lie[1]!.so_root = 20;
-    plain = trees_grow(lie, [free(60), free(14)], 1.0);
+    plain = trees_grow(lie, [free(60), free(14)]);
     assert(len(plain) == 2, "{len(plain)} strokes of two");
     s = plain[0]?;
     held = 0; clear = 0;
     for i in 0..60 {
         low = s.z[i]? - s.r[i]?;
-        assert(low > 10.0 - 3.0, "it lies {10.0 - low} m deep at {i}");
-        if low < 10.3 { held += 1; }
-        if low > 12.0 { clear += 1; }
+        assert(low > 10.0 - 35.0, "it lies {10.0 - low} m deep at {i}");
+        if low < 13.5 { held += 1; }
+        if low > 33.0 { clear += 1; }
     }
     println("held at {held}, clear at {clear} of 60; ends at {s.z[0]? - s.r[0]?:.1} and {s.z[-1]? - s.r[-1]?:.1}");
     assert(held > 2 && clear > 10, "held at {held} points and clear at {clear}");
-    assert(s.z[0]? - s.r[0]? > 10.5 && s.z[-1]? - s.r[-1]? > 10.5, "an end lies on the ground");
+    assert(s.z[0]? - s.r[0]? > 16.0 && s.z[-1]? - s.r[-1]? > 16.0, "an end lies on the ground");
     assert(abs(plain[1]?.z[0]? - s.z[20]?) < 0.001, "the limb starts off its stem's heart");
     assert(s.r[30]? > plain[1]?.r[5]? && s.r[30]? > s.r[59]?, "a limb or a tip as thick as the stem");
 
     must = free(60);
-    for k in 28..33 { must[k] = 16.0; }
-    over = trees_grow(lie, [must, free(14)], 1.0);
-    for k2 in 28..33 { assert(over[0]?.z[k2]? - over[0]?.r[k2]? > 15.0, "over the way at {k2} it hangs at {over[0]?.z[k2]? - over[0]?.r[k2]?}"); }
+    for k in 28..33 { must[k] = 80.0; }
+    over = trees_grow(lie, [must, free(14)]);
+    for k2 in 28..33 { assert(over[0]?.z[k2]? - over[0]?.r[k2]? > 68.0, "over the way at {k2} it hangs at {over[0]?.z[k2]? - over[0]?.r[k2]?}"); }
     // A short one with a way under its middle touches nothing.
-    none = trees_grow([stroke(8, 0.0, 0.0, TREE_STEP, 0.0, 10.0)], [[for _ in 0..8 { 16.0 }]], 1.0);
+    none = trees_grow([stroke(8, 0.0, 0.0, TREE_STEP, 0.0, 10.0)], [[for _ in 0..8 { 80.0 }]]);
     assert(len(none) == 0, "a tree that hangs in the air");
 }
 
@@ -70,10 +70,10 @@ fn test_a_trunk_is_in_the_way_and_an_arch_is_not() {
     crossed = 0;
     for l in w.ways.roads { for i in 0..len(l.tl_x) {
         if i % 4 != 0 || (l.tl_on[i]?) == 1 { continue; }
-        low = trees_over(w.trees, l.tl_x[i]? * LAND_SCALE, l.tl_y[i]? * LAND_SCALE);
+        low = trees_over(w.trees, l.tl_x[i]?, l.tl_y[i]?);
         if low == null { continue; }
         crossed += 1;
-        assert(low > l.tl_z[i]? * LAND_SCALE + 3.0, "a tree hangs {low - l.tl_z[i]? * LAND_SCALE} m over a road");
+        assert(low > l.tl_z[i]? + 3.0, "a tree hangs {low - l.tl_z[i]?} m over a road");
     } }
     assert(crossed > 0, "no road goes under a tree");
 
@@ -82,12 +82,14 @@ fn test_a_trunk_is_in_the_way_and_an_arch_is_not() {
     hl = height_layer_empty();
     shut = 0; open = 0;
     for t2 in w.trees {
-        if shut > 200 && open > 50 { break; }
+        if shut > 60 && open > 25 { break; }
         if t2#index % 40 != 3 { continue; }
         n = (len(t2.x) / 2)?;
         at = lat_from_metres(t2.x[n]?, t2.y[n]?);
-        land_lay(w, pw, at, 6);
-        for r in at.r - 5..=at.r + 5 { for q in at.q - 5..=at.q + 5 {
+        land_lay(w, pw, at, 46);
+        for r2 in -5..=5 { for q2 in -5..=5 {
+            q = at.q + 9 * q2;
+            r = at.r + 9 * r2;
             m = lat_to_metres(Hex { q: q, r: r });
             over = trees_over(w.trees, m.0, m.1);
             if over == null { assert(!land_stem(pw, q, r), "{q},{r} is shut by no tree"); continue; }
@@ -107,10 +109,10 @@ fn test_a_trunk_is_in_the_way_and_an_arch_is_not() {
 // @X397: every triangle of the bark is seen from outside, and two strokes that join end in the same ring.
 #test
 fn test_bark_faces_outward_and_joins_without_a_seam() {
-    lie = [stroke(12, 0.0, 0.0, TREE_STEP, 0.0, 10.0), stroke(12, 55.0, 0.0, 4.0, 3.0, 10.0)];
+    lie = [stroke(12, 0.0, 0.0, TREE_STEP, 0.0, 10.0), stroke(12, 11.0 * TREE_STEP, 0.0, 46.0, 35.0, 10.0)];
     lie[0]!.so_b = 1;
     lie[1]!.so_a = 0;
-    t = trees_grow(lie, [free(12), free(12)], 1.0);
+    t = trees_grow(lie, [free(12), free(12)]);
     a = tree_bake(t[0]!, 10);
     b = tree_bake(t[1]!, 10);
     assert(len(a) % 30 == 0 && len(a) > 0, "{len(a)} numbers");

@@ -155,7 +155,7 @@ play:
 	@command -v $(LOFT_BIN) >/dev/null 2>&1 || { \
 	  echo "ERROR: loft binary not found: $(LOFT_BIN)"; \
 	  echo "Install loft, or set LOFT_BIN."; exit 2; }
-	$(LOFT_BIN) --native src/main.loft $(if $(WORLD),world=$(WORLD),$(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP))))
+	$(LOFT_BIN) $(if $(WORLD),--ship,--native) src/main.loft $(if $(WORLD),world=$(WORLD),$(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP))))
 
 # Release-optimised native play target (--ship).
 play-native:

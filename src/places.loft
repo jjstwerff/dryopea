@@ -55,10 +55,10 @@ pub struct Place {
     pub h: float,
 }
 
-// How far round a place its ground is level, in metres of land: its yard.
+// How far round a place its ground is level, in metres: its yard.
 pub fn place_yard(kind: integer) -> float {
-    if kind == PLACE_YARD { 320.0 } else if kind == PLACE_ROBOTS { 250.0 } else if kind == PLACE_PARTS { 210.0 }
-    else if kind == PLACE_ROUGH { 180.0 } else if kind == PLACE_PLANT { 110.0 } else if kind == PLACE_MINE { 95.0 } else { 60.0 }
+    if kind == PLACE_YARD { 28.0 } else if kind == PLACE_ROBOTS { 22.0 } else if kind == PLACE_PARTS { 18.5 }
+    else if kind == PLACE_ROUGH { 16.0 } else if kind == PLACE_PLANT { 9.5 } else if kind == PLACE_MINE { 8.5 } else { 5.5 }
 }
 
 // What `examples/works.json` calls a kind of place; "" for one with nothing built.
@@ -286,11 +286,69 @@ pub fn ways_lay(t: hex_terrain::Terrain, types: vector<hex_terrain::TerrainType>
                     roads: hex_terrain::terrain_way_lines(wl_road, t, types, p, rivers) };
     // What nothing leads to was never built.
     wl_out.places = wl_all.filter(|p| { min(hex_terrain::terrain_line_at(wl_out.rails, p.x, p.y).la_off, hex_terrain::terrain_line_at(wl_out.roads, p.x, p.y).la_off) < 1.0 });
+    for wl_z in wl_out.rails { way_follow(wl_z, t, types, p, rivers, e.rail.grade); }
+    for wl_y in wl_out.roads { way_follow(wl_y, t, types, p, rivers, e.road.grade); }
     hex_terrain::terrain_lines_meet(wl_out.roads, wl_out.rails, WAYS_CROSS, e.road.grade);
+    for wl_f in [wl_out.rails, wl_out.roads] { for wl_x in 0..len(wl_f) { way_fine(wl_f[wl_x]!); } }
     ways_level(wl_out.rails, wl_out.places, e.rail.grade);
     ways_level(wl_out.roads, wl_out.places, e.road.grade);
     wl_out
 }
+
+// Lay a line as near to the ground as its grade allows, or it runs in a cutting or a tunnel through
+// every rise.  Its ends stay, where other lines join it, and so do its bridges and its tunnels.
+//
+// The highest line no steeper than `grade` that is nowhere over the ground, and the lowest that is
+// nowhere under it: halfway between them no line is less far off at its worst.
+fn way_follow(l: hex_terrain::TerrainLine, t: hex_terrain::Terrain, types: vector<hex_terrain::TerrainType>,
+              p: hex_terrain::TerrainParams, rivers: const vector<hex_terrain::TerrainRiver>, grade: float) {
+    wf_n = len(l.tl_x);
+    if wf_n < 3 { return; }
+    wf_r = hex_terrain::terrain_rivers_near(rivers, p, l.tl_x0, l.tl_y0, l.tl_x1, l.tl_y1);
+    wf_low: vector<float> = [];
+    wf_high: vector<float> = [];
+    for wf_i in 0..wf_n {
+        wf_z = l.tl_z[wf_i]?;
+        if wf_i > 0 && wf_i < wf_n - 1 && (l.tl_on[wf_i]?) == 0 && (l.tl_on[wf_i - 1]?) == 0 && (l.tl_on[wf_i + 1]?) == 0 {
+            wf_x = l.tl_x[wf_i]?;
+            wf_y = l.tl_y[wf_i]?;
+            wf_z = max(p.tp_sea + 1.5, hex_terrain::terrain_sample(t, types, p, wf_r, wf_x, wf_y).ts_h);
+            wf_low += [wf_z];
+            wf_high += [wf_z];
+        } else { wf_low += [0.0 - WAY_HELD]; wf_high += [WAY_HELD]; }
+    }
+    for wf_way in [1, -1] { for wf_k in 0..wf_n {
+        wf_j = if wf_way == 1 { wf_k } else { wf_n - 1 - wf_k };
+        wf_f = wf_j - wf_way;
+        if wf_k > 0 {
+            wf_d = grade * hypot(l.tl_x[wf_j]? - l.tl_x[wf_f]?, l.tl_y[wf_j]? - l.tl_y[wf_f]?);
+            wf_high[wf_j] = min(wf_high[wf_j]?, wf_high[wf_f]? + wf_d);
+            wf_low[wf_j] = max(wf_low[wf_j]?, wf_low[wf_f]? - wf_d);
+        }
+    } }
+    // And no further from what is held than the grade brings it.
+    wf_top: vector<float> = [];
+    wf_bot: vector<float> = [];
+    for wf_a in 0..wf_n {
+        wf_h = wf_a == 0 || wf_a == wf_n - 1 || (l.tl_on[wf_a]?) != 0 || (l.tl_on[wf_a - 1]?) != 0 || (l.tl_on[wf_a + 1]?) != 0;
+        wf_top += [if wf_h { l.tl_z[wf_a]? } else { WAY_HELD }];
+        wf_bot += [if wf_h { l.tl_z[wf_a]? } else { 0.0 - WAY_HELD }];
+    }
+    for wf_way2 in [1, -1] { for wf_k2 in 1..wf_n {
+        wf_j2 = if wf_way2 == 1 { wf_k2 } else { wf_n - 1 - wf_k2 };
+        wf_f2 = wf_j2 - wf_way2;
+        wf_d2 = grade * hypot(l.tl_x[wf_j2]? - l.tl_x[wf_f2]?, l.tl_y[wf_j2]? - l.tl_y[wf_f2]?);
+        wf_top[wf_j2] = min(wf_top[wf_j2]?, wf_top[wf_f2]? + wf_d2);
+        wf_bot[wf_j2] = max(wf_bot[wf_j2]?, wf_bot[wf_f2]? - wf_d2);
+    } }
+    for wf_b in 0..wf_n {
+        // Between two held places too far apart in height for the grade it stays as it was.
+        if (wf_top[wf_b]?) < wf_bot[wf_b]? + 0.01 || wf_high[wf_b]? > 0.5 * WAY_HELD || wf_low[wf_b]? < 0.0 - 0.5 * WAY_HELD { continue; }
+        l.tl_z[wf_b] = min(wf_top[wf_b]?, max(wf_bot[wf_b]?, 0.5 * (wf_high[wf_b]? + wf_low[wf_b]?)));
+    }
+}
+
+const WAY_HELD: float = 1.0e6;      // metres: no limit
 
 // Bring the ways that enter a yard in at its level, and no steeper than `grade` more than they were.
 fn ways_level(lines: vector<hex_terrain::TerrainLine>, places: const vector<Place>, grade: float) {
@@ -299,16 +357,67 @@ fn ways_level(lines: vector<hex_terrain::TerrainLine>, places: const vector<Plac
         for wv_l in lines {
             if wv_p.x < wv_l.tl_x0 - wv_r || wv_p.x > wv_l.tl_x1 + wv_r || wv_p.y < wv_l.tl_y0 - wv_r || wv_p.y > wv_l.tl_y1 + wv_r { continue; }
             for wv_i in 0..len(wv_l.tl_x) {
-                wv_d = hypot(wv_l.tl_x[wv_i]? - wv_p.x, wv_l.tl_y[wv_i]? - wv_p.y) - wv_r - 15.0;
+                wv_d = hypot(wv_l.tl_x[wv_i]? - wv_p.x, wv_l.tl_y[wv_i]? - wv_p.y) - wv_r - 1.5;
                 wv_m = 1.4 * grade * max(0.0, wv_d);
                 wv_l.tl_z[wv_i] = min(wv_p.h + wv_m, max(wv_p.h - wv_m, wv_l.tl_z[wv_i]?));
-                if wv_d < 60.0 { wv_l.tl_on[wv_i] = 0; }
+                if wv_d < 6.0 { wv_l.tl_on[wv_i] = 0; }
             }
         }
     }
 }
 
-const WAYS_CROSS: float = 100.0;    // metres from a railway in which a road lies as high
+const WAY_FINE: integer = 7;        // steps made of one: some 4 m, so that no corner shows
+const WAY_PIECE: integer = 48;      // and how many of those lie in one stretch once cut
+
+// A line's points, some 30 m apart, with more between them on the curve that goes through all.
+fn way_fine(l: hex_terrain::TerrainLine) {
+    wf_n = len(l.tl_x);
+    if wf_n < 2 { return; }
+    wf_x: vector<float> = []; wf_y: vector<float> = []; wf_z: vector<float> = []; wf_on: vector<integer> = [];
+    for wf_i in 0..wf_n - 1 {
+        for wf_k in 0..WAY_FINE {
+            wf_t = (wf_k as float) / (WAY_FINE as float);
+            wf_x += [between(l.tl_x, wf_i, wf_t)];
+            wf_y += [between(l.tl_y, wf_i, wf_t)];
+            wf_z += [between(l.tl_z, wf_i, wf_t)];
+            wf_on += [l.tl_on[if wf_t < 0.5 { wf_i } else { wf_i + 1 }]?];
+        }
+    }
+    wf_x += [l.tl_x[wf_n - 1]?]; wf_y += [l.tl_y[wf_n - 1]?]; wf_z += [l.tl_z[wf_n - 1]?]; wf_on += [l.tl_on[wf_n - 1]?];
+    l.tl_x = wf_x; l.tl_y = wf_y; l.tl_z = wf_z; l.tl_on = wf_on;
+}
+
+// Between points `i` and `i + 1` of a row of numbers, bent by those on either side.
+fn between(v: const vector<float>, i: integer, t: float) -> float {
+    bt_b = v[i]?;
+    bt_c = v[i + 1]?;
+    bt_a = if i > 0 { v[i - 1]? } else { 2.0 * bt_b - bt_c };
+    bt_d = if i + 2 < len(v) { v[i + 2]? } else { 2.0 * bt_c - bt_b };
+    bt_b + 0.5 * t * (bt_c - bt_a + t * (2.0 * bt_a - 5.0 * bt_b + 4.0 * bt_c - bt_d + t * (3.0 * (bt_b - bt_c) + bt_d - bt_a)))
+}
+
+// Cut long lines into stretches that share an end: a place then has only the few beside it to look at.
+pub fn ways_cut(w: Ways) {
+    w.rails = lines_cut(w.rails);
+    w.roads = lines_cut(w.roads);
+}
+
+fn lines_cut(lines: const vector<hex_terrain::TerrainLine>) -> vector<hex_terrain::TerrainLine> {
+    lc: vector<hex_terrain::TerrainLine> = [];
+    for lc_l in lines {
+        for lc_i in 0..len(lc_l.tl_x) - 1 {
+            if lc_i % WAY_PIECE != 0 { continue; }
+            lc_to = min(len(lc_l.tl_x), lc_i + WAY_PIECE + 1);
+            lc_x = lc_l.tl_x[lc_i..lc_to];
+            lc_y = lc_l.tl_y[lc_i..lc_to];
+            lc += [hex_terrain::TerrainLine { tl_x: lc_x, tl_y: lc_y, tl_z: lc_l.tl_z[lc_i..lc_to], tl_on: lc_l.tl_on[lc_i..lc_to],
+                tl_x0: min_of(lc_x) ?? 0.0, tl_y0: min_of(lc_y) ?? 0.0, tl_x1: max_of(lc_x) ?? 0.0, tl_y1: max_of(lc_y) ?? 0.0 }];
+        }
+    }
+    lc
+}
+
+const WAYS_CROSS: float = 60.0;     // metres from a railway in which a road lies as high
 
 // The short ones first: a long one then finds much of its way there.
 fn join_all(w: hex_terrain::TerrainWays, places: const vector<Place>, links: vector<Link>, most: float) {

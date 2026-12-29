@@ -34,7 +34,9 @@ Four maps ship in [`../maps/`](../maps/README.md); `SCRIPT=` opens any
 
 **`WORLD=<any whole number>`** makes a world of continents with mountains, valleys, lakes,
 moors, rivers that end in firths or deltas, beaches and sea, and puts you in the seat; the terminal says which continent you landed on.
-Their places, sizes and heights are in [`../examples/world.json`](../examples/world.json).  **W/S** drive forward and back, **A/D** turn, **Shift**
+Their places, sizes and heights are in [`../examples/world.json`](../examples/world.json).  The world is as large as a land: some 150 km across, with
+mountains of 4000 m.  **W/S** drive forward and back, **A/D** turn; keep **W** down in the open and you
+come to 180 km/h in some ten seconds, and lose it in a sharp bend or against a slope.  **Shift**
 boosts over a step too high to drive.  Pale stone is too steep to drive up, and a cliff
 need not have a way up at all; drive round.  The camera rises to look over what is
 behind you.  [`../triangles/cliffs.json`](../triangles/README.md)
@@ -43,9 +45,9 @@ mines, factories and yards
 ([`../examples/economy.json`](../examples/economy.json) says what needs what, and
 [`../examples/works.json`](../examples/works.json) what stands there).  Ride in: a tunnel goes under the
 hill to its other end, a mine to a round room, and a hall is open at both gates.  Robots do not go into
-tunnels or mines yet.  A great tree is ten hexes thick: ride under it where it arches, or round
-its end; you cannot ride over it ([`../triangles/trees.json`](../triangles/README.md) says how they lie).  Laying them takes some ten seconds before the window opens.  ⚠ The first start after a code change
-compiles for a minute or two with nothing on screen.  ⚠ What you build stays
+tunnels or mines yet.  A great tree is as thick as a hill is high, up to 150 m: ride under it where it arches, or round
+its end; you cannot ride over it ([`../triangles/trees.json`](../triangles/README.md) says how they lie).  Laying them takes some twenty seconds before the window opens.  ⚠ The first start after a code change
+compiles for some minutes with nothing on screen (`--ship`: without it a world this large stutters).  ⚠ What you build stays
 while the game runs, however far you ride; it is not there when you open the world
 again (`plans/35` B1).
 

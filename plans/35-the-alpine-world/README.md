@@ -929,6 +929,40 @@ building routines of tile-world-game; tunnels need round ceilings, mines may hav
 Open: robots do not go into bores; a tunnel that meets another underground ends in rock there; halls
 stand still, nothing is made in them; no train runs.
 
+### Full size  `@X400`
+
+The owner, 2026-12-28: rivers look 3 m wide and are 200 m in life, mountains look like hills of
+50 m, a great tree is smaller than one old tree that fell, dunes can be 50 m and look like 50 cm.
+The land has to feel huge, with long views, and the rider tiny in it.  Roads, tracks and tunnels are right.
+
+**The cause was one number**: 15 m of land was drawn on a hex of 1.3 m, so all of nature stood at 1 : 11.5
+beside a bike at 1 : 1.  **The rule: a metre of land is a metre drawn.**  Nature keeps its size in metres of
+land, and what the robots built keeps the size it is drawn at now.  The maps do not change.
+
+| Step | Gate |
+|---|---|
+| **S1** one measure: `LAND_SCALE` goes; yards, beds and tunnels in metres as drawn; trees and lies in metres of land; ways cut into finer, shorter stretches | the tests of W1 to W9 at the new size; a river as wide drawn as the map says |
+| **S2** long views: nested rings of tiles, each twice as coarse as the one inside it, out to 60 km; haze as air has it; no jitter 100 km from the corner of the map | a mountain 30 km off is on the horizon; a tile costs a frame under 4 ms; riding at full speed never shows a hole |
+| **S3** pace: speed grows the longer one rides on, to about 180 km/h in the open, and is as before beside things | 5 km of road in under three minutes; no wall is ridden through at top speed |
+| **S4** nature worth its size: the least river, dunes to 50 m, crags at two sizes, ground that is not smooth from the seat | pictures from the seat beside the owner's numbers |
+
+What could prove it wrong: the cost of the land at 40 hexes a second (measured first: 7 µs a hex, so
+5000 hexes a second is 35 ms of each second); numbers kept in 32 bits at 150 km (8 mm apart: enough for
+things that lie still, not for what moves, so the camera's place is taken off first).
+
+**Built 2026-12-29** (`@M126`).  What full size brought to light, none of it to be seen at the old one:
+
+- **A way has to follow the ground.**  It may lie 40 m under the land, and at full size nearly every rise
+  is that high, so lines ran in cuttings and tunnels all the way.  `way_follow` lays each as near the
+  ground as its grade allows, between the ends, bridges and tunnels that are held.
+- **What was built has to be in the far land too** (`far_built`), or grass hangs over a cutting.
+- **What a level leaves out has to be there in the finer one, every frame**: looked at only between tiles,
+  strips of sky opened at full speed.
+- A tunnel goes on from line to line until the hill ends, and a part of one is judged by its nearest point.
+
+⚠ Open: far rivers break up where samples are further apart than they are wide; the vehicle still crosses
+water on a dam; a world opened with `loft --native` cannot keep up, so `make play WORLD=` builds with `--ship`.
+
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 
 The owner, 2026-12-28: the roads tie into routines that exist, which build bridges over
@@ -1068,10 +1102,7 @@ W3 (cliffs) and W3t (trees) then only give height and drawing to what is already
 
 ## Open questions — the owner's
 
-1. **How much world is one hex?**  This plan assumes crawler's **15 m** for land
-   while buildings and vehicles stay at 1.5 m, with heights compressed to match.
-   `docs/WORLDGEN.md` § Open questions 2 recommended 1.5 m, before `@M099` showed
-   such a map holds one biome.  It is one constant; decide before W3 is tuned.
+1. ~~How much world is one hex?~~  A hex is its own size: 1.3 m (`@X400`, § Full size).
 2. ~~Where does the bike's builder live?~~  In dryopea (`@X388`).
 3. **The bike's size.**  At full size it is 2.90 m wide and 3.28 m long; § D7
    settled 2.28 × 2.05.  This plan draws it at 0.79, which keeps the width.

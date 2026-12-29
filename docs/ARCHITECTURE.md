@@ -2352,7 +2352,10 @@ src/
                    over the continents of examples/world.json;
                    land_new(seed, pal), land_name,
                    land_at -> (height, palette index, 0 = sea), with its
-                   crags and loose stone (triangles/cliffs.json);
+                   crags, ledges and loose stone (triangles/cliffs.json);
+                   a metre of land is a metre drawn (@X400);
+                   far_land, far_row, far_crags, far_built read a square
+                   of it with samples far apart;
                    land_smooth, the same without them,
                    land_open, land_follow (the tiles of land round the
                    vehicle, `hex_ground`'s, a row a frame ahead of it),
@@ -2363,6 +2366,7 @@ src/
   places.loft      WHAT THE ROBOTS BUILT (@X396): ways_lay(terrain, ...,
                    economy) -> Ways (places, rails, roads), once a world;
                    Economy is examples/economy.json, economy_fault checks it.
+                   way_follow lays a line as near the ground as its grade allows;
                    `land.loft` levels the ground for them: land_ways,
                    land_built
   bores.loft       WHAT RUNS UNDER THE LAND (@X398): Bore, a line with a floor
@@ -2391,12 +2395,14 @@ src/
                    over the hexes.  Rider, ride_begin, ride_step,
                    ride_matrix.  `hex_walk` moves it, among the edges
                    can_hover refuses,
-                   and the vehicle's hex is always the rider's
+                   and the vehicle's hex is always the rider's.  On open
+                   land its speed grows with the run, to RIDE_TOP
   land_view.loft   THE SEEDED WORLD, DRAWN: its own shader with sun and
                    haze, grounds that run into each other raggedly, rock and
-                   snow by slope and height; two rings of distant land
-                   (ring_middle with its cliffs, ring_far; ring_sync reads a
-                   few samples a frame, ring_bake all at once) and the sea.
+                   snow by slope and height; nine levels of distant land and
+                   sea, each twice as coarse as the one inside it, out to
+                   60 km (@X400): levels_sync reads for a set part of each
+                   frame, level_bake makes one tile at once.
                    The GL gate does not come through here
   cliff.loft       CLIFFS AS STRAIGHT WALLS (@X389): cliffs_lay(tile, step)
                    cuts each chain of cliff edges into runs along

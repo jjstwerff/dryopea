@@ -19,10 +19,10 @@ use ground_gl::*;
 use mesh3d::*;
 use graphics::*;
 
-const TREES_FAR:   float = 500.0;   // metres: as far as land is drawn all round
-const TREES_CLOSE: float = 110.0;
-const TREES_SIDES: integer = 20;    // of a stem close by; far off half of it
-const TREES_STEP:  integer = 6;     // hexes ridden before looking for others
+const TREES_FAR:   float = 16000.0; // metres
+const TREES_CLOSE: float = 1200.0;
+const TREES_SIDES: integer = 48;    // of a stem close by; far off a quarter of it
+const TREES_STEP:  integer = 40;    // hexes ridden before looking for others
 const TREES_CAP:   integer = 3;     // rings that close a tip
 const TREES_PART:  integer = 6;     // lengths between rings that are baked at once
 const TREES_PARTS: integer = 64;    // more of those than any stroke has
@@ -84,7 +84,7 @@ pub fn tree_bake(u: const Trunk, sides: integer, part: integer = -1) -> vector<s
             tb_t = 2.0 * PI * (tb_k as float) / (sides as float) ?? 0.0;
             tb_v = vec3(cos(tb_t) * tb_s.x + sin(tb_t) * tb_u.x, cos(tb_t) * tb_s.y + sin(tb_t) * tb_u.y, sin(tb_t) * tb_u.z);
             // Bulges, of the place alone, so that two strokes that join have the same.
-            tb_w = tb_r[tb_j]? * (1.0 + 0.22 * hex_terrain::terrain_fbm(5, tb_q.x + 9.0 * tb_v.x, tb_q.y + 9.0 * tb_v.y + 5.0 * tb_v.z, 11.0, 2, 61));
+            tb_w = tb_r[tb_j]? * (1.0 + 0.22 * hex_terrain::terrain_fbm(5, tb_q.x + 104.0 * tb_v.x, tb_q.y + 104.0 * tb_v.y + 58.0 * tb_v.z, 127.0, 2, 61));
             tb_p += [vec3(tb_q.x + tb_w * tb_v.x, tb_q.y + tb_w * tb_v.y, tb_q.z + tb_w * tb_v.z)];
             tb_o += [tb_v];
         }
@@ -117,7 +117,7 @@ fn tree_cap(c: vector<Vec3>, r: vector<float>) {
         tc_a = 0.5 * PI * (tc_i as float) / (TREES_CAP as float) ?? 0.0;
         tc_f = 1.6 * tc_r * sin(tc_a);
         c += [vec3(tc_e.x + tc_f * tc_d.x, tc_e.y + tc_f * tc_d.y, tc_e.z + tc_f * tc_d.z)];
-        r += [max(0.02, tc_r * cos(tc_a))];
+        r += [max(0.2, tc_r * cos(tc_a))];
     }
 }
 
@@ -153,7 +153,7 @@ pub fn trees_view_sync(win: Window, tv: TreesView, trees: const vector<Trunk>, a
         for ts_q in ts_done..trees_parts(ts_t) {
             if ts_left <= 0 { tv.busy = true; break; }
             ts_left -= 1;
-            tree_put(win, tv, ts_t#index, ts_q, tree_bake(ts_t, if ts_close { TREES_SIDES } else { (TREES_SIDES / 2)? }, ts_q));
+            tree_put(win, tv, ts_t#index, ts_q, tree_bake(ts_t, if ts_close { TREES_SIDES } else { (TREES_SIDES / 4)? }, ts_q));
             ts_done += 1;
         }
         tv.near[ts_t#index] = null;

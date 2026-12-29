@@ -23,12 +23,12 @@ fn test_a_world_has_beaches_at_the_sea_and_moors_with_pools() {
     assert(land_fault(tc_w) == "", land_fault(tc_w));
     sand = 0; high = 0; moor = 0; pools = 0; sea = 0;
     for r in 0..30 { for c in 0..36 {
-        q = 100 + c * 277; r2 = -100 - r * 227;         // north is up, and the world lies south of 0
+        q = 1155 + c * 3199; r2 = -1155 - r * 2621;         // north is up, and the world lies south of 0
         b = land_biome_at(tc_w, q, r2);
         if b != -1 && b != DUNE && b != MOOR { continue; }
         (h, kind) = land_at(tc_w, q, r2);
         if tc_pal[kind].name == "sea" { sea += 1; assert(b == -1 && h <= 0.0, "sea at {h}, biome {b}"); }
-        if b == DUNE { sand += 1; assert(tc_pal[kind].name == "sand", "a dune of {tc_pal[kind].name}"); if h > 3.0 { high += 1; } }
+        if b == DUNE { sand += 1; assert(tc_pal[kind].name == "sand", "a dune of {tc_pal[kind].name}"); if h > 75.0 { high += 1; } }
         if b == MOOR { if tc_pal[kind].name == "water" { pools += 1; } else { moor += 1; } }
     } }
     println("of 1080 places: sea {sea}, sand {sand}, moor {moor}, pools {pools}");
@@ -44,12 +44,15 @@ fn test_the_edge_of_the_water_is_off_the_grid() {
     te_at: Hex? = null;
     for r in 2..60 { for c in 2..60 {
         if te_at != null { continue; }
-        q = c * 22; r2 = -r * 22;
-        if land_at(te_w, q, r2).1 > 1 && land_at(te_w, q + 6, r2).1 == 0 { te_at = Hex { q: q + 3, r: r2 }; }
+        q = c * 254; r2 = -r * 254;
+        if land_at(te_w, q, r2).1 <= 1 || land_at(te_w, q + 254, r2).1 != 0 { continue; }
+        // The shore lies between the two: halve until it is found.
+        for step in [127, 64, 32, 16, 8, 4, 2, 1] { if land_at(te_w, q + step, r2).1 > 1 { q += step; } }
+        te_at = Hex { q: q, r: r2 };
     } }
     assert(te_at != null, "a shore somewhere");
     te_pw = painted_empty();
-    land_lay(te_w, te_pw, te_at!, 1);
+    land_lay(te_w, te_pw, te_at!, 12);
     moved = 0; edge = 0; most = 0.0;
     for q in te_at!.q - 8..te_at!.q + 8 { for r in te_at!.r - 8..te_at!.r + 8 {
         here = Hex { q: q, r: r };

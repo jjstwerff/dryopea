@@ -25,9 +25,9 @@ pub const WAYS_SLEEPER: integer = 2;
 pub const WAYS_RAIL:    integer = 3;
 pub const WAYS_SETS:    integer = 4;
 
-const WAYS_FAR:   float = 470.0;    // metres, as drawn, at which a way is lost in the haze
+const WAYS_FAR:   float = 2500.0;   // metres at which a way is lost in the haze
 const WAYS_CLOSE: float = 130.0;    // and its sleepers are too small to see
-const WAYS_BAKES: integer = 2;      // stretches baked in one frame
+const WAYS_BAKES: integer = 3;      // stretches baked in one frame
 const WAYS_STEP:  integer = 6;      // hexes ridden before looking for others
 
 const ROAD_HALF:  float = 2.3;      // metres, as drawn
@@ -66,7 +66,7 @@ fn way_beside(p: Vec3, along: Vec3, side: float, up: float) -> Vec3 { vec3(p.x -
 
 // The points of a stretch as drawn, and which way it goes at each, level.
 fn way_points(l: const hex_terrain::TerrainLine) -> (vector<Vec3>, vector<Vec3>) {
-    wp_p = [for wp_i in 0..len(l.tl_x) { vec3(l.tl_x[wp_i]? * LAND_SCALE, 0.0 - l.tl_y[wp_i]? * LAND_SCALE, l.tl_z[wp_i]? * LAND_SCALE) }];
+    wp_p = [for wp_i in 0..len(l.tl_x) { vec3(l.tl_x[wp_i]?, 0.0 - l.tl_y[wp_i]?, l.tl_z[wp_i]?) }];
     wp_n = len(wp_p);
     wp_d: vector<Vec3> = [];
     for wp_j in 0..wp_n {
@@ -121,7 +121,7 @@ fn way_strip(out: vector<single>, a: Vec3, b: Vec3, u: Vec3, v: Vec3, side: floa
 fn way_far(l: const hex_terrain::TerrainLine, x: float, y: float) -> float {
     wf_x = max(0.0, max(l.tl_x0 - x, x - l.tl_x1));
     wf_y = max(0.0, max(l.tl_y0 - y, y - l.tl_y1));
-    sqrt(wf_x * wf_x + wf_y * wf_y)? * LAND_SCALE
+    sqrt(wf_x * wf_x + wf_y * wf_y)?
 }
 
 // Bring what is uploaded up to date with where the vehicle is.  Call once a frame.
@@ -133,8 +133,8 @@ pub fn ways_view_sync(win: Window, wv: WaysView, ways: const Ways, at: const Hex
     wv.at = Hex { q: at.q, r: at.r };
     wv.busy = false;
     vs_m = lat_to_metres(at);
-    vs_x = (vs_m.0 / LAND_SCALE)?;
-    vs_y = (vs_m.1 / LAND_SCALE)?;
+    vs_x = vs_m.0;
+    vs_y = vs_m.1;
     for vs_l in ways.rails { if vs_left > 0 { vs_left -= way_keep(win, wv, vs_l, true, vs_l#index, vs_x, vs_y); } else { wv.busy = true; } }
     for vs_r in ways.roads { if vs_left > 0 { vs_left -= way_keep(win, wv, vs_r, false, vs_r#index, vs_x, vs_y); } else { wv.busy = true; } }
 }

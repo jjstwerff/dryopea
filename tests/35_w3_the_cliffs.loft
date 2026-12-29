@@ -27,9 +27,11 @@ fn test_steep_land_is_crags_and_gentle_land_is_as_it_was() {
     assert(land_fault(ts_w) == "", "{land_fault(ts_w)}");
     ts_gentle = 0; ts_steep = 0; ts_stone = 0; ts_moved = 0; ts_face = 0; ts_was = 0; ts_bank = 0;
     for ts_y in 0..18 { for ts_x in 0..18 {
-        ts_q = 400 + ts_x * 180;
-        ts_r = -400 - ts_y * 160;
-        if climb(ts_w, ts_q, ts_r) < 0.4 && (ts_x + ts_y) % 6 != 0 { continue; }
+        ts_q = 4600 + ts_x * 2080;
+        ts_r = -4600 - ts_y * 1850;
+        ts_c = climb(ts_w, ts_q, ts_r);
+        // The steep, and the most level; a few of what lies between.
+        if ts_c < 0.4 && ts_c > 0.12 && (ts_x + ts_y) % 6 != 0 { continue; }
         for ts_j in 0..7 { for ts_i in 0..7 {
             ts_a = land_at(ts_w, ts_q + ts_i, ts_r + ts_j);
             ts_b = land_smooth(ts_w, ts_q + ts_i, ts_r + ts_j);
@@ -42,11 +44,11 @@ fn test_steep_land_is_crags_and_gentle_land_is_as_it_was() {
             if climb(ts_w, ts_q + ts_i, ts_r + ts_j) > 0.6 {
                 ts_steep += 1;
                 if ts_a.1 == STONE { ts_stone += 1; }
-                if ts_a.0 != ts_b.0 { ts_moved += 1; }
+                if abs(ts_a.0 - ts_b.0) > 0.5 { ts_moved += 1; }
                 if abs(ts_a.0 - ts_e.0) > 4.0 { ts_face += 1; }
                 if abs(ts_b.0 - ts_f.0) > 4.0 { ts_was += 1; }
             }
-            if abs(ts_b.0 - ts_f.0) < 0.2 && ts_a.0 == ts_b.0 { ts_gentle += 1; }
+            if abs(ts_b.0 - ts_f.0) < 0.2 && abs(ts_a.0 - ts_b.0) < 0.5 { ts_gentle += 1; }
         } }
     } }
     assert(ts_steep > 200 && ts_gentle > 200, "there is both to look at: {ts_steep} steep, {ts_gentle} gentle");
@@ -64,14 +66,14 @@ fn test_a_crag_is_the_same_whoever_asks_first() {
     tc_b = land_new(1, tc_pal, 40, 40);
     tc_n = 0;
     for tc_i in 0..400 {
-        tc_q = 300 + (tc_i * 811) % 3000;
-        tc_r = -300 - (tc_i * 577) % 2600;
+        tc_q = 3500 + (tc_i * 9377) % 34000;
+        tc_r = -3500 - (tc_i * 6661) % 30000;
         tc_x = land_at(tc_a, tc_q, tc_r);
         tc_k = 399 - tc_i;
-        _ = land_at(tc_b, 300 + (tc_k * 811) % 3000, -300 - (tc_k * 577) % 2600);
+        _ = land_at(tc_b, 3500 + (tc_k * 9377) % 34000, -3500 - (tc_k * 6661) % 30000);
         tc_y = land_at(tc_b, tc_q, tc_r);
         assert(tc_x.0 == tc_y.0 && tc_x.1 == tc_y.1, "{tc_q}, {tc_r}: {tc_x.0} and {tc_y.0}");
-        if tc_x.0 != land_smooth(tc_a, tc_q, tc_r).0 { tc_n += 1; }
+        if abs(tc_x.0 - land_smooth(tc_a, tc_q, tc_r).0) > 0.5 { tc_n += 1; }
     }
     assert(tc_n > 10, "with crags among them: {tc_n}");
 }
