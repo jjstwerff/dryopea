@@ -724,8 +724,8 @@ fn room_quads(q: hex_edge::Quads, b: const Bore) {
         // Up to the middle: straight timbers, or ribs along the dome.
         rm_p = if b.lining == BORE_BEAMS { 1 } else { 5 };
         for rm_j in 0..rm_p {
-            rm_e = (rm_j as float) / (rm_p as float)? * PI / 2.0;
-            rm_l = ((rm_j + 1) as float) / (rm_p as float)? * PI / 2.0;
+            rm_e = ((rm_j as float) / (rm_p as float))? * PI / 2.0;
+            rm_l = (((rm_j + 1) as float) / (rm_p as float))? * PI / 2.0;
             strut_add(q, (rm_x + rm_c * cos(rm_e) * rm_u, rm_y + rm_c * cos(rm_e) * rm_v, rm_z + bore_wall(b) + (rm_top - 0.15 - rm_z - bore_wall(b)) * sin(rm_e)),
                       (rm_x + rm_c * cos(rm_l) * rm_u, rm_y + rm_c * cos(rm_l) * rm_v, rm_z + bore_wall(b) + (rm_top - 0.15 - rm_z - bore_wall(b)) * sin(rm_l)), 0.24, rm_m);
         }
