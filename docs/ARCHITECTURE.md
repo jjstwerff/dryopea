@@ -2366,22 +2366,26 @@ src/
   places.loft      WHAT THE ROBOTS BUILT (@X396): ways_lay(terrain, ...,
                    economy) -> Ways (places, rails, roads), once a world;
                    Economy is examples/economy.json, economy_fault checks it.
-                   way_follow lays a line as near the ground as its grade allows;
+                   way_follow lays a line as near the ground as its grade allows,
+                   and clear of the water it crosses (way_water);
                    `land.loft` levels the ground for them: land_ways,
                    land_built
   bores.loft       WHAT RUNS UNDER THE LAND (@X398): Bore, a line with a floor
                    and walls of its own, a tunnel or a mine; bore_near,
                    bore_enter, bore_walls (what the rider meets inside),
                    bore_cover (how high the land over it has to be).
+                   A BRIDGE's deck is such a line too (Span, @X401): span_at,
+                   span_walls (its parapets), span_deep (its arches); they are a
+                   list of their own, PaintedWorld.spans.
                    Knows no land, no hexes and no places.  `land.loft` makes
                    the tunnels (land_bore: one for each, across the stretches
                    a way is kept in); PaintedWorld.bores is what the ride reads
   works.loft       WHAT STANDS AT A PLACE (@X399): works_site lays out the
                    buildings of examples/works.json, mine_lay digs a mine,
                    work_fills says which hexes are shut; work_quads and
-                   bore_quads are their faces, from hex_edge, hex_draw and
+                   bore_quads are their faces, and span_quads a bridge's, from hex_edge, hex_draw and
                    hex_roof as tile-world-game builds its houses
-  works_view.loft  BUILDINGS, MINES AND TUNNELS, DRAWN: works_view_sync (one
+  works_view.loft  BUILDINGS, MINES, TUNNELS AND BRIDGES, DRAWN: works_view_sync (one
                    a frame), works_view_open (where the land is left out)
   trees.loft       THE GREAT TREES (@X397): trees_grow gives each stem and
                    limb its height (it climbs, sags and is held), trees_over

@@ -66,7 +66,7 @@ building on what it shipped; [`docs/STATUS.md`](docs/STATUS.md) is the one-line-
 
 | gate | command | today |
 |---|---|---|
-| tests | `scripts/test.sh` | **1912 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 164 files |
+| tests | `scripts/test.sh` | **1919 green**, ~320 s on a busy box (592 s beside another suite, 713 s, 753 s, 775 s, 934 s and 1252 s — one of them a `graphics` cdylib rebuild), 165 files |
 | scenarios | `scripts/validate.sh` | **79 scripts, 1395 measurements**, ~20 s |
 | drawn pixels | `scripts/validate_gl.sh` | **3 fixtures, 55 measurements** (needs xvfb) |
 | decision tags | `scripts/tags.sh` — inside `test.sh` | every `@X`/`@M` citation resolves ([`docs/DECISIONS.md`](docs/DECISIONS.md)) |
@@ -419,7 +419,7 @@ source of truth and the listing is a navigational summary of it.
 | `places.loft` | **what the robots built: mines, works, factories, yards, and the ways between** |
 | `trees.loft` / `trees_view.loft` | **the great trees: grown over the land, in the way, and drawn as bark** |
 | `ways_view.loft` | **roads and railways, DRAWN** |
-| `bores.loft` | **what runs under the land: tunnels and mines, and riding in them** |
+| `bores.loft` | **what runs under the land and over it: tunnels, mines and bridges, and riding in them** |
 | `works.loft` / `works_view.loft` | **the buildings of the robots: where they stand, their faces, and drawn** |
 | `ride.loft` | **THE RIDER: a smooth place and heading over the hexes** |
 | `land_view.loft` | **the seeded world, DRAWN: sun, haze, far land, sea** |

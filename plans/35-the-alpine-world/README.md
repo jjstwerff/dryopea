@@ -457,7 +457,7 @@ continents of `examples/world.json` (an example, `@X385`), about two seconds to 
 
 - **The land is coloured by what it is**: rock where it is steep, stone and snow where it is high.
   Only the riding view does this; the rules and the editor's colours are as they were.
-- **`hex_terrain` 0.1.11 comes from `lib/hex_terrain`** until it is published.
+- **`hex_terrain` 0.1.11 comes from the registry** since 2026-12-29; the copy in `lib/` is gone.
 
 ![Seeds 1, 3 and 5 from the seat](../../probe/w0/drive.png)
 
@@ -885,7 +885,7 @@ robots in others, and the big ones in yards like shipyards.
 - **The ground is levelled** under a way and round a place (`land_built`), with cuttings and banks;
   `src/ways_view.loft` draws the surface, the rails and the tunnel mouths along the true curve.
 
-Open: a way over water is a dam, not a bridge; climbing loops.
+Open: climbing loops.  (A way over water was a dam until § Bridges, `@X401`.)
 
 **After that came the great trees as bodies**: the next section.
 
@@ -960,8 +960,45 @@ things that lie still, not for what moves, so the camera's place is taken off fi
   strips of sky opened at full speed.
 - A tunnel goes on from line to line until the hill ends, and a part of one is judged by its nearest point.
 
-⚠ Open: far rivers break up where samples are further apart than they are wide; the vehicle still crosses
-water on a dam; a world opened with `loft --native` cannot keep up, so `make play WORLD=` builds with `--ship`.
+⚠ Open: far rivers break up where samples are further apart than they are wide; a world opened with `loft --native` cannot keep up, so `make play WORLD=` builds with `--ship`.
+
+### Bridges  `@X401`
+
+Until now a way over water lay on a dam.  World 1 has 126 crossings; 116 are under 30 m wide and
+the longest is 118 m.  Their decks lay between 10 m under the water and 147 m over it, because a
+bridge kept the rough height the route search gave it.
+
+**The rule, moros' own** (`road_span`): a way is never laid on water; it is carried over it with
+room beneath, and what lies under it stays as it was.  moros' code itself writes hexes with several
+levels into its own store, and this land has one height a hex, so the rule comes over and the code
+does not.
+
+**One idea: a deck is a line with a floor and sides, as a tunnel is.**  So `Bore` carries it, and the
+rider goes over a bridge by the routine that takes it through a tunnel.  Bridges stand in a list of
+their own (`spans`), so that nothing made for tunnels (ceilings, mouths, the land raised over them)
+can take a bridge for one.
+
+| Step | What | Gate |
+|---|---|---|
+| B1 heights | `way_follow` keeps a way clear of water, higher over wide water, and climbs to it within its grade | no deck under 2 m over its water |
+| B2 where | the land decides, every 4 m: water, a dip of over 10 m, or another way beneath | no way lies on water |
+| B3 land | nothing is heaped up under a deck; a bank slopes down from each end; hexes with too little room under it, or a pier, are shut | the river runs on under it |
+| B4 riding | over it between its parapets, and under it where there is room | a ride across each kind, and one beneath |
+| B5 drawing | deck, parapets, arches and piers down to the bed, seen from 3 km | pictures; frame times as before |
+
+A road and a railway that cross far apart in height pass over and under each other instead of meeting.
+
+**Built 2026-12-29** (`@M127`); `tests/35_w10_the_bridges.loft` holds the gates.  The dip came out at
+15 m rather than 10, or a railway in the hills would hardly touch the ground.  Found on the way: the
+step that rounds the lines (`way_fine`) had worked on copies, because `for l in [rails, roads]` walks a
+list of copies; ways now have a point every 4 to 7 m.
+
+⚠ Open: where a road crosses a ridge it may lie in a cutting of 80 to 210 m, for a road has no tunnels
+(this is older than the bridges).  A railway line that is held at both ends can be steeper than its 10 %:
+it then climbs evenly from the one end to the other (`way_between`), at the worst by 32, 31 and 18 % in worlds
+1, 3 and 4.  In world 2 one line comes off a bridge over a lake and must be in a tunnel some 17 m on: 55 %.
+Laying all ways of a world took 8.6 s in the `--ship` build on a busy machine (3.3 s before the lines
+got their finer points, on a quieter one): it is waited for once, at the start.
 
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 

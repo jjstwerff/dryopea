@@ -877,7 +877,7 @@ pub fn play_step_units(ps: PlayState, s: EditorState, input: EditorInput,
 
     if ps.rider.on {
         camera_rig_ride(ps.cam, ps.rider.x, ps.rider.y, ps.rider.z, ps.rider.heading,
-                        s.picker.palette, s.pw, ps.wave.heights, play_seconds_from_units(units), ps.rider.under >= 0);
+                        s.picker.palette, s.pw, ps.wave.heights, play_seconds_from_units(units), ps.rider.under >= 0, ps.rider.over >= 0);
         return ps_ticks;
     }
 

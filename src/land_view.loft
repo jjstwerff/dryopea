@@ -403,7 +403,7 @@ pub fn land_view_sync(win: Window, lv: LandView, w: Land, watch: MeshWatch, gg: 
     lvs_at = Hex { q: lvs_v.q, r: lvs_v.r };
     ways_view_sync(win, lv.ways, w.ways, lvs_at);
     trees_view_sync(win, lv.trees, w.trees, lvs_at);
-    works_view_sync(win, lv.works, w.works, w.bores, lvs_at);
+    works_view_sync(win, lv.works, w.works, w.bores, w.spans, lvs_at);
     levels_sync(win, lv, w, lvs_at, if lvs_cold { 60000000 } else { LEVEL_BUDGET });
 }
 

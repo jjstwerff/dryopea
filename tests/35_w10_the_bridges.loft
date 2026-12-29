@@ -1,0 +1,155 @@
+#cwd
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// plans/35 B1 to B5: a way goes over water on a bridge, never on a dam (@X401).
+use hex_terrain;
+use land::*;
+use places::*;
+use bores::*;
+use works::*;
+use ride::*;
+use vehicle::*;
+use painted::*;
+use palette::*;
+use lattice::*;
+use height::*;
+
+// On a small world: no way lies in the water or on it, the water runs on under a bridge, no bank is
+// heaped up there, and one rides across from end to end.
+#test
+fn test_a_way_over_water_is_a_bridge_and_the_water_stays() {
+    pal = load_palette("examples/palette.json");
+    w = land_new(1, pal, 50, 36);
+    land_ways(w);
+    assert(len(w.spans) > 5, "{len(w.spans)} bridges");
+    wet = 0; dams = 0; low = 1.0e9; held = 0;
+    for b in w.spans {
+        for i in 0..len(b.line.x) {
+            h = lat_from_metres(b.line.x[i]?, 0.0 - b.line.y[i]?);
+            g = land_at(w, h.q, h.r);
+            assert(g.0 < b.line.z[i]? + 0.3, "the land stands {g.0 - b.line.z[i]?:.1} m over bridge {b#index}, point {i} of {len(b.line.x)}, rail {b.rail}, at {b.line.x[i]?:.0}, {b.line.y[i]?:.0}");
+            if g.1 == 0 || g.1 == w.kinds[5] { wet += 1; low = min(low, b.line.z[i]? - g.0); }
+        }
+        for p in b.piers { held += 1; assert(p.foot < bore_near(b.line, p.x, p.y).z - span_deep(b, p.along), "a pier ends over its deck"); }
+    }
+    for l in w.ways.rails { dams += on_water(w, l); }
+    for r in w.ways.roads { dams += on_water(w, r); }
+    println("{len(w.spans)} bridges, {wet} points over water, {held} piers, {dams} points on a dam, the lowest {low:.1} m up");
+    assert(wet > 10 && held > 10, "{wet} points over water, {held} piers");
+    assert(dams == 0, "{dams} points of way lie on water");
+    assert(low > 1.5, "a deck {low} m over its water");
+}
+
+fn on_water(w: Land, l: const hex_terrain::TerrainLine) -> integer {
+    ow = 0;
+    for ow_i in 0..len(l.tl_x) {
+        if ow_i % 5 != 0 || (l.tl_on[ow_i]?) != 0 { continue; }
+        ow_h = lat_from_metres(l.tl_x[ow_i]?, l.tl_y[ow_i]?);
+        if land_at(w, ow_h.q, ow_h.r).1 == 0 { ow += 1; }
+    }
+    ow
+}
+
+// A deck by hand: 60 m long, 8 m up, two piers.
+fn deck(x0: float, y0: float, x1: float, y1: float, z: float) -> Span {
+    dk = Span { line: bore_new([for dk_i in 0..=15 { x0 + (x1 - x0) * (dk_i as float) / 15.0 }], [for dk_j in 0..=15 { y0 + (y1 - y0) * (dk_j as float) / 15.0 }],
+                               [for _ in 0..=15 { z }], 2.75, 0.0, BORE_ROUND, true), piers: [], rise: 3.0 };
+    for dk_a in [20.0, 40.0] { dk_p = bore_on(dk.line, dk_a); dk.piers += [Pier { along: dk_a, x: dk_p.0, y: dk_p.1, foot: -5.0 }]; }
+    dk
+}
+
+#test
+fn test_one_stands_on_a_deck_or_goes_under_it() {
+    all = [deck(0.0, 0.0, 60.0, 0.0, 8.0)];
+    assert(span_at(all, 30.0, 1.0, 8.2) == 0, "on it");
+    assert(span_at(all, 30.0, 1.0, 0.0) == -1, "under it");
+    assert(span_at(all, 30.0, 3.0, 8.0) == -1, "past its parapet");
+    assert(span_at(all, -1.0, 0.0, 8.0) == -1, "before it");
+    // Deep at a pier, thin between two; and as deep all along where it rests.
+    b = all[0]!;
+    assert(abs(span_deep(b, 20.0) - 3.7) < 0.01 && abs(span_deep(b, 22.0) - 3.7) < 0.01, "{span_deep(b, 20.0)} at a pier");
+    assert(abs(span_deep(b, 30.0) - 0.7) < 0.01, "{span_deep(b, 30.0)} between two");
+    // Two parapets in reach, and none across the way.
+    for t in span_walls(b, 30.0, 0.0) { assert(abs(abs(t.sr_ay) - 2.75) < 0.001 && t.sr_ay == t.sr_by, "a wall at {t.sr_ay}"); }
+}
+
+#test
+fn test_where_two_decks_join_there_is_no_parapet_between() {
+    all = [deck(0.0, 0.0, 60.0, 0.0, 8.0), deck(30.0, 1.0, 30.0, 61.0, 8.0), deck(10.0, -30.0, 10.0, 30.0, 20.0)];
+    spans_join(all);
+    open = 0;
+    for g in all[0]!.gaps { assert(!g.0, "nothing joins on its right"); if g.1 { open += 1; } }
+    assert(open >= 1 && open <= 3, "{open} steps open where the second comes in");
+    for h in all[2]!.gaps { assert(!h.0 && !h.1, "one that passes 12 m over the other joins nothing"); }
+}
+
+// A rider crosses the deck by hand from end to end, held by its parapets, with nothing but sea below.
+#test
+fn test_one_rides_over_a_bridge() {
+    pal = load_palette("examples/palette.json");
+    pw = painted_empty();
+    pw.spans = [deck(100.0, -100.0, 160.0, -100.0, 8.0)];
+    hl = height_layer_empty();
+    v = vehicle_empty();
+    at = lat_from_metres(100.5, 100.0);
+    vehicle_place(v, at.q, at.r);
+    rd = rider_off();
+    ride_begin(rd, v, pal, pw, hl);
+    rd.x = 100.5; rd.y = -100.0; rd.z = 8.0; rd.heading = 4.0; rd.over = 0;
+    far = 0.0; side = 0.0; n = 0;
+    for i in 0..3000 {
+        if rd.over < 0 { break; }
+        ride_step(rd, v, pal, pw, hl, 1.0, 0.0, 1.0 / 60.0);
+        if rd.over >= 0 { far = max(far, rd.x); side = max(side, abs(rd.y + 100.0)); assert(abs(rd.z - 8.0) < 0.1, "at {rd.z} on a deck at 8"); }
+        n = i;
+    }
+    assert(rd.over < 0 && far > 159.0, "came to {far} in {n} frames");
+    assert(side > 1.0 && side < 2.0, "{side} m off its middle: the parapet holds it");
+}
+
+#test
+fn test_a_bridge_is_drawn_whole() {
+    b = deck(0.0, 0.0, 60.0, 0.0, 8.0);
+    q = span_quads(b, 0);
+    low = 99.0; top = -99.0;
+    for i in 0..q.qd_n { for c in 0..4 { z = q.qd_xyz[i * 12 + c * 3 + 2]?; low = min(low, z); top = max(top, z); } }
+    assert(abs(low + 6.05) < 0.1 && top > 9.2 && top < 9.5, "from {low} to {top}");
+    // Its underside meets its piers: nothing between them is open.
+    under = 0;
+    for j in 0..q.qd_n {
+        x = q.qd_xyz[j * 12]?;
+        if abs(x - 20.0) < 1.5 && abs((q.qd_xyz[j * 12 + 2]?) - 4.3) < 0.02 { under += 1; }
+    }
+    assert(under > 0, "no underside at the first pier");
+    assert(len(works_corners(q, "")) > 6000, "{len(works_corners(q, ""))} numbers");
+}
+
+// A way by hand, a point every 20 m.
+fn way_of(heights: const vector<float>) -> hex_terrain::TerrainLine {
+    hex_terrain::TerrainLine { tl_x: [for wy_i in 0..len(heights) { 20.0 * (wy_i as float) }], tl_y: [for _ in 0..len(heights) { 0.0 }],
+                               tl_z: [for wy_h in heights { wy_h }], tl_on: [for _ in 0..len(heights) { 0 }] }
+}
+
+// Held too far apart in height for its grade, a way climbs evenly from the one end to the other: no
+// one step takes what the rest left over.
+#test
+fn test_a_way_that_must_be_steep_is_steep_all_along() {
+    l = way_of([0.0, 45.0, 45.0, 45.0, 45.0, 60.0]);
+    most = way_between(l, 0.1);
+    assert(abs(most - 0.6) < 0.001, "60 m up in 100: {most}");
+    way_raise(l, most);
+    for i in 1..6 { assert(abs(l.tl_z[i]? - l.tl_z[i - 1]? - 12.0) < 0.01, "step {i} climbs {l.tl_z[i]? - l.tl_z[i - 1]?} m of 12"); }
+    // One that can keep its grade is left alone.
+    easy = way_of([0.0, 1.0, 3.0, 4.0, 6.0]);
+    assert(way_between(easy, 0.1) == 0.0 && easy.tl_z[2]? == 3.0, "nothing was asked of it: {easy.tl_z}");
+}
+
+// A stream pushed one point up: its neighbours come up to it, and the ends stay.
+#test
+fn test_a_way_rises_to_a_bridge_before_it() {
+    l = way_of([0.0, 0.0, 0.0, 9.0, 0.0, 0.0, 0.0]);
+    way_raise(l, 0.15);
+    assert(l.tl_z[2]? == 6.0 && l.tl_z[4]? == 6.0 && l.tl_z[1]? == 3.0 && l.tl_z[5]? == 3.0, "it rises by 3 m a step: {l.tl_z}");
+    assert(l.tl_z[0]? == 0.0 && l.tl_z[6]? == 0.0 && l.tl_z[3]? == 9.0, "{l.tl_z}");
+}

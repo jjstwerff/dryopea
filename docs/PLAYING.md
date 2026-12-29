@@ -44,8 +44,9 @@ holds the numbers cliffs are made with.  You land beside a road: roads and railw
 mines, factories and yards
 ([`../examples/economy.json`](../examples/economy.json) says what needs what, and
 [`../examples/works.json`](../examples/works.json) what stands there).  Ride in: a tunnel goes under the
-hill to its other end, a mine to a round room, and a hall is open at both gates.  Robots do not go into
-tunnels or mines yet.  A great tree is as thick as a hill is high, up to 150 m: ride under it where it arches, or round
+hill to its other end, a mine to a round room, and a hall is open at both gates.  Water and deep dips are
+crossed on bridges: ride over, or under where there is room.  Robots do not go into
+tunnels or mines yet, nor onto bridges.  A great tree is as thick as a hill is high, up to 150 m: ride under it where it arches, or round
 its end; you cannot ride over it ([`../triangles/trees.json`](../triangles/README.md) says how they lie).  Laying them takes some twenty seconds before the window opens.  ⚠ The first start after a code change
 compiles for some minutes with nothing on screen (`--ship`: without it a world this large stutters).  ⚠ What you build stays
 while the game runs, however far you ride; it is not there when you open the world

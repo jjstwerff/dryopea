@@ -670,7 +670,7 @@ fn camera_over(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
 // The same rig behind a RIDER, whose place and heading are its own rather
 // than a hex and the hex it drives to (`ride.loft`).
 pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: float,
-                       pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float, under: boolean = false) {
+                       pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, dt: float, under: boolean = false, over: boolean = false) {
     rig.lift = approach(rig.lift, if under { 0.0 } else { rig.out }, CAMERA_BOOM_OUT, dt);
     crr_want = vec3(x, y, z + CAMERA_TARGET_HEIGHT_METRES + rig.lift);
     // It rides along: eased from where it stood, a fast rider would be metres ahead of it.
@@ -692,7 +692,8 @@ pub fn camera_rig_ride(rig: CameraRig, x: float, y: float, z: float, heading: fl
     }
     crr_el = camera_over(pal, pw, hl, rig.cam, rig.boom, rig.low);
     rig.cam.elevation = approach(rig.cam.elevation, crr_el, if crr_el > rig.cam.elevation { CAMERA_BOOM_IN } else { CAMERA_BOOM_OUT }, dt);
-    camera_ease_boom(rig.cam, camera_unwalled(pw, rig.cam, rig.boom), dt);
+    // On a bridge the hexes shut beneath it are not in the way.
+    camera_ease_boom(rig.cam, if over { rig.boom } else { camera_unwalled(pw, rig.cam, rig.boom) }, dt);
 }
 
 const CAMERA_ALONG:      float = 0.85;  // how much of the rider's way it goes at once
