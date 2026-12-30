@@ -76,7 +76,7 @@ fn test_a_straight_cliff_is_one_wall_in_each_of_the_24_directions() {
         ts_f = faces(ts_pw, ts_pal);
         ts_along = 0;
         for ts_g in ts_f {
-            ts_o = abs(ts_g - (hex_shape::wall_angle_actual(ts_d) as float) % 180.0?);
+            ts_o = abs(ts_g - ((hex_shape::wall_angle_actual(ts_d) as float) % 180.0)?);
             if min(ts_o, 180.0 - ts_o) < 0.01 { ts_along += 1; }
         }
         assert(len(ts_f) > 20, "direction {ts_d} has a cliff: {len(ts_f)} faces");
