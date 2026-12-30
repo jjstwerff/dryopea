@@ -9,14 +9,35 @@
 // place and a heading of its own.  It moves every frame, W and S along the
 // heading and A and D turning it.
 //
-// `hex_walk` moves it (plan 35 L4): it slides along what stops it, eases
-// into a gap it is a little off, and keeps its width clear of a wall.
+// ── It is moved by FORCES (`@X402`) ─────────────────────────────
 //
-// ⚠ **The rules stay the simulation's.**  Which hex may be entered is asked
-// of `passable.loft::can_hover` with the vehicle's own climb, and every edge
-// it refuses is handed to the library as a wall.  Its speed is
-// `vehicle_speed`, and after every frame the vehicle's hex IS the hex the
-// rider is over, so crew, enemies and building see it where it is drawn.
+// Nothing sets its speed.  Four rotors push along the way UP of its own body, so
+// it goes where it LEANS, and only as fast as the air lets it:
+//
+//   - **Near the ground the cushion under it lays it along the slope.**  Its push
+//     is then square to the hillside and no longer straight up, and what is left of
+//     gravity draws it downhill, with nobody touching a key.
+//   - **The gas lifts the tail.**  The rear rotors push harder, the nose goes down,
+//     and the push that carried it now also drives it.  Back is the same the other
+//     way about, and is the brake.  Let go and it glides on.
+//   - **A bend is a bank**, and what the bank does not hold slides outwards.
+//   - **Boosting, the engines carry it.**  It comes level whatever the slope, and
+//     RISES, for as long as the key is held; let go, it sinks and the cushion
+//     catches it.  Off an edge or a crest it flies the same way.
+//
+// ── ⚠⚠ Only a FACE stops it (`@X402`) ───────────────────────────
+//
+// It used to ask `can_hover`, the rule of a tower defence: no hex more than 0.4 m
+// over the last.  The land is DRAWN as one slope up to 1.7 m a hex, so a quarter
+// of all the ground that rises was a wall nobody could see.  Now an edge stops the
+// rider only where the drawn ground has a step in it, for as much of the edge as
+// that step is higher than it floats.  A slope is never refused: one too steep is
+// one gravity wins on.
+//
+// `hex_walk` still moves it (plan 35 L4): it slides along what stops it, eases
+// into a gap it is a little off, and keeps its width clear of a wall.  After every
+// frame the vehicle's hex IS the hex the rider is over, so crew, enemies and
+// building see it where it is drawn.
 
 use lattice::*;
 use painted::*;
@@ -32,37 +53,78 @@ use hex_walk;
 use bores::*;
 
 pub const RIDE_TURN_DEGREES: float = 110.0;  // a second, at full lock
-// In a world as large as a land its speed grows the longer it rides on.
-pub const RIDE_TOP: float = 50.0;            // metres a second, after a long run
-const RIDE_TOP_UNDER: float = 16.0;          // and under the land
-const RIDE_RUN:   float = 9.0;               // seconds until nearly there
-const RIDE_STEADY: float = 14.0;             // the speed at which it turns half as sharply
-const RIDE_EASE:  float = 3.0;               // how fast speed takes hold
-const RIDE_LIFT:  float = 12.0;              // how fast it follows the ground up and down
+const RIDE_STEADY: float = 14.0;             // metres a second over 8 at which it turns half as sharply
+
+// What it is held to, metres a second.  A field with no land under it goes at `vehicle_speed`.
+pub const RIDE_TOP: float = 50.0;            // in the open
+const RIDE_TOP_UNDER: float = 16.0;          // under the land
+const RIDE_BACK:   float = 8.0;              // backwards
+
+pub const RIDE_GRAVITY: float = 9.81;
+pub const RIDE_LEAN: float = 0.577;          // how far the gas leans it, metres a metre: 30 degrees
+const RIDE_BANK:   float = 0.8;              // and a bend
+const RIDE_TIP:    float = 8.0;              // how fast it leans over
+const RIDE_HOLD:   float = 2.0;              // how hard it is held to its top speed
+// What slows it: the cushion dragging, all of it from a few metres a second on, and the air.  At
+// RIDE_TOP the two together are what leaning RIDE_LEAN pushes.
+const RIDE_DRAG:   float = 1.0;
+const RIDE_DRAG_FROM: float = 3.0;
+const RIDE_AIR:    float = 0.0019;
+const RIDE_VANES:  float = 2.0;              // how fast a slide sideways dies out
+
+const RIDE_FLOAT:  float = 36.0;             // how stiff the cushion is
+const RIDE_DAMP:   float = 12.0;             // and how it is damped
+const RIDE_CUSHION: float = 1.5;             // metres up at which there is none left
+const RIDE_FALL:   float = 7.0;              // its fall out of the cushion: the rotors still turn
+const RIDE_SINK:   float = 25.0;             // and the fastest it falls
+const RIDE_RISE:   float = 5.0;              // metres a second, boosting
+const RIDE_PUSH:   float = 9.0;              // and how hard it starts
+const RIDE_REACH:  float = 1.0;              // metres from its middle to where it feels the ground
+const RIDE_BREAK:  float = 1.4;              // steeper than this from its middle is an edge, not a slope
+const RIDE_TALL:   float = 1.2;              // under a ceiling
+
+const RIDE_LIFT:  float = 12.0;              // how fast ground that comes up under it lifts it
 const RIDE_STRIDE: float = 0.35;             // metres; under half a hex, so no hex is jumped
+const RIDE_BEAT:   float = 0.0167;           // seconds; the longest its forces are taken as one
 // Half its width against a wall.  ⚠ Under half a hex SIDE (0.375 m): a gap
 // one hex wide is that narrow where two hexes meet, and it must get through.
 const RIDE_RADIUS: float = 0.33;
 const RIDE_STEP_SLACK: float = 0.5;          // the slope of two hexes, on top of the climb between them
 const RIDE_BORE:  float = 1.0;               // half its width in a bore, which has room for all of it
-const RIDE_WALL:  float = 1000.0;            // a refused edge stands as high and as deep as this
+const RIDE_WALL:  float = 100000.0;          // what never ends stands as high and as deep as this
+const RIDE_RAIL:  float = 1.4;               // over this it clears a parapet
 
-// Where the rider is, in the camera's frame: x east, y NORTH, z up.
+// Where the rider is and how it moves, in the camera's frame: x east, y NORTH, z up.
+//
+// `nose` and `left` are how it leans, metres a metre: the push of its rotors goes that far
+// forwards and to the left for every metre up.  0 is level.
 pub struct Rider {
     pub on:      boolean,
     pub x:       float,
     pub y:       float,
-    pub z:       float,     // the ground under it, eased
+    pub z:       float,     // its underside: the ground under it, or as far over it as it flies
     pub heading: float,     // degrees, 0 east, counter-clockwise: 90 is north
-    pub speed:   float,     // metres a second along the heading
-    pub pace:    float = 0.0,   // 0 .. 1: how much of its run it has
+    pub vx:      float = 0.0,   // metres a second
+    pub vy:      float = 0.0,
+    pub vz:      float = 0.0,
+    pub nose:    float = 0.0,
+    pub left:    float = 0.0,
+    pub clear:   float = 0.0,   // how much higher its middle is, so that no side of it touches the ground
+    pub boost:   boolean = false,
     pub under:   integer = -1,  // the bore it is in, a place in the world's `bores`
     pub over:    integer = -1,  // the bridge it is on, a place in its `spans`
 }
 
 pub fn rider_off() -> Rider {
-    Rider { on: false, x: 0.0, y: 0.0, z: 0.0, heading: 90.0, speed: 0.0 }
+    Rider { on: false, x: 0.0, y: 0.0, z: 0.0, heading: 90.0 }
 }
+
+// How fast it goes the way it heads, metres a second.
+pub fn rider_ahead(rd: const Rider) -> float {
+    rd.vx * cos(rd.heading * CAM_PI / 180.0) + rd.vy * sin(rd.heading * CAM_PI / 180.0)
+}
+
+pub fn rider_halt(rd: Rider) { rd.vx = 0.0; rd.vy = 0.0; rd.vz = 0.0; }
 
 fn ride_hex(x: float, y: float) -> Hex { lat_from_metres(x, -y) }
 
@@ -74,73 +136,179 @@ pub fn ride_begin(rd: Rider, v: const Vehicle, pal: vector<GroundType>,
     rd.x = rb.x;
     rd.y = rb.y;
     rd.z = rb.z;
-    rd.speed = 0.0;
-    rd.pace = 0.0;
+    rider_halt(rd);
+    rd.nose = 0.0;
+    rd.left = 0.0;
+    rd.clear = 0.0;
     rd.under = -1;
     rd.over = -1;
 }
 
-// One frame.  `gas` and `turn` are -1 .. 1; a positive turn is to the left.
+// One frame.  `gas` and `turn` are -1 .. 1; a positive turn is to the left.  It boosts for as
+// long as `boost` is held: nothing runs out yet.
 pub fn ride_step(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
-                 hl: const HeightLayer, gas: float, turn: float, dt: float) {
+                 hl: const HeightLayer, gas: float, turn: float, dt: float, boost: boolean = false) {
     if !rd.on || !vehicle_present(v) || dt <= 0.0 { return; }
 
     // The simulation moved it (a respawn at the core): follow.
     rs_was = ride_hex(rd.x, rd.y);
     if rs_was.q != v.q || rs_was.r != v.r { ride_begin(rd, v, pal, pw, hl); }
+    rd.boost = boost;
 
-    rd.heading = wrap_deg(rd.heading + turn * RIDE_TURN_DEGREES * dt / (1.0 + max(0.0, abs(rd.speed) - 8.0) / RIDE_STEADY) ?? 0.0);
-    rs_own = vehicle_speed(v) * HEX_FLAT_TO_FLAT;
-    // Only on open land: on a base everything is near.  A sharp bend costs some of the run.
-    if gas > 0.0 && len(pw.tiles) > 0 {
-        rs_most = 1.0 - 0.45 * abs(turn);
-        rd.pace = if rd.pace > rs_most { approach(rd.pace, rs_most, 1.0, dt) } else { min(rs_most, rd.pace + dt / RIDE_RUN) };
-    } else { rd.pace = approach(rd.pace, 0.0, 2.5, dt); }
-    rs_top = if rd.under >= 0 { RIDE_TOP_UNDER } else { RIDE_TOP };
-    rs_run = rd.pace * rd.pace * (3.0 - 2.0 * rd.pace);
-    rd.speed = approach(rd.speed, gas * (rs_own + max(0.0, rs_top - rs_own) * rs_run), RIDE_EASE, dt);
-
-    rs_n = 1 + (floor(abs(rd.speed) * dt / RIDE_STRIDE) as integer);
-    rs_x = rd.x;
-    rs_y = rd.y;
-    for _ in 0..rs_n {
-        if !ride_walk(rd, v, pal, pw, hl, (dt / (rs_n as float))?) { rd.speed = 0.0; rd.pace = 0.0; break; }
-    }
-    // What slides along a wall loses the run it had.
-    rs_far = abs(rd.speed) * dt;
-    rs_got = sqrt((rd.x - rs_x) * (rd.x - rs_x) + (rd.y - rs_y) * (rd.y - rs_y))?;
-    if rs_far > 0.0 && rs_got < 0.9 * rs_far { rd.pace = min(rd.pace, rs_got / rs_far ?? 0.0) * (1.0 - min(1.0, 2.0 * dt)); if rd.speed > 0.0 { rd.speed = min(rd.speed, max(rs_own, rs_got / dt ?? 0.0)); } }
-    rs_z = if rd.under >= 0 { bore_near(pw.bores[rd.under]!, rd.x, rd.y).z }
-           else if rd.over >= 0 { bore_near(pw.spans[rd.over]!.line, rd.x, rd.y).z } else { ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y) };
-    // The faster, the closer it keeps to the ground, or a rise would swallow it.
-    rd.z = approach(rd.z, rs_z, RIDE_LIFT + 3.0 * abs(rd.speed), dt);
+    rs_fast = sqrt(rd.vx * rd.vx + rd.vy * rd.vy)?;
+    rs_n = 1 + (floor(max(rs_fast * dt / RIDE_STRIDE, dt / RIDE_BEAT - 0.01)) as integer);
+    for _ in 0..rs_n { ride_beat(rd, v, pal, pw, hl, gas, turn, (dt / (rs_n as float))?); }
 }
 
-// `dt` seconds under the land or on a bridge.  The land there has no say.  False when it got nowhere.
-fn ride_under(rd: Rider, v: Vehicle, pw: const PaintedWorld, dt: float) -> boolean {
-    ru_far = abs(rd.speed) * dt;
-    if ru_far < 0.000001 { return true; }
+// A height of the ground from its middle, as a slope to there.  Beyond an edge there is
+// nothing to lie along.
+fn ride_grade(ahead: float, behind: float, here: float) -> float {
+    rg_a = (ahead - here) / RIDE_REACH;
+    rg_b = (here - behind) / RIDE_REACH;
+    if abs(rg_a) > RIDE_BREAK { rg_a = if abs(rg_b) > RIDE_BREAK { 0.0 } else { rg_b }; }
+    if abs(rg_b) > RIDE_BREAK { rg_b = rg_a; }
+    0.5 * (rg_a + rg_b)
+}
+
+// The ground it is over, or the floor or deck it is on.
+fn ride_ground(rd: const Rider, pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, x: float, y: float) -> float {
+    if rd.under >= 0 || rd.over >= 0 { return bore_near(ride_line(rd, pw), x, y).z; }
+    rn_h = ride_hex(x, y);
+    ground_surface_at(pal, pw, hl, rn_h.q, rn_h.r, x, y)
+}
+
+// Whether what stands there was built: a boost carries it up a cliff, not up a rampart.
+fn ride_built(pal: vector<GroundType>, pw: PaintedWorld, x: float, y: float) -> boolean {
+    rb_h = ride_hex(x, y);
+    pal[lookup_painted(pw, rb_h.q, rb_h.r) as integer]?.height_override != null
+}
+
+// A moment of it: what pushes it, and where that takes it.
+fn ride_beat(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
+             hl: const HeightLayer, gas: float, turn: float, dt: float) {
+    rb_v = rider_ahead(rd);
+    rb_turn = turn * RIDE_TURN_DEGREES / (1.0 + max(0.0, abs(rb_v) - 8.0) / RIDE_STEADY) ?? 0.0;
+    rd.heading = wrap_deg(rd.heading + rb_turn * dt);
+    rb_fx = cos(rd.heading * CAM_PI / 180.0);
+    rb_fy = sin(rd.heading * CAM_PI / 180.0);
+    rb_v = rd.vx * rb_fx + rd.vy * rb_fy;
+    rb_s = rd.vy * rb_fx - rd.vx * rb_fy;
+
+    // ── The ground, under its middle and on its four sides ──
+    rb_g = ride_ground(rd, pal, pw, hl, rd.x, rd.y);
+    rb_far = [for rb_i in 0..4 {
+        rb_u = if rb_i == 0 { RIDE_REACH } else if rb_i == 1 { -RIDE_REACH } else { 0.0 };
+        rb_w = if rb_i == 2 { RIDE_REACH } else if rb_i == 3 { -RIDE_REACH } else { 0.0 };
+        ride_ground(rd, pal, pw, hl, rd.x + rb_u * rb_fx - rb_w * rb_fy, rd.y + rb_u * rb_fy + rb_w * rb_fx)
+    }];
+    rb_gf = ride_grade(rb_far[0]?, rb_far[1]?, rb_g);
+    rb_gl = ride_grade(rb_far[2]?, rb_far[3]?, rb_g);
+    rb_up = max(0.0, rd.z - rb_g);
+    // How much of the cushion it has.  Boosting, the engines carry it instead.
+    rb_near = if rd.boost { 0.0 } else { max(0.0, 1.0 - rb_up / RIDE_CUSHION) };
+
+    // ── How it leans: along the ground, and as it is steered ──
+    rb_drag = RIDE_DRAG * rb_near * rb_v / (RIDE_DRAG_FROM + abs(rb_v)) ?? 0.0;
+    rb_drag += RIDE_AIR * rb_v * abs(rb_v);
+    rb_gas = 0.0;
+    if gas != 0.0 {
+        rb_own = vehicle_speed(v) * HEX_FLAT_TO_FLAT;
+        rb_top = if gas < 0.0 { RIDE_BACK } else if rd.under >= 0 { RIDE_TOP_UNDER } else { RIDE_TOP };
+        // Only on open land: on a base everything is near.
+        if len(pw.tiles) == 0 && rd.under < 0 && rd.over < 0 { rb_top = min(rb_top, rb_own); }
+        rb_gas = min(RIDE_LEAN, max(-RIDE_LEAN, ((gas * rb_top - rb_v) * RIDE_HOLD + rb_drag) / RIDE_GRAVITY));
+    }
+    rb_bank = min(RIDE_BANK, max(-RIDE_BANK, rb_v * rb_turn * CAM_PI / 180.0 / RIDE_GRAVITY));
+    rd.nose = approach(rd.nose, rb_gas - rb_near * rb_gf, RIDE_TIP, dt);
+    rd.left = approach(rd.left, rb_bank - rb_near * rb_gl, RIDE_TIP, dt);
+    // Leaning otherwise than the ground does, one side of it would be in it.
+    rd.clear = approach(rd.clear, RIDE_REACH * rb_near * min(1.0, abs(rd.nose + rb_gf) + abs(rd.left + rb_gl)), RIDE_TIP, dt);
+
+    // ── Up and down ──
+    rb_rate = rb_gf * rb_v + rb_gl * rb_s;       // how fast the ground rises under it
+    rb_a = min(6.0 * RIDE_GRAVITY, max(-RIDE_FALL, -RIDE_FLOAT * rb_up - RIDE_DAMP * (rd.vz - rb_rate)));
+    if rd.boost {
+        rb_most = rb_g;
+        for rb_j in 0..4 {
+            rb_c = rb_far[rb_j]?;
+            if rb_c <= rb_most { continue; }
+            rb_p = if rb_j == 0 { RIDE_REACH } else if rb_j == 1 { -RIDE_REACH } else { 0.0 };
+            rb_q = if rb_j == 2 { RIDE_REACH } else if rb_j == 3 { -RIDE_REACH } else { 0.0 };
+            if !ride_built(pal, pw, rd.x + rb_p * rb_fx - rb_q * rb_fy, rd.y + rb_p * rb_fy + rb_q * rb_fx) { rb_most = rb_c; }
+        }
+        rb_want = rb_rate + min(RIDE_RISE, max(-RIDE_RISE, (rb_most + VEHICLE_BOOST_CLIMB_METRES - rd.z) * 3.0));
+        rb_a = max(rb_a, min(RIDE_PUSH, max(-RIDE_FALL, (rb_want - rd.vz) * 6.0)));
+    }
+    rd.vz = max(-RIDE_SINK, rd.vz + rb_a * dt);
+
+    // ── Along: what its rotors push, the way it leans ──
+    // On a slope the cushion carries only what presses on it, so it slides as on ice.
+    rb_ice = rb_near * rb_near * (rb_gf * rb_gf + rb_gl * rb_gl);
+    rb_push = min(1.5 * RIDE_GRAVITY, max(0.0, RIDE_GRAVITY + (1.0 - rb_near) * rb_a)) / (1.0 + rb_ice) ?? 0.0;
+    rb_v += (rb_push * rd.nose - rb_drag) * dt;
+    rb_s = (rb_s + rb_push * rd.left * dt) / (1.0 + RIDE_VANES * dt) ?? 0.0;
+    rd.vx = rb_v * rb_fx - rb_s * rb_fy;
+    rd.vy = rb_v * rb_fy + rb_s * rb_fx;
+
+    rb_x = rd.x;
+    rb_y = rd.y;
+    ride_walk(rd, v, pal, pw, hl, dt);
+    // What a wall took off its way it has lost.
+    rb_dx = ((rd.x - rb_x) / dt)?;
+    rb_dy = ((rd.y - rb_y) / dt)?;
+    if rb_dx * rb_dx + rb_dy * rb_dy < 0.96 * (rd.vx * rd.vx + rd.vy * rd.vy) { rd.vx = rb_dx; rd.vy = rb_dy; }
+
+    rd.z += rd.vz * dt;
+    rb_n = ride_ground(rd, pal, pw, hl, rd.x, rd.y);
+    // Ground that comes up faster than the cushion lifts it: the faster it goes the closer it
+    // keeps to it, or a rise would swallow it.
+    if rd.z < rb_n {
+        rd.z = approach(rd.z, rb_n, RIDE_LIFT + 3.0 * sqrt(rd.vx * rd.vx + rd.vy * rd.vy)?, dt);
+        rd.vz = max(rd.vz, rb_rate);
+    }
+    if rd.z > rb_n + 0.3 {
+        rb_roof = max(rb_n, ride_roof(rd, pw) - RIDE_TALL);
+        if rd.z > rb_roof { rd.z = rb_roof; rd.vz = min(rd.vz, 0.0); }
+    }
+}
+
+// The ceiling over it.
+fn ride_roof(rd: const Rider, pw: const PaintedWorld) -> float {
+    if rd.under >= 0 { return bore_near(pw.bores[rd.under]!, rd.x, rd.y).z + bore_crown(pw.bores[rd.under]!); }
+    span_over(pw.spans, rd.x, rd.y, rd.z)
+}
+
+// Its body as `hex_walk` moves it: along the way it goes, not the way it heads.
+fn ride_body(rd: const Rider, feet: float) -> hex_walk::Body {
+    hex_walk::body_new(rd.x, rd.y, feet, 90.0 - atan2(rd.vy, rd.vx) * 180.0 / CAM_PI)
+}
+
+// `dt` seconds under the land or on a bridge.  The land there has no say.
+fn ride_under(rd: Rider, v: Vehicle, pw: const PaintedWorld, dt: float) {
     ru_deck = rd.over >= 0;
     const ru_b = &ride_line(rd, pw);
     ru_w = hex_walk::walker_new();
     ru_w.wk_radius = RIDE_BORE;
-    ru_w.wk_step_up = vehicle_climb(v) + RIDE_STEP_SLACK;
-    ru_w.wk_pace = abs(rd.speed);
-    ru_pl = hex_walk::place_new(if ru_deck { span_walls(pw.spans[rd.over]!, rd.x, rd.y) } else { bore_walls(ru_b, rd.x, rd.y) });
-    ru_o = hex_walk::body_new(rd.x, rd.y, bore_near(ru_b, rd.x, rd.y).z, 90.0 - rd.heading);
+    ru_w.wk_step_up = VEHICLE_CLIMB_METRES + RIDE_STEP_SLACK;
+    ru_w.wk_pace = sqrt(rd.vx * rd.vx + rd.vy * rd.vy)?;
+    ru_was = bore_near(ru_b, rd.x, rd.y).z;
+    ru_walls: vector<hex_walk::Stretch> = [];
+    // Boosted over the parapets nothing holds it.
+    if !ru_deck { ru_walls = bore_walls(ru_b, rd.x, rd.y); }
+    else if rd.z < ru_was + RIDE_RAIL { ru_walls = span_walls(pw.spans[rd.over]!, rd.x, rd.y); }
+    ru_pl = hex_walk::place_new(ru_walls);
+    ru_o = ride_body(rd, ru_was);
     ru_floor = fn(x: float, y: float, _from: float) -> float { bore_near(ru_b, x, y).z };
-    _ = hex_walk::walk_step(ru_w, ru_pl, ru_o, if rd.speed < 0.0 { -1.0 } else { 1.0 }, dt, ru_floor);
-    ru_x = ru_o.bd_x - rd.x;
-    ru_y = ru_o.bd_y - rd.y;
+    _ = hex_walk::walk_step(ru_w, ru_pl, ru_o, 1.0, dt, ru_floor);
     ride_to(rd, v, ru_o.bd_x, ru_o.bd_y);
     ru_n = bore_near(ru_b, rd.x, rd.y);
     if ru_n.along <= 0.0 || (ru_b.open && ru_n.along >= bore_long(ru_b)) || (ru_deck && abs(ru_n.off) >= ru_b.half) {
+        ru_z = max(ru_n.z, rd.z);
         rd.under = -1;
         // One bridge may lead onto another, or into a tunnel.
-        rd.over = span_at(pw.spans, rd.x, rd.y, ru_n.z);
-        if rd.over < 0 { rd.under = bore_enter(pw.bores, rd.x, rd.y, ru_n.z); }
+        rd.over = span_at(pw.spans, rd.x, rd.y, ru_z);
+        if rd.over < 0 { rd.under = bore_enter(pw.bores, rd.x, rd.y, ru_z); }
     }
-    ru_x * ru_x + ru_y * ru_y > ru_far * ru_far * 0.0025
 }
 
 // The line the rider is on.
@@ -160,77 +328,132 @@ fn ride_to(rd: Rider, v: Vehicle, x: float, y: float) {
     v.to_r = rt.r;
 }
 
-// The walls about a hex: every edge that may not be crossed, of the hex
-// itself and of those that can be reached from it.
+// How much of the edge of `h` in direction `d` stops a rider whose underside is at `feet`: from
+// where to where along it, 0 .. 1, and how high that stands.  Nothing when the first is not
+// under the second.
+//
+// ⚠ This is the whole of what may stop a rider on open land.  Hexes drawn as one slope answer
+// nothing whatever the slope.
+//
+// Example: @X402
+pub fn ride_stop(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+                 h: const Hex, d: integer, feet: float) -> (float, float, float) {
+    ro_n = lat_neighbour(h, d);
+    if !hex_hoverable(pal, pw, hl, ro_n.q, ro_n.r) {
+        // Who is already in there gets out.
+        return if hex_hoverable(pal, pw, hl, h.q, h.r) { (0.0, 1.0, RIDE_WALL) } else { (1.0, 0.0, 0.0) };
+    }
+    ro_e = edge_ends(pal, pw, hl, h, d);
+    ro_a = ro_e.1 - max(ro_e.0, feet) - VEHICLE_CLIMB_METRES;
+    ro_b = ro_e.3 - max(ro_e.2, feet) - VEHICLE_CLIMB_METRES;
+    if ro_e.1 <= ro_e.0 { ro_a = -1.0; }
+    if ro_e.3 <= ro_e.2 { ro_b = -1.0; }
+    ro_z = max(ro_e.1, ro_e.3);
+    if ro_a <= 0.000001 && ro_b <= 0.000001 { return (1.0, 0.0, 0.0); }
+    if ro_a > 0.0 && ro_b > 0.0 { return (0.0, 1.0, ro_z); }
+    // The face runs out along the edge: it stops for as far as it is too high.
+    ro_t = ro_a / (ro_a - ro_b) ?? 1.0;
+    if ro_a > 0.0 { (0.0, ro_t, ro_z) } else { (ro_t, 1.0, ro_z) }
+}
+
+// The faces about a rider: of the hex it is over, and of those that can be reached from it.
 fn ride_walls(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
-              climb: float, at: const Hex) -> vector<hex_walk::Stretch> {
+              at: const Hex, feet: float) -> vector<hex_walk::Stretch> {
     rw_out: vector<hex_walk::Stretch> = [];
-    ride_edges(rw_out, pal, pw, hl, climb, at, true);
-    for rw_n in lat_neighbours(at) {
-        if can_hover(pal, pw, hl, climb, at, rw_n) { ride_edges(rw_out, pal, pw, hl, climb, rw_n, false); }
+    for rw_d in 0..6 {
+        rw_s = ride_stop(pal, pw, hl, at, rw_d, feet);
+        ride_face(rw_out, at, rw_d, rw_s, true);
+        if rw_s.0 <= 0.0 && rw_s.1 >= 1.0 { continue; }
+        rw_n = lat_neighbour(at, rw_d);
+        for rw_e in 0..6 { ride_face(rw_out, rw_n, rw_e, ride_stop(pal, pw, hl, rw_n, rw_e, feet), false); }
     }
     rw_out
 }
 
-// The refused edges of one hex.  Those of the hex it is `under` stop it
-// whatever the ground does.  Another's stand as high as the ground behind
-// them, so that riding along the top of a cliff is not stopped by its foot.
-fn ride_edges(out: vector<hex_walk::Stretch>, pal: vector<GroundType>, pw: PaintedWorld,
-              hl: const HeightLayer, climb: float, h: const Hex, under: boolean) {
-    for re_d in 0..6 {
-        re_n = lat_neighbour(h, re_d);
-        if can_hover(pal, pw, hl, climb, h, re_n) { continue; }
-        re_e = lat_edge_corners(re_d);
-        re_a = lat_corner_metres(h, re_e.0);
-        re_b = lat_corner_metres(h, re_e.1);
-        out += [hex_walk::Stretch {
-            sr_ax: re_a.0, sr_ay: -re_a.1, sr_bx: re_b.0, sr_by: -re_b.1, sr_z0: -RIDE_WALL,
-            sr_z1: if under || land_stem(pw, re_n.q, re_n.r) { RIDE_WALL } else { hex_height(pal, pw, hl, re_n.q, re_n.r) },
-        }];
+// One of them.  Those of the hex it is `under` stop it whatever the ground does.  Another's
+// stand as high as they are, so that riding along the top of a cliff is not stopped by its foot.
+fn ride_face(out: vector<hex_walk::Stretch>, h: const Hex, d: integer, stop: (float, float, float), under: boolean) {
+    if stop.0 >= stop.1 { return; }
+    rf_e = lat_edge_corners(d);
+    rf_a = lat_corner_metres(h, rf_e.0);
+    rf_b = lat_corner_metres(h, rf_e.1);
+    rf_x = rf_b.0 - rf_a.0;
+    rf_y = rf_b.1 - rf_a.1;
+    out += [hex_walk::Stretch {
+        sr_ax: rf_a.0 + stop.0 * rf_x, sr_ay: -rf_a.1 - stop.0 * rf_y,
+        sr_bx: rf_a.0 + stop.1 * rf_x, sr_by: -rf_a.1 - stop.1 * rf_y,
+        sr_z0: -RIDE_WALL, sr_z1: if under { RIDE_WALL } else { stop.2 },
+    }];
+}
+
+// Whether it may cross from one hex to the next at a place.
+fn ride_may(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+            from: const Hex, to: const Hex, x: float, y: float, feet: float) -> boolean {
+    if from.q == to.q && from.r == to.r { return true; }
+    for ry_d in 0..6 {
+        ry_n = lat_neighbour(from, ry_d);
+        if ry_n.q != to.q || ry_n.r != to.r { continue; }
+        ry_s = ride_stop(pal, pw, hl, from, ry_d, feet);
+        if ry_s.0 >= ry_s.1 { return true; }
+        ry_e = lat_edge_corners(ry_d);
+        ry_a = lat_corner_metres(from, ry_e.0);
+        ry_b = lat_corner_metres(from, ry_e.1);
+        ry_u = ry_b.0 - ry_a.0;
+        ry_v = ry_b.1 - ry_a.1;
+        ry_t = ((x - ry_a.0) * ry_u + (-y - ry_a.1) * ry_v) / (ry_u * ry_u + ry_v * ry_v) ?? 0.0;
+        return ry_t < ry_s.0 || ry_t > ry_s.1;
     }
+    false
 }
 
-// `dt` seconds of the way it goes.  False when it got nowhere.
+// `dt` seconds of the way it goes.
 fn ride_walk(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld,
-             hl: const HeightLayer, dt: float) -> boolean {
-    if rd.under >= 0 || rd.over >= 0 { return ride_under(rd, v, pw, dt); }
-    rk_far = abs(rd.speed) * dt;
-    if rk_far < 0.000001 { return true; }
+             hl: const HeightLayer, dt: float) {
+    rk_v = sqrt(rd.vx * rd.vx + rd.vy * rd.vy)?;
+    if rd.under >= 0 || rd.over >= 0 {
+        if rk_v * dt > 0.0000001 { ride_under(rd, v, pw, dt); }
+        return;
+    }
     rk_at = Hex { q: v.q, r: v.r };
-    rk_w  = hex_walk::walker_new();
-    rk_w.wk_radius  = RIDE_RADIUS;
-    rk_w.wk_step_up = vehicle_climb(v) + RIDE_STEP_SLACK;
-    rk_w.wk_pace    = abs(rd.speed);
-    rk_all = ride_walls(pal, pw, hl, vehicle_climb(v), rk_at);
-    rk_all += bore_fronts(pw.bores, rd.x, rd.y);
-    rk_pl = hex_walk::place_new(rk_all);
-    // The library's yaw turns from north towards the east.
-    rk_b  = hex_walk::body_new(rd.x, rd.y, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y), 90.0 - rd.heading);
-    rk_floor = fn(x: float, y: float, _from: float) -> float {
-        rk_u = ride_hex(x, y);
-        ground_surface_at(pal, pw, hl, rk_u.q, rk_u.r, x, y)
-    };
-    _ = hex_walk::walk_step(rk_w, rk_pl, rk_b, if rd.speed < 0.0 { -1.0 } else { 1.0 }, dt, rk_floor);
-
-    // The rule has the last word on which hex it is over.
-    rk_to = ride_hex(rk_b.bd_x, rk_b.bd_y);
-    if (rk_to.q != v.q || rk_to.r != v.r) && !can_hover(pal, pw, hl, vehicle_climb(v), rk_at, rk_to) { return false; }
-    rk_dx = rk_b.bd_x - rd.x;
-    rk_dy = rk_b.bd_y - rd.y;
-    ride_to(rd, v, rk_b.bd_x, rk_b.bd_y);
-    rd.under = bore_enter(pw.bores, rd.x, rd.y, rk_b.bd_feet);
-    if rd.under < 0 { rd.over = span_at(pw.spans, rd.x, rd.y, rk_b.bd_feet); }
-    rk_dx * rk_dx + rk_dy * rk_dy > rk_far * rk_far * 0.0025
+    rk_feet = max(rd.z, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y));
+    if rk_v * dt > 0.0000001 {
+        rk_w = hex_walk::walker_new();
+        rk_w.wk_radius  = RIDE_RADIUS;
+        rk_w.wk_step_up = VEHICLE_CLIMB_METRES + RIDE_STEP_SLACK;
+        rk_w.wk_pace    = rk_v;
+        rk_all = ride_walls(pal, pw, hl, rk_at, rk_feet);
+        rk_all += bore_fronts(pw.bores, rd.x, rd.y);
+        rk_pl = hex_walk::place_new(rk_all);
+        rk_b  = ride_body(rd, rk_feet);
+        rk_z  = rd.z;
+        // The ground itself never ends a walk: what may stop it are the faces.
+        rk_floor = fn(x: float, y: float, from: float) -> float {
+            rk_u = ride_hex(x, y);
+            min(from + VEHICLE_CLIMB_METRES, max(rk_z, ground_surface_at(pal, pw, hl, rk_u.q, rk_u.r, x, y)))
+        };
+        _ = hex_walk::walk_step(rk_w, rk_pl, rk_b, 1.0, dt, rk_floor);
+        // No push out of one face may take it through another.
+        if !ride_may(pal, pw, hl, rk_at, ride_hex(rk_b.bd_x, rk_b.bd_y), rk_b.bd_x, rk_b.bd_y, rk_feet) { return; }
+        ride_to(rd, v, rk_b.bd_x, rk_b.bd_y);
+        rk_feet = max(rd.z, ground_surface_at(pal, pw, hl, v.q, v.r, rd.x, rd.y));
+        rd.under = bore_enter(pw.bores, rd.x, rd.y, rk_feet);
+    }
+    if rd.under < 0 { rd.over = span_at(pw.spans, rd.x, rd.y, rk_feet); }
 }
 
-// The matrix that carries a vehicle baked standing at `from`, facing north,
-// to where the rider is and the way it heads.
-pub fn ride_matrix(rd: const Rider, from: const Vec3) -> Mat4 {
-    rm_a = (rd.heading - 90.0) * CAM_PI / 180.0;
-    rm_t = mat4_identity();
-    rm_t.m[0] = cos(rm_a);
-    rm_t.m[1] = sin(rm_a);
-    rm_t.m[4] = -sin(rm_a);
-    rm_t.m[5] = cos(rm_a);
-    mat4_mul(mat4_translate(rd.x, rd.y, rd.z), mat4_mul(rm_t, mat4_translate(-from.x, -from.y, -from.z)))
+// The matrix that stands a model where the rider is: its middle `up` over the rider's underside,
+// turned the way it heads and leaning as it does.  A model looks north, its right is east.
+//
+// Example: @X402
+pub fn ride_stand(rd: const Rider, up: float) -> Mat4 {
+    rm_f = vec3(cos(rd.heading * CAM_PI / 180.0), sin(rd.heading * CAM_PI / 180.0), 0.0);
+    rm_u = normalize3(vec3(rd.nose * rm_f.x - rd.left * rm_f.y, rd.nose * rm_f.y + rd.left * rm_f.x, 1.0));
+    rm_d = dot3(rm_f, rm_u);
+    rm_n = normalize3(vec3(rm_f.x - rm_d * rm_u.x, rm_f.y - rm_d * rm_u.y, rm_f.z - rm_d * rm_u.z));
+    rm_r = cross(rm_n, rm_u);
+    rm_t = mat4_translate(rd.x, rd.y, rd.z + rd.clear + up);
+    rm_t.m[0] = rm_r.x; rm_t.m[1] = rm_r.y; rm_t.m[2] = rm_r.z;
+    rm_t.m[4] = rm_n.x; rm_t.m[5] = rm_n.y; rm_t.m[6] = rm_n.z;
+    rm_t.m[8] = rm_u.x; rm_t.m[9] = rm_u.y; rm_t.m[10] = rm_u.z;
+    rm_t
 }

@@ -1,0 +1,235 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// Plan 35 X1 — the ride is moved by forces, and only a face stops it (@X402).
+
+#cwd
+
+use dryopea;
+use gridmesh::*;
+use hex_field;
+use hex_ground;
+use height::*;
+use lattice::*;
+use mesh3d::*;
+use painted::*;
+use palette::*;
+use passable::*;
+use render_camera::*;
+use ground_mesh::*;
+use ride::*;
+use vehicle::*;
+
+const PALETTE: text = "examples/palette.json";
+const GRASS: integer = 5;
+const WALL:  integer = 9;
+const HIGH:  integer = 10;
+const FRAME: float = 0.0166667;
+
+fn u(n: integer) -> u8 { n as u8? ?? 0 }
+
+// Land as a seed makes it, `rise` metres higher for every metre east, and as much lower to the
+// west; from `edge` hexes east on it stands `step` higher still.
+fn land(rise: float, edge: integer, step: float) -> PaintedWorld {
+    la = painted_empty();
+    la.reach = 200;
+    for la_y in -2..2 { for la_x in -2..3 {
+        la_g = hex_ground::ground_new(la_x * 32 - 1, la_y * 32 - 1, 34, 34, HEX_FLAT_TO_FLAT, GRASS);
+        for la_r in la_g.gr_r0..la_g.gr_r0 + 34 { for la_q in la_g.gr_q0..la_g.gr_q0 + 34 {
+            la_z = 100.0 + rise * lat_to_metres(Hex { q: la_q, r: la_r }).0 + if la_q >= edge { step } else { 0.0 };
+            hex_field::height_set(la_g.gr_heights, la_q, la_r, level_snap(la_z));
+        } }
+        la.tiles += [LandTile { ck: chunk_of(la_x * 32, la_y * 32, LAND_TILE_SHIFT).ck, cx: la_x, cy: la_y, ground: la_g }];
+    } }
+    la
+}
+
+fn seat(pal: vector<GroundType>, pw: PaintedWorld, heading: float) -> (Vehicle, Rider) {
+    se_v = vehicle_empty();
+    vehicle_place(se_v, 0, 0);
+    se_rd = rider_off();
+    ride_begin(se_rd, se_v, pal, pw, height_layer_empty());
+    se_rd.heading = heading;
+    (se_v, se_rd)
+}
+
+fn go(rd: Rider, v: Vehicle, pal: vector<GroundType>, pw: PaintedWorld, frames: integer, gas: float, boost: boolean) {
+    for _ in 0..frames { ride_step(rd, v, pal, pw, height_layer_empty(), gas, 0.0, FRAME, boost); }
+}
+
+fn over(rd: const Rider, v: const Vehicle, pal: vector<GroundType>, pw: PaintedWorld) -> float {
+    rd.z - ground_surface_at(pal, pw, height_layer_empty(), v.q, v.r, rd.x, rd.y)
+}
+
+#test
+fn test_with_no_key_down_it_glides_downhill_and_stands_on_the_level() {
+    pal = load_palette(PALETTE);
+    flat = land(0.0, 1000, 0.0);
+    (v, rd) = seat(pal, flat, 40.0);
+    go(rd, v, pal, flat, 300, 0.0, false);
+    assert(rd.x == 0.0 && rd.y == 0.0 && abs(rd.nose) + abs(rd.left) < 0.000001, "on the level it stands: ({rd.x}, {rd.y})");
+
+    // One metre in six, some ten degrees.  Whichever way it faces, west is down.
+    hill = land(0.17, 1000, 0.0);
+    for h in [0.0, 90.0, 180.0] {
+        (w, r) = seat(pal, hill, h);
+        go(r, w, pal, hill, 60, 0.0, false);
+        one = -r.vx;
+        go(r, w, pal, hill, 120, 0.0, false);
+        assert(one > 0.2 && one < 2.0, "heading {h}: slightly, {one:4.2} m/s after a second");
+        assert(-r.vx > one && r.x < -1.0 && abs(r.y) < 0.3, "and on: {-r.vx:4.2} m/s, at ({r.x:4.2}, {r.y:4.2})");
+        // Its own way up is that of the hillside.
+        m = ride_stand(r, 0.0);
+        dx = m.m[8]? + 0.17 / sqrt(1.0 + 0.17 * 0.17)?;
+        assert(abs(dx) < 0.03 && abs(m.m[9]?) < 0.03, "heading {h}: it lies along the slope, off by {dx:5.3} and {m.m[9]?:5.3}");
+    }
+}
+
+#test
+fn test_it_leans_before_it_goes_and_as_far_as_it_leans() {
+    pal = load_palette(PALETTE);
+    flat = land(0.0, 1000, 0.0);
+    (v, rd) = seat(pal, flat, 0.0);
+    was = 0.0;
+    for i in 0..60 {
+        go(rd, v, pal, flat, 1, 1.0, false);
+        a = (rd.vx - was) / FRAME;
+        assert(a <= RIDE_GRAVITY * rd.nose + 0.01, "frame {i}: pushed {a:5.2} leaning {rd.nose:5.3}");
+        was = rd.vx;
+        if i == 0 { assert(rd.nose > 0.0 && rd.nose < 0.2 * RIDE_LEAN, "it tips over, it does not jump: {rd.nose:5.3}"); }
+    }
+    assert(rd.nose > 0.9 * RIDE_LEAN && ride_stand(rd, 0.0).m[6]? < -0.4, "its nose is down: {ride_stand(rd, 0.0).m[6]?:5.2}");
+    // Let go it glides, level again; held back it stops, tail down.
+    fast = rd.vx;
+    go(rd, v, pal, flat, 60, 0.0, false);
+    assert(rd.vx > 0.6 * fast && rd.vx < fast && abs(rd.nose) < 0.01, "it glides on: {rd.vx:4.2} of {fast:4.2} m/s");
+    go(rd, v, pal, flat, 20, -1.0, false);
+    assert(rd.nose < -0.4 && rd.vx < 0.7 * fast, "and brakes leaning back: {rd.nose:4.2}, {rd.vx:4.2} m/s");
+}
+
+#test
+fn test_a_boost_lifts_it_and_lets_it_down() {
+    pal = load_palette(PALETTE);
+    for rise in [0.0, 0.17] {
+        pw = land(rise, 1000, 0.0);
+        (v, rd) = seat(pal, pw, 90.0);
+        most = 0.0;
+        for _ in 0..600 {
+            z = rd.z;
+            go(rd, v, pal, pw, 1, 0.0, true);
+            most = max(most, abs(rd.z - z));
+        }
+        up = over(rd, v, pal, pw);
+        // It is held for ten seconds: nothing runs out.
+        assert(abs(up - VEHICLE_BOOST_CLIMB_METRES) < 0.25, "it hangs {up:4.2} m up");
+        assert(most < 0.11, "no frame lifted it further than {most:5.3} m");
+        assert(abs(rd.nose) + abs(rd.left) < 0.01, "level, whatever the slope: {rd.nose:5.3} {rd.left:5.3}");
+        assert(abs(rd.vx) < 0.05, "so nothing draws it downhill: {rd.vx:5.3} m/s");
+        most = 0.0;
+        low = up;
+        for _ in 0..240 {
+            z = rd.z;
+            go(rd, v, pal, pw, 1, 0.0, false);
+            most = max(most, z - rd.z);
+            low = min(low, over(rd, v, pal, pw));
+        }
+        assert(most < 0.11 && most > 0.02, "it sinks, {most:5.3} m in the quickest frame");
+        assert(abs(over(rd, v, pal, pw)) < 0.05 && low > -0.05, "and settles without a knock: {over(rd, v, pal, pw):5.3}, lowest {low:5.3}");
+    }
+}
+
+// Everything the seed draws as a slope can be gone onto.  The control is the step just past it.
+#test
+fn test_no_slope_is_ever_refused() {
+    pal = load_palette(PALETTE);
+    hl = height_layer_empty();
+    for k in 1..=16 {
+        pw = land((k as float) * 0.1 / HEX_FLAT_TO_FLAT, 1000, 0.0);
+        for d in 0..6 {
+            s = ride_stop(pal, pw, hl, Hex { q: 3, r: 2 }, d, -1000.0);
+            assert(s.0 >= s.1, "{(k as float) * 0.1:3.1} m a hex is refused towards {d}");
+        }
+    }
+    cliff = land(0.0, 4, GLIDE_STEP + 0.3);
+    s = ride_stop(pal, cliff, hl, Hex { q: 3, r: 2 }, 0, -1000.0);
+    assert(s.0 == 0.0 && s.1 == 1.0, "a face stops it, all along: {s.0} to {s.1}");
+    s = ride_stop(pal, cliff, hl, Hex { q: 3, r: 2 }, 0, 100.0 + GLIDE_STEP);
+    assert(s.0 >= s.1, "and not one who floats that high");
+}
+
+// 11, 17, 24 and 45 degrees.  What it cannot drive it is let slide off, and a boost takes it up.
+#test
+fn test_a_slope_slows_it_and_never_holds_it() {
+    pal = load_palette(PALETTE);
+    was = 1000.0;
+    for rise in [0.2, 0.31, 0.45] {
+        pw = land(rise, 1000, 0.0);
+        (v, rd) = seat(pal, pw, 0.0);
+        go(rd, v, pal, pw, 240, 1.0, false);
+        assert(rd.x > 2.0 && rd.x < was, "up {rise} it came {rd.x:4.1} m in four seconds, before {was:4.1}");
+        was = rd.x;
+    }
+    steep = land(1.0, 1000, 0.0);
+    (v, rd) = seat(pal, steep, 0.0);
+    go(rd, v, pal, steep, 120, 1.0, false);
+    assert(rd.x < -0.5 && rd.vx < -0.5, "gravity wins: at {rd.x:4.2}, {rd.vx:4.2} m/s");
+    (v, rd) = seat(pal, steep, 0.0);
+    go(rd, v, pal, steep, 240, 1.0, true);
+    assert(rd.x > 10.0, "boosting it goes up: {rd.x:4.1} m");
+}
+
+// A pit with cliffs all round, 12 m deep: the one place nothing but a boost leaves.
+#test
+fn test_a_boost_leaves_any_pit_and_no_boost_storms_a_rampart() {
+    pal = load_palette(PALETTE);
+    pit = land(0.0, 4, 12.0);
+    (v, rd) = seat(pal, pit, 0.0);
+    go(rd, v, pal, pit, 240, 1.0, false);
+    assert(rd.x < 5.0 && rd.z < 100.1, "driving, the cliff stops it: {rd.x:4.2}");
+    go(rd, v, pal, pit, 360, 1.0, true);
+    go(rd, v, pal, pit, 180, 0.0, false);
+    assert(rd.x > 6.0 && rd.z > 111.9, "boosted it is on top: x {rd.x:4.2} z {rd.z:4.2}");
+
+    for k in [WALL, HIGH] {
+        pw = land(0.0, 1000, 0.0);
+        for r in -30..=30 { paint(pw, 5, r, u(k)); }
+        (w, b) = seat(pal, pw, 0.0);
+        go(b, w, pal, pw, 200, 1.0, false);
+        assert(b.x < 6.5, "driving, kind {k} stops it: {b.x:4.2}");
+        go(b, w, pal, pw, 300, 1.0, true);
+        if k == WALL { assert(b.x > 9.0, "a boost clears a wall: {b.x:4.2}"); }
+        else { assert(b.x < 6.5, "but not a high one: {b.x:4.2}"); }
+    }
+}
+
+// Rough land with faces that run out in slopes: from anywhere, whichever way it is pointed, it can
+// get away by turning, and boosting it gets on.
+#test
+fn test_nowhere_holds_it_for_good() {
+    pal = load_palette(PALETTE);
+    hl = height_layer_empty();
+    pw = land(0.0, 1000, 0.0);
+    for t in pw.tiles { for r in t.ground.gr_r0..t.ground.gr_r0 + 34 { for q in t.ground.gr_q0..t.ground.gr_q0 + 34 {
+        n = ((q + 200) * 7919 + (r + 200) * 104729 + (q + 200) * (r + 200) * 31) % 97;
+        hex_field::height_set(t.ground.gr_heights, q, r, level_snap(100.0 + 0.036 * (n as float)));
+    } } }
+    faces = 0; part = 0;
+    for r in -8..=8 { for q in -8..=8 { for d in 0..6 {
+        s = ride_stop(pal, pw, hl, Hex { q: q, r: r }, d, -1000.0);
+        if s.0 < s.1 { faces += 1; if s.0 > 0.0 || s.1 < 1.0 { part += 1; } }
+    } } }
+    assert(faces > 100 && part > 20, "it has faces, {faces}, and {part} that run out");
+    held = 0;
+    for k in 0..24 {
+        v = vehicle_empty();
+        vehicle_place(v, k * 7 % 17 - 8, k * 5 % 17 - 8);
+        rd = rider_off();
+        ride_begin(rd, v, pal, pw, hl);
+        rd.heading = (k * 47 % 360) as float;
+        go(rd, v, pal, pw, 60, 1.0, false);
+        x = rd.x; y = rd.y;
+        go(rd, v, pal, pw, 240, 1.0, true);
+        if abs(rd.x - x) + abs(rd.y - y) < 5.0 { held += 1; println("held at {rd.x:4.2}, {rd.y:4.2} z {rd.z:4.2} heading {rd.heading}"); }
+    }
+    assert(held == 0, "{held} of 24 were held");
+}

@@ -35,10 +35,12 @@ Four maps ship in [`../maps/`](../maps/README.md); `SCRIPT=` opens any
 **`WORLD=<any whole number>`** makes a world of continents with mountains, valleys, lakes,
 moors, rivers that end in firths or deltas, beaches and sea, and puts you in the seat; the terminal says which continent you landed on.
 Their places, sizes and heights are in [`../examples/world.json`](../examples/world.json).  The world is as large as a land: some 150 km across, with
-mountains of 4000 m.  **W/S** drive forward and back, **A/D** turn; keep **W** down in the open and you
-come to 180 km/h in some ten seconds, and lose it in a sharp bend or against a slope.  **Shift**
-boosts over a step too high to drive.  Pale stone is too steep to drive up, and a cliff
-need not have a way up at all; drive round.  The camera rises to look over what is
+mountains of 4000 m.  **W/S** lean forward and back, and the bike goes where it leans; **A/D** turn.  Let go and it glides on;
+**S** is the brake.  It lies along the ground and slides downhill by itself.  Keep **W** down in the open and you
+come near 180 km/h in some fifteen seconds; a sharp bend slides outwards and costs speed, a slope up costs more, and
+past some 30 degrees you gain no height without a boost.  Hold **Shift** to boost: it rises to 3 m over the ground,
+level, for as long as you hold it, and settles when you let go.  Boosting you go up any slope and any
+cliff of the land, but not over a high wall.  The camera rises to look over what is
 behind you.  [`../triangles/cliffs.json`](../triangles/README.md)
 holds the numbers cliffs are made with.  You land beside a road: roads and railways lead to
 mines, factories and yards

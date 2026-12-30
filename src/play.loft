@@ -569,7 +569,8 @@ fn play_actions(ps: PlayState, s: EditorState, input: const EditorInput) {
     // player did not decide to spend, and `DESIGN.md` § The
     // opportunity-cost layer is the whole reason spending one is a
     // decision.
-    if input.in_boost && !ps.prev.in_boost {
+    // ⚠ A RIDER is lifted for as long as the key is held (`ride.loft`, `@X402`): no timer.
+    if input.in_boost && !ps.prev.in_boost && !ps.rider.on {
         vehicle_boost(ps.wave.player);
     }
 
@@ -871,7 +872,7 @@ pub fn play_step_units(ps: PlayState, s: EditorState, input: EditorInput,
     if ps.rider.on && input.in_playing {
         psu_go = play_heading(input);
         ride_step(ps.rider, ps.wave.player, s.picker.palette, s.pw, ps.wave.heights,
-                  -psu_go.1, -psu_go.0, play_seconds_from_units(units));
+                  -psu_go.1, -psu_go.0, play_seconds_from_units(units), input.in_boost);
     }
     ps_ticks = play_advance_units(ps, s, units);
 

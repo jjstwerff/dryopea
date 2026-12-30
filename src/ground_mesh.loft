@@ -183,6 +183,33 @@ pub fn shape_corner(s: const HexShape, i: integer) -> float {
     corner_height(s.h, s.n[sc.0]?, s.n[sc.1]?, s.wild, s.n_wild[sc.0]?, s.n_wild[sc.1]?)
 }
 
+// The heights of the drawn ground at the two ends of the edge in direction `d`: at its first
+// corner on this side and on the far side, then the same at its second.  Where the two sides
+// differ there is a FACE, and only there: hexes that are joined give the same number twice.
+//
+// Example: @X402
+pub fn edge_ends(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer,
+                 h: const Hex, d: integer) -> (float, float, float, float) {
+    ee_n = lat_neighbour(h, d);
+    ee_a = hex_height(pal, pw, hl, h.q, h.r);
+    ee_b = hex_height(pal, pw, hl, ee_n.q, ee_n.r);
+    ee_wa = untouched(pw, hl, h.q, h.r);
+    ee_wb = untouched(pw, hl, ee_n.q, ee_n.r);
+    if joined(ee_a, ee_b, ee_wa && ee_wb) { return (0.0, 0.0, 0.0, 0.0); }
+    ee_c = lat_edge_corners(d);
+    ee_p = edge_end(pal, pw, hl, h, d, ee_c.0, ee_a, ee_b, ee_wa, ee_wb);
+    ee_q = edge_end(pal, pw, hl, h, d, ee_c.1, ee_a, ee_b, ee_wa, ee_wb);
+    (ee_p.0, ee_p.1, ee_q.0, ee_q.1)
+}
+
+fn edge_end(pal: vector<GroundType>, pw: PaintedWorld, hl: const HeightLayer, h: const Hex, d: integer,
+            i: integer, a: float, b: float, a_wild: boolean, b_wild: boolean) -> (float, float) {
+    en_t = lat_neighbour(h, corner_third(i, d));
+    en_z = hex_height(pal, pw, hl, en_t.q, en_t.r);
+    en_w = untouched(pw, hl, en_t.q, en_t.r);
+    (corner_height(a, b, en_z, a_wild, b_wild, en_w), corner_height(b, a, en_z, b_wild, a_wild, en_w))
+}
+
 // ── What the ground is made of, blended over the hexes ──────────
 //
 // A drawn frame that need not be palette-exact can fade one ground into the

@@ -2395,12 +2395,14 @@ src/
                    trees_view_sync (a few rings a frame)
   ways_view.loft   ROADS AND RAILWAYS, DRAWN: way_bake (one stretch as
                    triangles), ways_view_sync (a few stretches a frame)
-  ride.loft        THE RIDER (plans/35 W5): a smooth place and heading
-                   over the hexes.  Rider, ride_begin, ride_step,
-                   ride_matrix.  `hex_walk` moves it, among the edges
-                   can_hover refuses,
-                   and the vehicle's hex is always the rider's.  On open
-                   land its speed grows with the run, to RIDE_TOP
+  ride.loft        THE RIDER (plans/35 W5, @X402): a smooth place and heading
+                   over the hexes, moved by FORCES: it goes where it leans.
+                   Rider, ride_begin, ride_step (one frame, in beats of
+                   1/60 s at most), ride_stand (its matrix, leaning).
+                   ride_stop is the whole of what may stop it on open land:
+                   the drawn FACES (ground_mesh.loft `edge_ends`), never a
+                   slope and never can_hover.  `hex_walk` moves it among
+                   them, and the vehicle's hex is always the rider's
   land_view.loft   THE SEEDED WORLD, DRAWN: its own shader with sun and
                    haze, grounds that run into each other raggedly, rock and
                    snow by slope and height; nine levels of distant land and

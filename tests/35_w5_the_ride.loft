@@ -183,16 +183,19 @@ fn at_north(n: integer) -> integer {
     if lat_to_world(Hex { q: 0, r: 1 }, 0.0).y > 0.0 { n } else { -n }
 }
 
-// The vehicle's mesh is baked at a hex, facing north; the matrix has to
-// carry its nose to where the rider heads.
+// A model looks north; the matrix has to carry its nose to where the rider heads.
 #test
 fn test_the_drawn_vehicle_faces_where_it_goes() {
     td = rider_off();
     td.x = 10.0; td.y = 20.0; td.z = 3.0; td.heading = 180.0;
-    td_m = ride_matrix(td, vec3(5.0, 5.0, 1.0));
-    td_n = mat4_transform(td_m, vec3(5.0, 7.0, 1.0));
+    td_n = mat4_transform(ride_stand(td, 0.0), vec3(0.0, 2.0, 0.0));
     assert(abs(td_n.x - 8.0) < 0.001 && abs(td_n.y - 20.0) < 0.001 && abs(td_n.z - 3.0) < 0.001,
            "a nose 2 m north of its middle is 2 m west of the rider: ({td_n.x:4.2}, {td_n.y:4.2}, {td_n.z:4.2})");
+    // Leaning forwards the nose is down, leaning left the left side is.
+    td.nose = 0.5;
+    assert(mat4_transform(ride_stand(td, 0.0), vec3(0.0, 2.0, 0.0)).z < 2.2, "nose down");
+    td.nose = 0.0; td.left = 0.5;
+    assert(mat4_transform(ride_stand(td, 0.0), vec3(-1.0, 0.0, 0.0)).z < 2.7, "left side down");
 }
 
 // Triangles wound the wrong way are culled: every count is right and the

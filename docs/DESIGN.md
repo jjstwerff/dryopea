@@ -1840,6 +1840,10 @@ the vehicle ignores ground-slope constraints (can cross
 descent is **automatically softened** — no damage from the
 height drop.  Cooldown ~5 s before next boost.
 
+⚠ **Ridden from behind (`make play WORLD=`) the boost has no
+duration and no cooldown** (`@X402`): it rises and settles with the
+key.  What will limit it is the battery it drains, not built yet.
+
 ### Paint-mode tint
 
 When wall-paint mode is **on**, the vehicle body tints

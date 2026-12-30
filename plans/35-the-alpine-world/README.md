@@ -34,7 +34,7 @@ display.  The game window itself opens on world 1 and draws it: 98 s to compile 
 time, 3 s after that.  `tests/35_w5_the_ride.loft` passes.  W1's full run had two
 failures, both counts of verbs or scenarios, updated since.  On `f848776` all three
 gates are green: 1871 tests, 79 scenarios, 3 GL fixtures.  **Not verified yet**:
-how the ride FEELS under a hand.
+how the ride FEELS under a hand; since 2026-12-30 it is moved by forces (§ The ride has weight).
 
 Next, in order: the library additions U1 to U5 and with them L3 and L5 (§ The land on the
 libraries); the placing of the triangles in `hex_terrain`
@@ -999,6 +999,36 @@ it then climbs evenly from the one end to the other (`way_between`), at the wors
 1, 3 and 4.  In world 2 one line comes off a bridge over a lake and must be in a tunnel some 17 m on: 55 %.
 Laying all ways of a world took 8.6 s in the `--ship` build on a busy machine (3.3 s before the lines
 got their finer points, on a quieter one): it is waited for once, at the start.
+
+### The ride has weight  `@X402`
+
+Owner, 2026-12-30: the vehicle should follow the laws of physics, and there should be no reason in the
+code for it to get stuck on terrain.
+
+**Why it stuck** (`@M128`).  The ride asked `can_hover`, which refuses a hex more than 0.4 m over the
+last: 17 degrees.  Untouched land is drawn as one slope up to 1.7 m a hex.  Between the two lay walls
+nobody could see, a quarter of all the ground that rises.  Now `ride_stop` asks the drawn ground
+(`edge_ends`): an edge stops the rider where there is a face in it, for as much of the edge as that
+face is higher than the rider floats.
+
+| | How it comes about |
+|---|---|
+| Downhill by itself | the cushion lays it along the slope, and its push is then square to the hill |
+| Going forward | the rear rotors push harder, it tips up to 30 degrees, and the push that carried it drives it |
+| Top speed | where the air and the cushion drag as much as that lean pushes: 50 m/s |
+| A slope too steep | the hill tips it back further than its rotors tip it forward; no rule says so |
+| A bend | a bank; what the bank does not hold slides outwards |
+| Boost | the engines carry it: level, up at 5 m/s at most to 3 m over the highest land within a metre |
+| Letting go, a crest, an edge | it falls at 7 m/s², and the cushion catches it |
+
+| Step | Gate | Status |
+|---|---|---|
+| **X1** forces and faces | `tests/35_x1_the_forces.loft` | **Done** 2026-12-30 |
+| **X2** a boost drains the battery, more than driving does; overload | the owner's numbers | Not started |
+
+⚠ Open: a great tree that arches is ridden under with 3 m to spare, and a boost beneath it goes into
+its bark: the ride knows which hexes a tree shuts, not how low it hangs.  The numbers stand in
+`src/ride.loft`; how they feel is the owner's to say.
 
 ### The line has a height of its own: cut, half tunnel, tunnel, bridge  `@X376`
 

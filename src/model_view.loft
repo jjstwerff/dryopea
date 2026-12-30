@@ -49,13 +49,13 @@ pub fn hover_units(ps: const PlayState, pal: vector<GroundType>, pw: PaintedWorl
   hu_t = view_units(ps);
   if vehicle_present(ps.wave.player) {
     hu_v = &ps.wave.player;
-    // Boosting lifts it by as much as it can then climb.
+    // Boosting lifts it by as much as it can then climb.  A rider is where it is.
     hu_up = HOVER_CLEAR + entity_hover_metres(hu_v) - VEHICLE_CLIMB_METRES;
     hu_at = if ps.rider.on {
-      model_stand(ps.rider.x, ps.rider.y, ps.rider.z + hu_up, (ps.rider.heading - 90.0) / 360.0)
+      ride_stand(ps.rider, HOVER_CLEAR)
     } else { hover_stand(pal, pw, ps, Hex { q: hu_v.q, r: hu_v.r }, Hex { q: hu_v.to_q, r: hu_v.to_r }, hu_up) };
     hu += [ModelAt { at: hu_at, tint: vec3(1.0, 1.0, 1.0),
-                     pose: hover_pose(md, cargo_carrying(ps.wave.cargo, BLOCKER_PLAYER), rotor_phase(hu_v, hu_t)) }];
+                     pose: hover_pose(md, cargo_carrying(ps.wave.cargo, BLOCKER_PLAYER), if ps.rider.on && ps.rider.boost { rotor_phase_at(2.0 * ROTOR_IDLE_TURNS_PER_S, hu_t) } else { rotor_phase(hu_v, hu_t) }) }];
   }
   for hu_h in ps.wave.crew {
     if !hu_h.alive { continue; }

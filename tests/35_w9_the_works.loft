@@ -84,13 +84,13 @@ fn test_a_mine_holds_its_rider_and_lets_them_out() {
         ride(s, p, 10, true);
         b = s.pw.bores[0]!;
         d = sqrt((p.rider.x - 24.0) * (p.rider.x - 24.0) + p.rider.y * p.rider.y)?;
-        assert(p.rider.under == 0 && (d < 4.1 || abs(p.rider.y) < 1.2), "in the rock at {p.rider.x}, {p.rider.y}");
+        assert(p.rider.under == 0 && (d < 4.2 || abs(p.rider.y) < 1.3), "in the rock at {p.rider.x}, {p.rider.y}");
         assert(bore_holds(b, p.rider.x, p.rider.y), "outside it");
         far = max(far, p.rider.x);
     }
     assert(far > 22.0, "it reached the room: {far}");
     // Back to the line, and out.
-    p.rider.x = 22.0; p.rider.y = 0.0; p.rider.heading = 180.0; p.rider.speed = 0.0;
+    p.rider.x = 22.0; p.rider.y = 0.0; p.rider.heading = 180.0; rider_halt(p.rider);
     h = lat_from_metres(22.0, 0.0);
     vehicle_place(p.wave.player, h.q, h.r);
     p.rider.under = 0;

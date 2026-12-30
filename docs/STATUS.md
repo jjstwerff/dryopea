@@ -604,6 +604,7 @@ vault or timber beams, and a room at the end (`@X398`).  Halls, tanks, chimneys 
 robots stand in the yards, each kind of place its own (`@X399`).  Great trees lie across the woods, split, span valleys and
 stand in the way; roads run under them (`@X397`).  A metre of land is a metre drawn (`@X400`): the world
 is 150 km across, one looks tens of kilometres far, and the speed grows to 180 km/h on open land.  Water and deep dips are crossed on
-bridges with arches and piers, ridden over and under (`@X401`).  Nothing drives on the ways yet.
+bridges with arches and piers, ridden over and under (`@X401`).  The ride has weight (`@X402`): it leans to go, glides
+downhill, flies off crests, rises on a boost, and no slope stops it.  Nothing drives on the ways yet.
 
-Gates **1919 green / 165 files**, **79 scripts / 1395 measurements**.
+Gates **1926 green / 166 files**, **79 scripts / 1395 measurements**.

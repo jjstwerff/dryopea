@@ -262,6 +262,18 @@ pub fn span_at(all: const vector<Span>, x: float, y: float, z: float) -> integer
     -1
 }
 
+// The underside of the lowest deck over a rider at (x, y, z); far up where there is none.
+pub fn span_over(all: const vector<Span>, x: float, y: float, z: float) -> float {
+    so_low = 1.0e9;
+    for so_s in all {
+        if x < so_s.line.x0 || x > so_s.line.x1 || y < so_s.line.y0 || y > so_s.line.y1 { continue; }
+        so_n = bore_near(so_s.line, x, y);
+        if abs(so_n.off) > so_s.line.half || so_n.along < 0.0 || so_n.along > bore_long(so_s.line) || so_n.z < z + SPAN_FEEL { continue; }
+        so_low = min(so_low, so_n.z - span_deep(so_s, so_n.along));
+    }
+    so_low
+}
+
 // Its parapets about a place, as `hex_walk` meets them: open where another deck joins, and at both ends.
 //
 // Example: @X401
