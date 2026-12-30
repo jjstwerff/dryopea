@@ -28,6 +28,13 @@ make play SCRIPT=a-defended-base  # any of the 50 `.keys` scenarios
 make play                         # the default save slot, empty on a fresh checkout
 ```
 
+**Without loft**: `make dist` builds the game as a download that runs by itself,
+`dist/dryopea-<system>.tar.gz`; unpack it and start `dryopea.command`, `dryopea.sh` or
+`dryopea.bat` (another world: `dryopea.sh world=7`).  Every pull request and every push to `main` gets
+one for macOS, Linux and Windows, at the foot of its *Binaries* run on GitHub, for two weeks
+([`../.github/workflows/binaries.yml`](../.github/workflows/binaries.yml)).  ⚠ macOS asks before it
+starts one that was downloaded: it is not signed.  ⚠ What the game saves goes into its own folder.
+
 Four maps ship in [`../maps/`](../maps/README.md); `SCRIPT=` opens any
 `.keys` file in `tests/scripts/` or `tests/gl/` as a starting position.
 **Escape** closes the window.

@@ -43,6 +43,14 @@
 #                   ⚠ The scenario is cut at its first `tick`/`fall`:
 #                   you get its question, not its answer.
 #
+#   make dist       Build the game as a download for this system:
+#                   dist/dryopea-<system>.tar.gz, which runs with no loft
+#                   and no compiler.  Two minutes or so.  Every pull
+#                   request gets one for macOS, Linux and Windows
+#                   (.github/workflows/binaries.yml).
+#
+#   make dist-smoke Unpack that download elsewhere and see that it runs.
+#
 #   make test       Run the dryopea test suite via scripts/test.sh.
 #                   Refreshes tests/actual/ first so stale artefacts
 #                   can't masquerade as current.  ~15-20 seconds —
@@ -130,7 +138,7 @@
 # package registry via loft.toml + loft.lock, so no --lib path is passed.
 LOFT_BIN  ?= loft
 
-.PHONY: help play play-native test validate validate-gl gate gate-wait gate-status gate-report maps check clean
+.PHONY: help play play-native dist dist-smoke test validate validate-gl gate gate-wait gate-status gate-report maps check clean
 
 # ── Help ─────────────────────────────────────────────────────────
 
@@ -163,6 +171,13 @@ play-native:
 	  echo "ERROR: loft binary not found: $(LOFT_BIN)"; \
 	  echo "Install loft, or set LOFT_BIN."; exit 2; }
 	$(LOFT_BIN) --ship src/main.loft $(if $(WORLD),world=$(WORLD),$(if $(PLANET),planet=$(PLANET),$(if $(SCRIPT),script=$(SCRIPT),$(MAP))))
+
+# The game as a download, and whether it runs.
+dist:
+	@LOFT_BIN=$(LOFT_BIN) scripts/dist.sh
+
+dist-smoke:
+	@scripts/dist_smoke.sh
 
 # Full test suite.  Delegates to scripts/test.sh (single source of
 # truth for the invocation — that script also cleans tests/actual/

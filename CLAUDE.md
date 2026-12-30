@@ -292,6 +292,12 @@ make play MAP=starter_01
 make play SCRIPT=a-base-that-plays-its-list
 make play SCRIPT=tests/gl/an-island.keys
 
+# The game as a download that needs no loft (~2 min), and whether it runs.
+# CI does both on macOS, Linux and Windows for every PR and push to main
+# (.github/workflows/binaries.yml), with loft's newest daily build.
+make dist
+make dist-smoke
+
 # Rebuild the authored maps from their `.keys` sources (BACKLOG A2).
 # ⚠⚠ NOT a gate — it WRITES maps/*.json, which are COMMITTED, because
 # `make play MAP=` loads them and a fresh checkout has no build in it.
