@@ -19,7 +19,7 @@ packs=(dist/dryopea-*.tar.gz dist/dryopea-*.zip)
 case "${packs[0]}" in
   *.zip) 7z x -bso0 -o"$tmp" "${packs[0]}"; cd "$tmp"/dryopea-*; set -- cmd //c dryopea.bat world=1 ;;
   *)     tar -xzf "${packs[0]}" -C "$tmp"; cd "$tmp"/dryopea-*
-         for s in dryopea.command dryopea.sh; do [ ! -f $s ] || set -- env -i HOME="$tmp" PATH=/usr/bin:/bin ${DISPLAY:+DISPLAY="$DISPLAY"} "./$s" world=1; done ;;
+         for s in dryopea.command dryopea.sh; do [ ! -f $s ] || set -- env -i HOME="$tmp" PATH=/usr/bin:/bin ${DISPLAY:+DISPLAY="$DISPLAY"} ${XAUTHORITY:+XAUTHORITY="$XAUTHORITY"} "./$s" world=1; done ;;
 esac
 "$@" > "$tmp/log" 2>&1 &
 pid=$!

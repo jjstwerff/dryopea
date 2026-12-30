@@ -59,9 +59,11 @@ jobs:
           chmod +x "$bin"/loft* || true
           (cd "$bin" && if command -v cygpath >/dev/null; then cygpath -w "$PWD"; else pwd; fi) >> "$GITHUB_PATH"
 
+      # loft finds Microsoft's compiler and its environment by itself.  Said here, so that a gcc
+      # on the runner is not taken first: what it links needs its own libraries beside it.
       - name: Windows' compiler
         if: matrix.system == 'windows'
-        run: echo "LOFT_CC=clang" >> "$GITHUB_ENV"
+        run: echo "LOFT_CC=cl" >> "$GITHUB_ENV"
 
       - name: A display
         if: matrix.system == 'linux'
