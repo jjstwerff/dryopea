@@ -80,7 +80,7 @@ fn test_with_no_key_down_it_glides_downhill_and_stands_on_the_level() {
         assert(-r.vx > one && r.x < -1.0 && abs(r.y) < 0.3, "and on: {-r.vx:4.2} m/s, at ({r.x:4.2}, {r.y:4.2})");
         // Its own way up is that of the hillside.
         m = ride_stand(r, 0.0);
-        dx = m.m[8]? + 0.17 / sqrt(1.0 + 0.17 * 0.17)?;
+        dx = m.m[8]? + (0.17 / sqrt(1.0 + 0.17 * 0.17))?;
         assert(abs(dx) < 0.03 && abs(m.m[9]?) < 0.03, "heading {h}: it lies along the slope, off by {dx:5.3} and {m.m[9]?:5.3}");
     }
 }
