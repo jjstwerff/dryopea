@@ -17,7 +17,7 @@ const STONE: integer = 7;       // `rock`, what `stone_rush` lays
 const WATER: integer = 1;
 
 fn climb(w: Land, q: integer, r: integer) -> float {
-    abs(land_smooth(w, q + 2, r).0 - land_smooth(w, q - 2, r).0) / (4.0 * HEX_FLAT_TO_FLAT)?
+    (abs(land_smooth(w, q + 2, r).0 - land_smooth(w, q - 2, r).0) / (4.0 * HEX_FLAT_TO_FLAT))?
 }
 
 #test
